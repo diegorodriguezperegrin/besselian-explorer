@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cosmos Mataró — El cielo en Mataró (Planisferio)</title>
+    <title>Cosmos Mataró — El cielo (Planisferio)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -553,7 +553,7 @@
     <div class="app-container">
         <header class="app-header">
             <div class="brand-title">
-                <h1 id="page-heading" data-i18n="appTitle">El cielo en Mataró</h1>
+                <h1 id="page-heading" data-i18n="appTitle">El cielo</h1>
                 <p>COSMOS MATARÓ</p>
             </div>
             <div class="header-nav-links">
@@ -641,8 +641,8 @@
     <script>
         const I18N = {
             es: {
-                pageTitle: "Cosmos Mataró — El cielo en {city}",
-                appTitleTpl: "El cielo en {city}",
+                pageTitle: "Cosmos Mataró — El cielo (Planisferio)",
+                appTitle: "El cielo",
                 navSkycal: "Efemérides",
                 navCalc: "Calculadora",
                 skyHint: "Arrastra el cielo para rotar el acimut · Pasa o toca un astro para ver sus coordenadas",
@@ -679,8 +679,8 @@
                 footerText: "Cosmos Mataró — Planisferio celeste interactivo con efemérides propias (Meeus / JPL). Previsión meteorológica y geocodificación mediante <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>."
             },
             ca: {
-                pageTitle: "Cosmos Mataró — El cel a {city}",
-                appTitleTpl: "El cel a {city}",
+                pageTitle: "Cosmos Mataró — El cel (Planisferi)",
+                appTitle: "El cel",
                 navSkycal: "Efemèrides",
                 navCalc: "Calculadora",
                 skyHint: "Arrossega el cel per rotar l'azimut · Passa o toca un astre per veure les coordenades",
@@ -717,8 +717,8 @@
                 footerText: "Cosmos Mataró — Planisferi celest interactiu amb efemèrides pròpies (Meeus / JPL). Previsió meteorològica i geocodificació mitjançant <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>."
             },
             en: {
-                pageTitle: "Cosmos Mataró — The Sky over {city}",
-                appTitleTpl: "The Sky over {city}",
+                pageTitle: "Cosmos Mataró — The Sky (Planisphere)",
+                appTitle: "The Sky",
                 navSkycal: "Ephemeris",
                 navCalc: "Calculator",
                 skyHint: "Drag the sky to rotate azimuth · Hover or tap any object for coordinates",
@@ -1590,9 +1590,8 @@
 
         function updateLocationUI() {
             const shortName = getShortCityName();
-            const displayCity = ACTIVE_LOC.isDefault ? 'Mataró' : shortName;
-            document.title = t('pageTitle').replace('{city}', displayCity);
-            document.getElementById('page-heading').textContent = t('appTitleTpl').replace('{city}', displayCity);
+            document.title = t('pageTitle');
+            document.getElementById('page-heading').textContent = t('appTitle');
             document.getElementById('loc-pill-label').textContent = shortName.length > 20 ? shortName.slice(0, 18) + '…' : shortName;
             document.getElementById('btn-loc-mataro').classList.toggle('active', !!ACTIVE_LOC.isDefault);
             document.getElementById('loc-coords-line').textContent = `${ACTIVE_LOC.name} (${formatLatLonDMS(ACTIVE_LOC.lat, ACTIVE_LOC.lon)}) · ${ACTIVE_LOC.tz} · ${getTimezoneDisplayLabel(ACTIVE_LOC.tz)}`;
