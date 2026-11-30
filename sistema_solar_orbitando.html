@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Sistema de diseño unificado Cosmos Mataró -->
   <link rel="stylesheet" href="cosmos_theme.css">
+  <script src="cosmos_i18n.js" defer></script>
   <script src="cosmos_fullscreen.js" defer></script>
 
   <!-- Three.js y OrbitControls (CDN con SRI y Fallback local offline) -->
@@ -1907,134 +1908,65 @@
 
     let currentLang = 'es';
 
-    function setLanguage(lang) {
-      if (!I18N[lang]) lang = 'es';
-      currentLang = lang;
-      document.documentElement.lang = lang;
-
-      // 1. Elementos con data-i18n
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (I18N[lang][key] !== undefined) {
-          el.textContent = I18N[lang][key];
-        }
-      });
-
-      // 2. Elementos con data-i18n-html
-      document.querySelectorAll('[data-i18n-html]').forEach(el => {
-        const key = el.getAttribute('data-i18n-html');
-        if (I18N[lang][key] !== undefined) {
-          el.innerHTML = I18N[lang][key];
-        }
-      });
-
-      // 3. Elementos con data-i18n-title
-      document.querySelectorAll('[data-i18n-title]').forEach(el => {
-        const key = el.getAttribute('data-i18n-title');
-        if (I18N[lang][key] !== undefined) {
-          el.title = I18N[lang][key];
-        }
-      });
-
-      // 4. Contenido del modal didáctico
-      const modalBox = document.getElementById('modal-content-container');
-      if (modalBox && I18N[lang].modalHtml) {
-        modalBox.innerHTML = I18N[lang].modalHtml;
-      }
-
-      // 5. Rótulos celestes 2D proyectados (Sol, Sgr A*, planetas, brazos, galaxias)
-      if (typeof labelSun !== 'undefined' && labelSun.el) {
-        labelSun.el.textContent = I18N[lang].labels.sun;
-      }
-      if (typeof labelSgrA !== 'undefined' && labelSgrA.el) {
-        labelSgrA.el.textContent = I18N[lang].labels.sgra;
-      }
-      if (typeof planetLabelObjects !== 'undefined' && planetLabelObjects.length) {
-        planetLabelObjects.forEach((obj, idx) => {
-          if (I18N[lang].planets[idx]) {
-            obj.el.textContent = I18N[lang].planets[idx].name;
-          }
-        });
-      }
-      if (typeof armLabelObjects !== 'undefined' && armLabelObjects.length) {
-        armLabelObjects.forEach((obj, idx) => {
-          if (I18N[lang].arms[idx]) {
-            obj.el.textContent = I18N[lang].arms[idx];
-          }
-        });
-      }
-      if (typeof galaxyLabelObjects !== 'undefined' && galaxyLabelObjects.length) {
-        galaxyLabelObjects.forEach((obj, idx) => {
-          if (I18N[lang].galaxies[idx]) {
-            obj.el.textContent = I18N[lang].galaxies[idx];
-          }
-          obj.el.title = I18N[lang].galaxyTooltip;
-        });
-      }
-
-      // 6. Texto del botón de reproducción / pausa
-      const textPlayPause = document.getElementById('text-play-pause');
-      if (textPlayPause) {
-        textPlayPause.textContent = State.isPlaying ? I18N[lang].pause : I18N[lang].play;
-      }
-
-      // 7. Actualización inmediata del HUD
-      if (typeof G_SCALE !== 'undefined' && typeof currentSunPos !== 'undefined') {
-        const curTheta = G_SCALE.galOmega * State.simTime;
-        updateTelemetry(curTheta, currentSunPos.y, 0);
-      }
-
-      // 8. Ficha del planeta si está abierta
-      if (State.selectedPlanet && typeof updatePlanetCardData === 'function') {
-        const nameEl = document.getElementById('card-planet-name');
-        if (nameEl && I18N[lang].planets[State.selectedPlanet.index]) {
-          nameEl.textContent = I18N[lang].planets[State.selectedPlanet.index].name;
-        }
-        const periodEl = document.getElementById('card-period');
-        if (periodEl && I18N[lang].planets[State.selectedPlanet.index]) {
-          periodEl.textContent = I18N[lang].planets[State.selectedPlanet.index].period;
-        }
-        updatePlanetCardData(State.selectedPlanet);
-      }
-
-      // 9. Estado visual de botones del selector
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
-      });
-
-      // 10. Persistencia local
-      try {
-        localStorage.setItem('cosmos_lang', lang);
-      } catch (e) {}
-    }
-
     function initLanguage() {
-      // Prioridad 1: parámetro URL ?lang=es|ca|en (útil si se aloja en hosting o se embebe mediante URL)
-      const params = new URLSearchParams(window.location.search);
-      const urlLang = params.get('lang');
-      if (urlLang && (urlLang === 'es' || urlLang === 'ca' || urlLang === 'en')) {
-        setLanguage(urlLang);
-        return;
-      }
-      // Prioridad 2: preferencia guardada en localStorage (si el iframe/navegador lo permite)
-      try {
-        const saved = localStorage.getItem('cosmos_lang');
-        if (saved && (saved === 'es' || saved === 'ca' || saved === 'en')) {
-          setLanguage(saved);
-          return;
+      if (!window.CosmosI18n) return;
+      CosmosI18n.initDataI18n({
+        dictionaries: I18N,
+        defaultLang: (typeof DEFAULT_SITE_LANG !== 'undefined' ? DEFAULT_SITE_LANG : 'ca'),
+        onApply: (lang) => {
+          currentLang = lang;
+
+          const modalBox = document.getElementById('modal-content-container');
+          if (modalBox && I18N[lang].modalHtml) {
+            modalBox.innerHTML = I18N[lang].modalHtml;
+          }
+
+          if (typeof labelSun !== 'undefined' && labelSun.el) {
+            labelSun.el.textContent = I18N[lang].labels.sun;
+          }
+          if (typeof labelSgrA !== 'undefined' && labelSgrA.el) {
+            labelSgrA.el.textContent = I18N[lang].labels.sgra;
+          }
+          if (typeof planetLabelObjects !== 'undefined' && planetLabelObjects.length) {
+            planetLabelObjects.forEach((obj, idx) => {
+              if (I18N[lang].planets[idx]) obj.el.textContent = I18N[lang].planets[idx].name;
+            });
+          }
+          if (typeof armLabelObjects !== 'undefined' && armLabelObjects.length) {
+            armLabelObjects.forEach((obj, idx) => {
+              if (I18N[lang].arms[idx]) obj.el.textContent = I18N[lang].arms[idx];
+            });
+          }
+          if (typeof galaxyLabelObjects !== 'undefined' && galaxyLabelObjects.length) {
+            galaxyLabelObjects.forEach((obj, idx) => {
+              if (I18N[lang].galaxies[idx]) obj.el.textContent = I18N[lang].galaxies[idx];
+              obj.el.title = I18N[lang].galaxyTooltip;
+            });
+          }
+
+          const textPlayPause = document.getElementById('text-play-pause');
+          if (textPlayPause) {
+            textPlayPause.textContent = State.isPlaying ? I18N[lang].pause : I18N[lang].play;
+          }
+
+          if (typeof G_SCALE !== 'undefined' && typeof currentSunPos !== 'undefined') {
+            const curTheta = G_SCALE.galOmega * State.simTime;
+            updateTelemetry(curTheta, currentSunPos.y, 0);
+          }
+
+          if (State.selectedPlanet && typeof updatePlanetCardData === 'function') {
+            const nameEl = document.getElementById('card-planet-name');
+            if (nameEl && I18N[lang].planets[State.selectedPlanet.index]) {
+              nameEl.textContent = I18N[lang].planets[State.selectedPlanet.index].name;
+            }
+            const periodEl = document.getElementById('card-period');
+            if (periodEl && I18N[lang].planets[State.selectedPlanet.index]) {
+              periodEl.textContent = I18N[lang].planets[State.selectedPlanet.index].period;
+            }
+            updatePlanetCardData(State.selectedPlanet);
+          }
         }
-      } catch (e) {}
-      // Prioridad 3: idioma configurado del navegador del visitante
-      const nav = (navigator.language || navigator.userLanguage || '').toLowerCase();
-      if (nav.startsWith('ca')) {
-        setLanguage('ca');
-        return;
-      } else if (nav.startsWith('en')) {
-        setLanguage('en');
-        return;
-      }
-      // Prioridad 4: idioma por defecto predefinido
-      setLanguage(DEFAULT_SITE_LANG || 'ca');
+      });
     }
 
     const G_SCALE = {

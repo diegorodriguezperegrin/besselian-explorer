@@ -52,7 +52,7 @@
     } catch (e) {}
 
     try {
-      const saved = normalizeLang(localStorage.getItem('cosmos_lang'));
+      const saved = normalizeLang(localStorage.getItem('cosmos_lang') || localStorage.getItem('skycal_lang'));
       if (saved) return saved;
     } catch (e) {}
 
@@ -291,20 +291,44 @@
     });
   }
 
+  function applyDataI18n(lang) {
+    const dicts = config.dictionaries;
+    if (!dicts) return;
+    const dict = dicts[lang] || dicts[config.defaultLang || DEFAULT_SITE_LANG] || dicts.es;
+    if (!dict) return;
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k] !== undefined) el.textContent = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-html');
+      if (dict[k] !== undefined) el.innerHTML = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-title');
+      if (dict[k] !== undefined) el.title = dict[k];
+    });
+  }
+
   function setLanguage(lang) {
-    const normalized = normalizeLang(lang) || DEFAULT_SITE_LANG;
+    const normalized = normalizeLang(lang) || config.defaultLang || DEFAULT_SITE_LANG;
     currentLang = normalized;
 
     document.documentElement.lang = normalized;
     if (config.pageTitle && config.pageTitle[normalized]) {
       document.title = config.pageTitle[normalized];
+    } else if (config.dictionaries && config.dictionaries[normalized] && config.dictionaries[normalized].pageTitle) {
+      document.title = config.dictionaries[normalized].pageTitle;
     }
 
     updateLangButtons(normalized);
 
     isApplying = true;
     try {
-      if (document.body) {
+      if (config.dictionaries) {
+        applyDataI18n(normalized);
+      } else if (document.body) {
         walkAndTranslate(document.body, normalized);
       }
       if (typeof config.onApply === 'function') {
@@ -316,7 +340,33 @@
 
     try {
       localStorage.setItem('cosmos_lang', normalized);
+      localStorage.setItem('skycal_lang', normalized);
     } catch (e) {}
+  }
+
+  function initDataI18n(appConfig) {
+    if (appConfig) {
+      config = {
+        pageTitle: appConfig.pageTitle || null,
+        dictionaries: appConfig.dictionaries || null,
+        defaultLang: normalizeLang(appConfig.defaultLang) || DEFAULT_SITE_LANG,
+        exact: { ca: {}, en: {} },
+        patterns: { ca: [], en: [] },
+        htmlBlocks: {},
+        onApply: appConfig.onApply || null
+      };
+    }
+
+    const start = () => {
+      const initial = detectInitialLang();
+      setLanguage(initial);
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
   }
 
   function init(appConfig) {
@@ -351,10 +401,17 @@
 
   const api = {
     init,
+    initDataI18n,
     setLanguage,
+    detectInitialLang,
     getLang: () => currentLang,
     getLocale: () => (currentLang === 'ca' ? 'ca-ES' : (currentLang === 'en' ? 'en-GB' : 'es-ES')),
-    translate: (str, lang) => translateString(str, lang || currentLang)
+    translate: (str, lang) => translateString(str, lang || currentLang),
+    t: (key, fallbackLang) => {
+      if (!config.dictionaries) return '';
+      const d = config.dictionaries[currentLang] || config.dictionaries[fallbackLang || 'es'] || {};
+      return d[key] !== undefined ? d[key] : ((config.dictionaries.es && config.dictionaries.es[key]) || '');
+    }
   };
 
   global.CosmosI18n = api;

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ca" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmos Mataró — Simulaciones y Recursos Astronómicos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
+    <link rel="stylesheet" href="cosmos_theme.css">
+    <script src="cosmos_theme_toggle.js" defer></script>
+    <script src="cosmos_i18n.js" defer></script>
+    <style>
+        :root {
+            --bg-deep: var(--cosmos-bg-space, #050811);
+            --bg-surface: var(--cosmos-bg-panel, rgba(12, 16, 25, 0.94));
+            --bg-card: var(--cosmos-bg-card, rgba(13, 18, 28, 0.85));
+            --border-subtle: var(--cosmos-border, rgba(255, 255, 255, 0.1));
+            --primary: var(--cosmos-accent-blue, #38bdf8);
+            --text-main: var(--cosmos-text-primary, #f8fafc);
+            --text-muted: var(--cosmos-text-secondary, #94a3b8);
+            --font-heading: var(--cosmos-font-heading, 'Outfit', sans-serif);
+            --font-body: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+            --radius-lg: var(--cosmos-radius-panel, 16px);
+            --radius-md: var(--cosmos-radius-card, 12px);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(192, 132, 252, 0.06) 0%, transparent 40%);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .app-container {
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.5rem 1.25rem 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            flex: 1;
+        }
+        header.app-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+        .brand-title h1 {
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .brand-title p {
+            font-family: var(--font-heading);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+        .header-nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .theme-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.32rem 0.65rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-family: var(--font-heading);
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .section-heading {
+            font-family: var(--font-heading);
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--primary);
+            margin-bottom: 0.75rem;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .tool-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 1.15rem 1.25rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            color: var(--text-main);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+        }
+        .tool-card-top {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+        .tool-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--primary);
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+        html[data-theme="light"] .tool-icon {
+            background: #ede9fe;
+        }
+        .tool-card h2 {
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+        .tool-card p {
+            font-size: 0.83rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .portal-footer {
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-subtle);
+            margin-top: auto;
+        }
+        .portal-footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="brand-title">
+                <h1 data-i18n="appTitle">Simulaciones y Recursos Astronómicos</h1>
+                <p>COSMOS MATARÓ</p>
+            </div>
+            <div class="header-nav-links">
+                <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Tema">
+                    <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+                    <span id="theme-toggle-label">Oscuro</span>
+                </button>
+                <div class="cosmos-lang-group" id="lang-selector" role="group" aria-label="Idioma">
+                    <i class="fa-solid fa-globe cosmos-lang-icon" aria-hidden="true"></i>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn active" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
+                </div>
+            </div>
+        </header>
+
+        <section>
+            <h2 class="section-heading" data-i18n="secEclipses">Exploradores de Eclipses</h2>
+            <div class="cards-grid">
+                <a class="tool-card" href="solareclipseexplorer.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-sun"></i></span><h2>Solar Eclipse Explorer</h2></div>
+                    <p data-i18n="descSolar">Simulación 3D, mapa besseliano 2D y perfil lunar LOLA para eclipses solares.</p>
+                </a>
+                <a class="tool-card" href="lunareclipseexplorer.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-moon"></i></span><h2>Lunar Eclipse Explorer</h2></div>
+                    <p data-i18n="descLunar">Visualización 3D de umbra/penumbra, vista telescópica y visibilidad local de eclipses lunares.</p>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-heading" data-i18n="secSim3d">Simuladores 3D</h2>
+            <div class="cards-grid">
+                <a class="tool-card" href="sistema_sol-tierra-luna.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-earth-americas"></i></span><h2 data-i18n="titleSTL">Sistema Sol-Tierra-Luna</h2></div>
+                    <p data-i18n="descSTL">Estaciones, precesión axial y nodal, nutación, baricentro, trazos y ciclos lunares.</p>
+                </a>
+                <a class="tool-card" href="sistema_solar_orbitando.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-atom"></i></span><h2 data-i18n="titleSSO">Sistema Solar en la Vía Láctea</h2></div>
+                    <p data-i18n="descSSO">Movimiento helicoidal del Sistema Solar alrededor de Sagitario A* en 3D.</p>
+                </a>
+                <a class="tool-card" href="simulador_de_sombra_en_el_equinoccio.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-compass"></i></span><h2 data-i18n="titleEqu">Sombra en el Equinoccio</h2></div>
+                    <p data-i18n="descEqu">Simulador de gnomon, refracción atmosférica y desviación real de la sombra.</p>
+                </a>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-heading" data-i18n="secTools">Observación y Utilidades</h2>
+            <div class="cards-grid">
+                <a class="tool-card" href="skycal.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-calendar-days"></i></span><h2 data-i18n="titleSky">Efemérides celestes</h2></div>
+                    <p data-i18n="descSky">Calendario astronómico anual, fases, eventos planetarios y curvas nocturnas.</p>
+                </a>
+                <a class="tool-card" href="planisferio.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-star"></i></span><h2 data-i18n="titlePla">El cielo (Planisferio)</h2></div>
+                    <p data-i18n="descPla">Cúpula celeste interactiva en tiempo real, constelaciones, planetas y previsión meteo.</p>
+                </a>
+                <a class="tool-card" href="calculadora.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-calculator"></i></span><h2 data-i18n="titleCal">Calculadora de Sensor</h2></div>
+                    <p data-i18n="descCal">Idoneidad de cámara y telescopio según muestreo, seeing y campo visual.</p>
+                </a>
+                <a class="tool-card" href="enlaces.html">
+                    <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-satellite-dish"></i></span><h2 data-i18n="titleEnl">Enlaces Astronómicos</h2></div>
+                    <p data-i18n="descEnl">Directorio de herramientas astronómicas externas con verificación periódica de estado.</p>
+                </a>
+            </div>
+        </section>
+
+        <footer class="portal-footer">
+            <span data-i18n="footerText">Cosmos, Grup d'Astronomia de Mataró</span> ·
+            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener noreferrer">www.cosmosmataro.org</a>
+        </footer>
+    </div>
+
+    <script>
+        const I18N = {
+            es: {
+                pageTitle: "Cosmos Mataró — Simulaciones y Recursos Astronómicos",
+                appTitle: "Simulaciones y Recursos Astronómicos",
+                secEclipses: "Exploradores de Eclipses",
+                secSim3d: "Simuladores 3D",
+                secTools: "Observación y Utilidades",
+                descSolar: "Simulación 3D, mapa besseliano 2D y perfil lunar LOLA para eclipses solares.",
+                descLunar: "Visualización 3D de umbra/penumbra, vista telescópica y visibilidad local de eclipses lunares.",
+                titleSTL: "Sistema Sol-Tierra-Luna",
+                descSTL: "Estaciones, precesión axial y nodal, nutación, baricentro, trazos y ciclos lunares.",
+                titleSSO: "Sistema Solar en la Vía Láctea",
+                descSSO: "Movimiento helicoidal del Sistema Solar alrededor de Sagitario A* en 3D.",
+                titleEqu: "Sombra en el Equinoccio",
+                descEqu: "Simulador de gnomon, refracción atmosférica y desviación real de la sombra.",
+                titleSky: "Efemérides celestes",
+                descSky: "Calendario astronómico anual, fases, eventos planetarios y curvas nocturnas.",
+                titlePla: "El cielo (Planisferio)",
+                descPla: "Cúpula celeste interactiva en tiempo real, constelaciones, planetas y previsión meteo.",
+                titleCal: "Calculadora de Sensor",
+                descCal: "Idoneidad de cámara y telescopio según muestreo, seeing y campo visual.",
+                titleEnl: "Enlaces Astronómicos",
+                descEnl: "Directorio de herramientas astronómicas externas con verificación periódica de estado.",
+                footerText: "Cosmos, Grup d'Astronomia de Mataró"
+            },
+            ca: {
+                pageTitle: "Cosmos Mataró — Simulacions i Recursos Astronòmics",
+                appTitle: "Simulacions i Recursos Astronòmics",
+                secEclipses: "Exploradors d'Eclipsis",
+                secSim3d: "Simuladors 3D",
+                secTools: "Observació i Utilitats",
+                descSolar: "Simulació 3D, mapa besselià 2D i perfil lunar LOLA per a eclipsis solars.",
+                descLunar: "Visualització 3D d'umbra/penombra, vista telescòpica i visibilitat local d'eclipsis lunars.",
+                titleSTL: "Sistema Sol-Terra-Lluna",
+                descSTL: "Estacions, precessió axial i nodal, nutació, baricentre, traços i cicles lunars.",
+                titleSSO: "Sistema Solar a la Via Làctia",
+                descSSO: "Moviment helicoïdal del Sistema Solar al voltant de Sagitari A* en 3D.",
+                titleEqu: "Ombra a l'Equinocci",
+                descEqu: "Simulador de gnòmon, refracció atmosfèrica i desviació real de l'ombra.",
+                titleSky: "Efemèrides celestes",
+                descSky: "Calendari astronòmic anual, fases, esdeveniments planetaris i corbes nocturnes.",
+                titlePla: "El cel (Planisferi)",
+                descPla: "Volta celeste interactiva en temps real, constel·lacions, planetes i previsió meteo.",
+                titleCal: "Calculadora de Sensor",
+                descCal: "Idoneïtat de càmera i telescopi segons mostreig, seeing i camp visual.",
+                titleEnl: "Enllaços Astronòmics",
+                descEnl: "Directori d'eines astronòmiques externes amb verificació periòdica d'estat.",
+                footerText: "Cosmos, Grup d'Astronomia de Mataró"
+            },
+            en: {
+                pageTitle: "Cosmos Mataró — Astronomy Simulations & Tools",
+                appTitle: "Astronomy Simulations & Tools",
+                secEclipses: "Eclipse Explorers",
+                secSim3d: "3D Simulators",
+                secTools: "Observation & Utilities",
+                descSolar: "3D simulation, 2D Besselian map, and LOLA lunar limb profile for solar eclipses.",
+                descLunar: "3D umbra/penumbra visualization, telescopic view, and local lunar eclipse visibility.",
+                titleSTL: "Sun-Earth-Moon System",
+                descSTL: "Seasons, axial & nodal precession, nutation, barycenter, trails, and lunar cycles.",
+                titleSSO: "Solar System in the Milky Way",
+                descSSO: "Helical 3D motion of the Solar System orbiting Sagittarius A*.",
+                titleEqu: "Equinox Shadow",
+                descEqu: "Gnomon simulator, atmospheric refraction, and true shadow path deviation.",
+                titleSky: "Celestial Ephemeris",
+                descSky: "Annual astronomical calendar, moon phases, planetary events, and night curves.",
+                titlePla: "The Sky (Planisphere)",
+                descPla: "Interactive real-time celestial dome, constellations, planets, and weather forecast.",
+                titleCal: "Sensor Calculator",
+                descCal: "Camera and telescope suitability by sampling, seeing, and field of view.",
+                titleEnl: "Astronomy Links",
+                descEnl: "Directory of external astronomy tools with automated periodic status checks.",
+                footerText: "Cosmos, Grup d'Astronomia de Mataró"
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.CosmosTheme) CosmosTheme.init();
+            if (window.CosmosI18n) {
+                CosmosI18n.initDataI18n({
+                    dictionaries: I18N,
+                    defaultLang: 'ca',
+                    onApply: () => {
+                        if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

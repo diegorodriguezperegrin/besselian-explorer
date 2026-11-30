@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Sistema de diseño unificado Cosmos Mataró -->
   <link rel="stylesheet" href="cosmos_theme.css">
+  <script src="cosmos_i18n.js" defer></script>
   <script src="cosmos_fullscreen.js" defer></script>
 
   <style>
@@ -922,72 +923,21 @@
         : (I18N.es[key] !== undefined ? I18N.es[key] : key);
     }
 
-    function setLanguage(lang) {
-      if (!I18N[lang]) lang = 'es';
-      currentLang = lang;
-      document.documentElement.lang = lang;
-      document.title = t('pageTitle');
-
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (I18N[lang][key] !== undefined) {
-          el.textContent = I18N[lang][key];
-        }
-      });
-
-      document.querySelectorAll('[data-i18n-html]').forEach(el => {
-        const key = el.getAttribute('data-i18n-html');
-        if (I18N[lang][key] !== undefined) {
-          el.innerHTML = I18N[lang][key];
-        }
-      });
-
-      document.querySelectorAll('[data-i18n-title]').forEach(el => {
-        const key = el.getAttribute('data-i18n-title');
-        if (I18N[lang][key] !== undefined) {
-          el.title = I18N[lang][key];
-        }
-      });
-
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
-      });
-
-      if (typeof westCardinalSprite !== 'undefined' && typeof updateCardinalLabelSprite === 'function') {
-        updateCardinalLabelSprite(westCardinalSprite, t('cardinalWestShort'), '#f59e0b');
-      }
-      if (typeof updatePlayButtonUI === 'function') updatePlayButtonUI();
-      if (typeof updateLoopStatusUI === 'function') updateLoopStatusUI();
-      if (typeof updateScene === 'function') updateScene();
-
-      try {
-        localStorage.setItem('cosmos_lang', lang);
-      } catch (e) {}
-    }
-
     function initLanguage() {
-      const params = new URLSearchParams(window.location.search);
-      const urlLang = params.get('lang');
-      if (urlLang && (urlLang === 'es' || urlLang === 'ca' || urlLang === 'en')) {
-        setLanguage(urlLang);
-        return;
-      }
-      try {
-        const saved = localStorage.getItem('cosmos_lang');
-        if (saved && (saved === 'es' || saved === 'ca' || saved === 'en')) {
-          setLanguage(saved);
-          return;
+      if (!window.CosmosI18n) return;
+      CosmosI18n.initDataI18n({
+        dictionaries: I18N,
+        defaultLang: (typeof DEFAULT_SITE_LANG !== 'undefined' ? DEFAULT_SITE_LANG : 'ca'),
+        onApply: (lang) => {
+          currentLang = lang;
+          if (typeof westCardinalSprite !== 'undefined' && typeof updateCardinalLabelSprite === 'function') {
+            updateCardinalLabelSprite(westCardinalSprite, t('cardinalWestShort'), '#f59e0b');
+          }
+          if (typeof updatePlayButtonUI === 'function') updatePlayButtonUI();
+          if (typeof updateLoopStatusUI === 'function') updateLoopStatusUI();
+          if (typeof updateScene === 'function') updateScene();
         }
-      } catch (e) {}
-      const nav = (navigator.language || navigator.userLanguage || '').toLowerCase();
-      if (nav.startsWith('ca')) {
-        setLanguage('ca');
-        return;
-      } else if (nav.startsWith('en')) {
-        setLanguage('en');
-        return;
-      }
-      setLanguage(DEFAULT_SITE_LANG || 'ca');
+      });
     }
 
     /*

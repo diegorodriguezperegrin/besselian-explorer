@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
     <link rel="stylesheet" href="cosmos_theme.css">
+    <script src="cosmos_theme_toggle.js" defer></script>
+    <script src="cosmos_i18n.js" defer></script>
     <style>
         :root {
             --bg-deep: var(--cosmos-bg-space, #050811);
@@ -386,65 +388,7 @@
             color: var(--text-dim);
         }
 
-        /* Modo claro Cosmos Mataró (idéntico a skycal.html) */
-        html[data-theme="light"] {
-            color-scheme: light;
-            --bg-deep: #EFEDE4;
-            --bg-surface: #FAF9F5;
-            --bg-card: #ffffff;
-            --border-subtle: #cfcabc;
-            --primary: #5b289c;
-            --text-main: #151515;
-            --text-muted: #5e5b53;
-            --text-dim: #7a766d;
-        }
-
-        html[data-theme="light"] body {
-            background-color: #EFEDE4;
-            background-image: none;
-            color: #151515;
-        }
-
-        html[data-theme="light"] header.app-header {
-            background: #dfdbce;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-        }
-
-        html[data-theme="light"] .panel-card {
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-        }
-
-        html[data-theme="light"] .nav-pill-link,
-        html[data-theme="light"] .cosmos-lang-group,
-        html[data-theme="light"] .theme-toggle-btn {
-            background: #fcfbf9;
-            border-color: #bcb7aa;
-            color: #5e5b53;
-        }
-
-        html[data-theme="light"] .nav-pill-link:hover,
-        html[data-theme="light"] .theme-toggle-btn:hover {
-            background: #ede9fe;
-            border-color: #5b289c;
-            color: #5b289c;
-        }
-
-        html[data-theme="light"] .theme-toggle-btn i,
-        html[data-theme="light"] .cosmos-lang-icon {
-            color: #5b289c;
-        }
-
-        html[data-theme="light"] .cosmos-lang-btn:hover:not(.active) {
-            background: #e5e1d5;
-            color: #151515;
-        }
-
-        html[data-theme="light"] .cosmos-lang-btn.active {
-            color: #5b289c;
-            background: #ede9fe;
-            border-color: #c4b5fd;
-        }
-
+        /* Modo claro Cosmos Mataró (reglas base compartidas en cosmos_theme.css) */
         html[data-theme="light"] .preset-btn {
             background: #f5f3ec;
             color: #5e5b53;
@@ -849,46 +793,6 @@
                 : (I18N.es[key] !== undefined ? I18N.es[key] : key);
         }
 
-        function setLanguage(lang) {
-            if (!I18N[lang]) lang = 'es';
-            currentLang = lang;
-            document.documentElement.lang = lang;
-            document.title = t('pageTitle');
-            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const k = el.getAttribute('data-i18n');
-                if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
-            });
-            document.querySelectorAll('[data-i18n-html]').forEach(el => {
-                const k = el.getAttribute('data-i18n-html');
-                if (I18N[lang][k] !== undefined) el.innerHTML = I18N[lang][k];
-            });
-            try { localStorage.setItem('skycal_lang', lang); } catch (e) {}
-            updateThemeToggleUI();
-            actualizarTodo();
-        }
-
-        function updateThemeToggleUI() {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-            const icon = document.getElementById('theme-toggle-icon');
-            const label = document.getElementById('theme-toggle-label');
-            const labels = { es: isLight ? 'Oscuro' : 'Claro', ca: isLight ? 'Fosc' : 'Clar', en: isLight ? 'Dark' : 'Light' };
-            if (icon) icon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
-            if (label) label.textContent = labels[currentLang] || labels.es;
-        }
-
-        function applyTheme(theme) {
-            if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
-            else document.documentElement.removeAttribute('data-theme');
-            try { localStorage.setItem('calc_theme', theme); } catch (e) {}
-            updateThemeToggleUI();
-        }
-
-        function toggleTheme() {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-            applyTheme(isLight ? 'dark' : 'light');
-        }
-
         const EQUIPMENT_PRESETS = {
             s50:         { isSmartscope: true,  name: 'Seestar S50 (Tele)',         ap: '50',  f: '250',  px: '2.90', bin: '1', factor: '1', w: '1080', h: '1920', sensor: 'Sony IMX462' },
             s50pro_tele: { isSmartscope: true,  name: 'Seestar S50 Pro (Tele)',     ap: '50',  f: '260',  px: '2.90', bin: '1', factor: '1', w: '3840', h: '2160', sensor: 'OmniVision OS08B10' },
@@ -1092,13 +996,18 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            let savedTheme = 'light';
-            try { savedTheme = localStorage.getItem('calc_theme') || 'light'; } catch (e) {}
-            applyTheme(savedTheme);
-
-            let savedLang = 'es';
-            try { savedLang = localStorage.getItem('skycal_lang') || 'es'; } catch (e) {}
-            setLanguage(savedLang);
+            if (window.CosmosTheme) CosmosTheme.init();
+            if (window.CosmosI18n) {
+                CosmosI18n.initDataI18n({
+                    dictionaries: I18N,
+                    defaultLang: 'es',
+                    onApply: (lang) => {
+                        currentLang = lang;
+                        updateThemeToggleUI();
+                        actualizarTodo();
+                    }
+                });
+            }
         });
     </script>
 </body>

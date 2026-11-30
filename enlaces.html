@@ -12,6 +12,7 @@
     <!-- FontAwesome CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <link rel="stylesheet" href="cosmos_theme.css">
+    <script src="cosmos_i18n.js" defer></script>
     
     <style>
         /* =========================================================================
@@ -1088,25 +1089,8 @@
             return item.desc_ca || item.desc || item.desc_es || '';
         }
 
-        function setLanguage(lang) {
-            if (!I18N[lang]) lang = 'ca';
+        function applyLinksLanguage(lang) {
             currentLang = lang;
-            document.documentElement.lang = lang;
-            document.title = t('pageTitle');
-
-            document.querySelectorAll('.lang-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.lang === lang);
-            });
-
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                el.textContent = t(key);
-            });
-            document.querySelectorAll('[data-i18n-html]').forEach(el => {
-                const key = el.getAttribute('data-i18n-html');
-                el.innerHTML = t(key);
-            });
-
             const overlay = document.getElementById('scanner-overlay');
             if (overlay) overlay.setAttribute('aria-label', t('scanAria'));
             const searchInput = document.getElementById('search-input');
@@ -1117,8 +1101,6 @@
             if (lastCheckEl && (!linksData || !linksData.last_updated || lastCheckEl.innerText === 'Avui' || lastCheckEl.innerText === 'Hoy' || lastCheckEl.innerText === 'Today')) {
                 lastCheckEl.innerText = t('today');
             }
-
-            try { localStorage.setItem('skycal_lang', lang); } catch (e) {}
             updateSummary();
             renderList();
         }
@@ -1282,17 +1264,13 @@
 
         // INITIALIZATION
         document.addEventListener('DOMContentLoaded', async () => {
-            let initialLang = 'ca';
-            const urlLang = new URLSearchParams(window.location.search).get('lang');
-            if (urlLang && I18N[urlLang]) {
-                initialLang = urlLang;
-            } else {
-                try {
-                    const savedLang = localStorage.getItem('skycal_lang');
-                    if (savedLang && I18N[savedLang]) initialLang = savedLang;
-                } catch (e) {}
+            if (window.CosmosI18n) {
+                CosmosI18n.initDataI18n({
+                    dictionaries: I18N,
+                    defaultLang: 'ca',
+                    onApply: applyLinksLanguage
+                });
             }
-            setLanguage(initialLang);
 
             await fetchStatusData();
             updateSummary();

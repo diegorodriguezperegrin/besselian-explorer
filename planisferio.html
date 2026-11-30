@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
     <link rel="stylesheet" href="cosmos_theme.css">
+    <script src="cosmos_theme_toggle.js" defer></script>
+    <script src="cosmos_i18n.js" defer></script>
     <script src="cosmos_fullscreen.js" defer></script>
     <style>
         :root {
@@ -451,82 +453,7 @@
             color: var(--text-dim);
         }
 
-        /* Modo claro Cosmos Mataró */
-        html[data-theme="light"] {
-            color-scheme: light;
-            --bg-deep: #EFEDE4;
-            --bg-surface: #FAF9F5;
-            --bg-card: #ffffff;
-            --border-subtle: #cfcabc;
-            --primary: #5b289c;
-            --text-main: #151515;
-            --text-muted: #5e5b53;
-            --text-dim: #7a766d;
-        }
-
-        html[data-theme="light"] body {
-            background-color: #EFEDE4;
-            background-image: none;
-            color: #151515;
-        }
-
-        html[data-theme="light"] header.app-header {
-            background: #dfdbce;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-        }
-
-        html[data-theme="light"] .panel-card {
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-        }
-
-        html[data-theme="light"] .nav-pill-link,
-        html[data-theme="light"] .cosmos-lang-group,
-        html[data-theme="light"] .theme-toggle-btn,
-        html[data-theme="light"] .loc-pill-box,
-        html[data-theme="light"] .ctrl-btn,
-        html[data-theme="light"] .cosmos-fs-btn {
-            background: #fcfbf9;
-            border-color: #bcb7aa;
-            color: #5e5b53;
-        }
-
-        html[data-theme="light"] .nav-pill-link:hover,
-        html[data-theme="light"] .theme-toggle-btn:hover,
-        html[data-theme="light"] .ctrl-btn:hover,
-        html[data-theme="light"] .cosmos-fs-btn:hover {
-            background: #ede9fe;
-            border-color: #5b289c;
-            color: #5b289c;
-        }
-
-        html[data-theme="light"] .theme-toggle-btn i,
-        html[data-theme="light"] .cosmos-lang-icon {
-            color: #5b289c;
-        }
-
-        html[data-theme="light"] .cosmos-lang-btn:hover:not(.active) {
-            background: #e5e1d5;
-            color: #151515;
-        }
-
-        html[data-theme="light"] .cosmos-lang-btn.active,
-        html[data-theme="light"] .ctrl-btn.active,
-        html[data-theme="light"] .cosmos-fs-btn.is-fullscreen {
-            color: #5b289c;
-            background: #ede9fe;
-            border-color: #c4b5fd;
-        }
-
-        html[data-theme="light"] .loc-action-btn.active {
-            color: #ffffff;
-            background: #5b289c;
-        }
-
-        html[data-theme="light"] .loc-dropdown {
-            background: #FAF9F5;
-            border-color: #5b289c;
-        }
-
+        /* Modo claro Cosmos Mataró (reglas base compartidas en cosmos_theme.css) */
         @media (max-width: 980px) {
             .weather-compact-bar {
                 grid-template-columns: 1fr;
@@ -1665,52 +1592,8 @@
             dd.classList.toggle('open', list.length > 0);
         }
 
-        function setLanguage(lang) {
-            if (!I18N[lang]) lang = 'es';
-            currentLang = lang;
-            document.documentElement.lang = lang;
-            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const k = el.getAttribute('data-i18n');
-                if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
-            });
-            document.querySelectorAll('[data-i18n-html]').forEach(el => {
-                const k = el.getAttribute('data-i18n-html');
-                if (I18N[lang][k] !== undefined) el.innerHTML = I18N[lang][k];
-            });
-            try { localStorage.setItem('skycal_lang', lang); } catch (e) {}
-            updateThemeToggleUI();
-            updateLocationUI();
-            renderSkyDome();
-            fetchWeatherSummary();
-        }
-
-        function updateThemeToggleUI() {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-            const icon = document.getElementById('theme-toggle-icon');
-            const label = document.getElementById('theme-toggle-label');
-            const labels = { es: isLight ? 'Oscuro' : 'Claro', ca: isLight ? 'Fosc' : 'Clar', en: isLight ? 'Dark' : 'Light' };
-            if (icon) icon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
-            if (label) label.textContent = labels[currentLang] || labels.es;
-        }
-
-        function applyTheme(theme) {
-            if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
-            else document.documentElement.removeAttribute('data-theme');
-            try { localStorage.setItem('planisferio_theme', theme); } catch (e) {}
-            updateThemeToggleUI();
-        }
-
-        function toggleTheme() {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-            applyTheme(isLight ? 'dark' : 'light');
-            renderSkyDome();
-        }
-
         document.addEventListener('DOMContentLoaded', () => {
-            let savedTheme = 'light';
-            try { savedTheme = localStorage.getItem('planisferio_theme') || 'light'; } catch (e) {}
-            applyTheme(savedTheme);
+            if (window.CosmosTheme) CosmosTheme.init({ onChange: () => renderSkyDome() });
 
             try {
                 const rawLoc = localStorage.getItem('skycal_location');
@@ -1722,11 +1605,6 @@
                 }
             } catch (e) {}
 
-            let savedLang = 'es';
-            try { savedLang = localStorage.getItem('skycal_lang') || 'es'; } catch (e) {}
-            const urlLang = new URLSearchParams(window.location.search).get('lang');
-            if (urlLang && I18N[urlLang]) savedLang = urlLang;
-
             const inp = document.getElementById('loc-search-input');
             if (inp) inp.addEventListener('input', e => renderLocDropdown(e.target.value));
             document.addEventListener('click', e => {
@@ -1735,7 +1613,19 @@
             });
 
             setupDomeInteraction();
-            setLanguage(savedLang);
+            if (window.CosmosI18n) {
+                CosmosI18n.initDataI18n({
+                    dictionaries: I18N,
+                    defaultLang: 'es',
+                    onApply: (lang) => {
+                        currentLang = lang;
+                        updateThemeToggleUI();
+                        updateLocationUI();
+                        renderSkyDome();
+                        fetchWeatherSummary();
+                    }
+                });
+            }
 
             setInterval(() => {
                 if (isLive) {
