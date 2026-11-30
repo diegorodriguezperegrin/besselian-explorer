@@ -106,7 +106,7 @@
             sunRadius: 12,
             earthRadius: 3.5,
             moonRadius: 1.0,
-            earthOrbitRadius: 75,
+            earthOrbitRadius: 200,
             moonOrbitRadius: 12
         };
 
@@ -159,7 +159,7 @@
             precessionMoon: false,
             axisProjectionLine: false,
             subsolarPoint: false,
-
+            trajectoryTrails: false
         };
 
         const INITIAL_EARTH_ORBIT = 0; // Starts at geometric 0° (Summer Solstice alignment)
@@ -204,6 +204,11 @@
         var earthMaterial;       // Global Earth material (needs uniform updates for shadow footprint shader)
         var earthGeoGrid, moonGeoGrid; // Global geographical grids for Earth and Moon
         var earthPrecessionTrail, moonPrecessionTrail; // Trail line meshes for axis precessions
+        var barycenterMarker, barycenterAxisLine, earthBaryOrbitLine, earthMoonBarLine;
+        var barycenterRadiusEarth = 0.73; // Real Earth-Moon barycenter distance (~0.73 R_earth inside Earth)
+        var precessionEarthDegPerYear = 0.014; // Axial precession rate in deg/year (real = 0.014 deg/yr = 50.3"/yr)
+        var earthTrail, moonTrail, barycenterTrail;
+        const MAX_TRAJ_POINTS = 900;
         let subsolarMarker, sublunarMarker, terminatorRing, lineOfApsides;
 
         const _vSunToMoonDir = new THREE.Vector3();
@@ -228,6 +233,98 @@
         const _vSunToEarthDir = new THREE.Vector3();
         const _vTipWorld = new THREE.Vector3();
         const _vTipLocal = new THREE.Vector3();
+        const _vBaryOffset = new THREE.Vector3();
+        const _vYAxis = new THREE.Vector3(0, 1, 0);
+
+        class TrajectoryTrail {
+            constructor(hexColor, maxPoints) {
+                this.maxPoints = maxPoints;
+                this.color = new THREE.Color(hexColor);
+                this.positions = new Float32Array(maxPoints * 3);
+                this.colors = new Float32Array(maxPoints * 3);
+                this.count = 0;
+                this.dirty = false;
+                this.lastPoint = new THREE.Vector3(NaN, NaN, NaN);
+
+                this.geometry = new THREE.BufferGeometry();
+                const posAttr = new THREE.BufferAttribute(this.positions, 3);
+                posAttr.setUsage(THREE.DynamicDrawUsage);
+                const colAttr = new THREE.BufferAttribute(this.colors, 3);
+                colAttr.setUsage(THREE.DynamicDrawUsage);
+                this.geometry.setAttribute('position', posAttr);
+                this.geometry.setAttribute('color', colAttr);
+                this.geometry.setDrawRange(0, 0);
+
+                this.material = new THREE.LineBasicMaterial({
+                    vertexColors: true,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+
+                this.line = new THREE.Line(this.geometry, this.material);
+                this.line.frustumCulled = false;
+            }
+
+            addPoint(vec3, minDist) {
+                if (!Number.isNaN(this.lastPoint.x) && this.lastPoint.distanceToSquared(vec3) < minDist * minDist) {
+                    return;
+                }
+                this.lastPoint.copy(vec3);
+
+                if (this.count < this.maxPoints) {
+                    this.positions[this.count * 3]     = vec3.x;
+                    this.positions[this.count * 3 + 1] = vec3.y;
+                    this.positions[this.count * 3 + 2] = vec3.z;
+                    this.count++;
+                } else {
+                    this.positions.copyWithin(0, 3, this.maxPoints * 3);
+                    this.positions[(this.maxPoints - 1) * 3]     = vec3.x;
+                    this.positions[(this.maxPoints - 1) * 3 + 1] = vec3.y;
+                    this.positions[(this.maxPoints - 1) * 3 + 2] = vec3.z;
+                }
+                this.dirty = true;
+            }
+
+            flush() {
+                if (!this.dirty || this.count < 2) return;
+                const r = this.color.r, g = this.color.g, b = this.color.b;
+                for (let i = 0; i < this.count; i++) {
+                    const alpha = Math.pow((i + 1) / this.count, 1.5);
+                    this.colors[i * 3]     = r * alpha;
+                    this.colors[i * 3 + 1] = g * alpha;
+                    this.colors[i * 3 + 2] = b * alpha;
+                }
+                this.geometry.setDrawRange(0, this.count);
+                this.geometry.attributes.position.needsUpdate = true;
+                this.geometry.attributes.color.needsUpdate = true;
+                this.dirty = false;
+            }
+
+            reset() {
+                this.count = 0;
+                this.dirty = false;
+                this.lastPoint.set(NaN, NaN, NaN);
+                this.geometry.setDrawRange(0, 0);
+                this.geometry.attributes.position.needsUpdate = true;
+                this.geometry.attributes.color.needsUpdate = true;
+            }
+
+            setVisible(visible) {
+                this.line.visible = visible;
+            }
+        }
+
+        function getBarycenterRatio() {
+            if (barycenterRadiusEarth <= 0) return 0;
+            return Math.min(0.45, (barycenterRadiusEarth * currentScale.earthRadius) / currentScale.moonOrbitRadius);
+        }
+
+        function clearTrajectoryTrails() {
+            if (earthTrail) earthTrail.reset();
+            if (moonTrail) moonTrail.reset();
+            if (barycenterTrail) barycenterTrail.reset();
+        }
 
         // --- 2. GENERADORES DE TEXTURAS PROCEDIMENTALES ---
         function createSunTexture() {
@@ -356,7 +453,7 @@
             
             // Camera
             camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
-            camera.position.set(0, 40, 130);
+            camera.position.set(0, 105, 340);
             
             // Renderer
             renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -390,6 +487,69 @@
             
             // Event Listeners
             window.addEventListener('resize', onWindowResize);
+
+            // Click / hover picking on Sun and Earth-Moon system
+            const _raycaster = new THREE.Raycaster();
+            const _pointerNDC = new THREE.Vector2();
+            const _projVec = new THREE.Vector3();
+            let _ptrDownX = 0;
+            let _ptrDownY = 0;
+
+            function pickCelestialTarget(clientX, clientY) {
+                const rect = renderer.domElement.getBoundingClientRect();
+                if (!rect.width || !rect.height) return null;
+
+                _pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                _pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+                _raycaster.setFromCamera(_pointerNDC, camera);
+
+                const targets = [sunMesh, earthMesh, moonMesh].filter(Boolean);
+                const hits = _raycaster.intersectObjects(targets, false);
+                if (hits.length > 0) {
+                    const obj = hits[0].object;
+                    if (obj === sunMesh) return 'sun';
+                    if (obj === earthMesh || obj === moonMesh) return 'earth';
+                }
+
+                // Fallback by screen-space proximity for distant views
+                const clickX = clientX - rect.left;
+                const clickY = clientY - rect.top;
+
+                if (earthGroup) {
+                    earthGroup.getWorldPosition(_projVec);
+                    _projVec.project(camera);
+                    if (_projVec.z < 1) {
+                        const ex = (_projVec.x * 0.5 + 0.5) * rect.width;
+                        const ey = (-_projVec.y * 0.5 + 0.5) * rect.height;
+                        if (Math.hypot(clickX - ex, clickY - ey) <= 36) return 'earth';
+                    }
+                }
+                if (sunGroup) {
+                    sunGroup.getWorldPosition(_projVec);
+                    _projVec.project(camera);
+                    if (_projVec.z < 1) {
+                        const sx = (_projVec.x * 0.5 + 0.5) * rect.width;
+                        const sy = (-_projVec.y * 0.5 + 0.5) * rect.height;
+                        if (Math.hypot(clickX - sx, clickY - sy) <= 32) return 'sun';
+                    }
+                }
+                return null;
+            }
+
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                _ptrDownX = e.clientX;
+                _ptrDownY = e.clientY;
+            });
+
+            renderer.domElement.addEventListener('pointerup', (e) => {
+                if (Math.hypot(e.clientX - _ptrDownX, e.clientY - _ptrDownY) >= 6) return;
+                const target = pickCelestialTarget(e.clientX, e.clientY);
+                if (target) setCameraPreset(target);
+            });
+
+            renderer.domElement.addEventListener('pointermove', (e) => {
+                renderer.domElement.style.cursor = pickCelestialTarget(e.clientX, e.clientY) ? 'pointer' : '';
+            });
 
             // WebGL context resilience handlers for iframe / mobile stability
             renderer.domElement.addEventListener('webglcontextlost', function(event) {
@@ -523,7 +683,7 @@
             shadowLight.shadow.mapSize.width = 2048;
             shadowLight.shadow.mapSize.height = 2048;
             shadowLight.shadow.camera.near = 20;
-            shadowLight.shadow.camera.far = 130;
+            shadowLight.shadow.camera.far = 260;
             
             // Frustum size dynamically wraps the Earth-Moon orbit comfortably
             const frSize = 35;
@@ -781,6 +941,66 @@
             moonDepthLine = new THREE.Line(depthLineGeom, depthLineMat);
             moonDepthLine.frustumCulled = false; // Prevent Three.js camera culling when line moves
             scene.add(moonDepthLine);
+
+            // Earth-Moon Barycenter (Common Rotation Axis) Helpers
+            if (barycenterMarker && earthGroup) earthGroup.remove(barycenterMarker);
+            if (barycenterAxisLine && moonOrbitGroup) moonOrbitGroup.remove(barycenterAxisLine);
+            if (earthBaryOrbitLine && moonOrbitGroup) moonOrbitGroup.remove(earthBaryOrbitLine);
+            if (earthMoonBarLine && moonOrbitGroup) moonOrbitGroup.remove(earthMoonBarLine);
+
+            const baryVisible = barycenterRadiusEarth > 0;
+            barycenterMarker = new THREE.Mesh(
+                new THREE.SphereGeometry(Math.max(0.22, currentScale.earthRadius * 0.12), 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+            );
+            barycenterMarker.visible = baryVisible;
+            earthGroup.add(barycenterMarker);
+
+            const baryAxisGeom = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, -currentScale.earthRadius * 1.9, 0),
+                new THREE.Vector3(0, currentScale.earthRadius * 1.9, 0)
+            ]);
+            barycenterAxisLine = new THREE.Line(
+                baryAxisGeom,
+                new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.9 })
+            );
+            barycenterAxisLine.visible = baryVisible;
+            moonOrbitGroup.add(barycenterAxisLine);
+
+            const earthBaryOrbitGeom = new THREE.BufferGeometry();
+            earthBaryOrbitGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array((segments + 1) * 3), 3));
+            earthBaryOrbitLine = new THREE.Line(
+                earthBaryOrbitGeom,
+                new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.75 })
+            );
+            earthBaryOrbitLine.visible = baryVisible;
+            moonOrbitGroup.add(earthBaryOrbitLine);
+
+            const barLineGeom = new THREE.BufferGeometry();
+            barLineGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+            earthMoonBarLine = new THREE.Line(
+                barLineGeom,
+                new THREE.LineDashedMaterial({ color: 0xfbbf24, dashSize: 0.35, gapSize: 0.2, transparent: true, opacity: 0.7 })
+            );
+            earthMoonBarLine.visible = baryVisible;
+            moonOrbitGroup.add(earthMoonBarLine);
+
+            // Trajectory Trails (System Solar Orbitando style)
+            if (earthTrail && earthTrail.line && scene) scene.remove(earthTrail.line);
+            if (moonTrail && moonTrail.line && scene) scene.remove(moonTrail.line);
+            if (barycenterTrail && barycenterTrail.line && scene) scene.remove(barycenterTrail.line);
+
+            earthTrail = new TrajectoryTrail(0x38bdf8, MAX_TRAJ_POINTS);
+            moonTrail = new TrajectoryTrail(0xc084fc, MAX_TRAJ_POINTS);
+            barycenterTrail = new TrajectoryTrail(0xf59e0b, MAX_TRAJ_POINTS);
+
+            earthTrail.setVisible(showHelpers.trajectoryTrails);
+            moonTrail.setVisible(showHelpers.trajectoryTrails);
+            barycenterTrail.setVisible(showHelpers.trajectoryTrails && baryVisible);
+
+            scene.add(earthTrail.line);
+            scene.add(moonTrail.line);
+            scene.add(barycenterTrail.line);
             
 
             
@@ -1453,10 +1673,29 @@
             // Rotate by argument of perigee (omega)
             const moonX = xPrime * Math.cos(omega) - zPrime * Math.sin(omega);
             const moonZ = xPrime * Math.sin(omega) + zPrime * Math.cos(omega);
-            
-            _vMoonPos.set(moonX, 0, moonZ);
+
+            // Earth-Moon Barycenter (common rotation axis)
+            const ratio = getBarycenterRatio();
+            const moonScale = 1 - ratio;
+            const earthScale = -ratio;
+
+            _vMoonPos.set(moonX * moonScale, 0, moonZ * moonScale);
             moonMesh.position.copy(_vMoonPos);
-            
+
+            if (earthPrecessionGroup) {
+                if (ratio > 0) {
+                    _vBaryOffset.set(moonX * earthScale, 0, moonZ * earthScale);
+                    _vBaryOffset.applyEuler(moonOrbitGroup.rotation);
+                    _vBaryOffset.applyAxisAngle(_vYAxis, states.precessionMoon);
+                    earthPrecessionGroup.position.copy(_vBaryOffset);
+                } else {
+                    earthPrecessionGroup.position.set(0, 0, 0);
+                }
+                if (eclipticAxisLine) {
+                    eclipticAxisLine.position.copy(earthPrecessionGroup.position);
+                }
+            }
+
             // Update dynamic orbit ellipse line geometry with zero-allocation buffer update
             if (moonOrbitLine && moonOrbitLine.visible) {
                 const b = a * Math.sqrt(1 - e * e);
@@ -1467,20 +1706,47 @@
                         const theta = (i / segments) * Math.PI * 2;
                         const xp = a * (Math.cos(theta) - e);
                         const zp = - b * Math.sin(theta);
-                        const rx = xp * Math.cos(omega) - zp * Math.sin(omega);
-                        const rz = xp * Math.sin(omega) + zp * Math.cos(omega);
+                        const rx = (xp * Math.cos(omega) - zp * Math.sin(omega)) * moonScale;
+                        const rz = (xp * Math.sin(omega) + zp * Math.cos(omega)) * moonScale;
                         posAttr.setXYZ(i, rx, 0, rz);
                     }
                     posAttr.needsUpdate = true;
                 }
             }
-            
+
+            if (earthBaryOrbitLine && earthBaryOrbitLine.visible && ratio > 0) {
+                const b = a * Math.sqrt(1 - e * e);
+                const segments = 128;
+                const posAttr = earthBaryOrbitLine.geometry.attributes.position;
+                if (posAttr && posAttr.count >= segments + 1) {
+                    for (let i = 0; i <= segments; i++) {
+                        const theta = (i / segments) * Math.PI * 2;
+                        const xp = a * (Math.cos(theta) - e);
+                        const zp = - b * Math.sin(theta);
+                        const rx = (xp * Math.cos(omega) - zp * Math.sin(omega)) * earthScale;
+                        const rz = (xp * Math.sin(omega) + zp * Math.cos(omega)) * earthScale;
+                        posAttr.setXYZ(i, rx, 0, rz);
+                    }
+                    posAttr.needsUpdate = true;
+                }
+            }
+
+            if (earthMoonBarLine && earthMoonBarLine.visible && ratio > 0) {
+                const posAttr = earthMoonBarLine.geometry.attributes.position;
+                if (posAttr && posAttr.count >= 2) {
+                    posAttr.setXYZ(0, moonX * earthScale, 0, moonZ * earthScale);
+                    posAttr.setXYZ(1, moonX * moonScale, 0, moonZ * moonScale);
+                    posAttr.needsUpdate = true;
+                    earthMoonBarLine.computeLineDistances();
+                }
+            }
+
             // Update line of apsides with zero-allocation buffer update
             if (lineOfApsides && lineOfApsides.visible) {
                 const posAttr = lineOfApsides.geometry.attributes.position;
                 if (posAttr && posAttr.count >= 2) {
-                    posAttr.setXYZ(0, -a * (1 + e) * Math.cos(omega), 0, -a * (1 + e) * Math.sin(omega));
-                    posAttr.setXYZ(1, a * (1 - e) * Math.cos(omega), 0, a * (1 - e) * Math.sin(omega));
+                    posAttr.setXYZ(0, -a * (1 + e) * Math.cos(omega) * moonScale, 0, -a * (1 + e) * Math.sin(omega) * moonScale);
+                    posAttr.setXYZ(1, a * (1 - e) * Math.cos(omega) * moonScale, 0, a * (1 - e) * Math.sin(omega) * moonScale);
                     posAttr.needsUpdate = true;
                     lineOfApsides.computeLineDistances();
                 }
@@ -1729,11 +1995,13 @@
             states.rotSun += BASE_SPEEDS.rotSun * multipliers.rotSun * tf * dt;
             states.rotEarth += BASE_SPEEDS.rotEarth * multipliers.rotEarth * tf * dt;
             
-            if (showHelpers.precessionEarth) {
-                // ψ̇ ∝ cos(ε): larger obliquity → slower precession (gyroscope physics)
+            if (precessionEarthDegPerYear > 0) {
+                // ψ̇ ∝ cos(ε): larger obliquity → slower precession; calibrated so at ε = 23.4° it matches deg/year
                 const cosObliq = Math.cos(THREE.MathUtils.degToRad(angles.obliqEarth));
-                states.precessionEarth -= BASE_SPEEDS.precessionEarth * multipliers.precessionEarth * cosObliq * tf * dt;
-            } // else: keep current value — deactivating only pauses, does not reset
+                const cosRef = Math.cos(THREE.MathUtils.degToRad(23.4));
+                const radPerStep = (precessionEarthDegPerYear / 360) * BASE_SPEEDS.orbitEarth * multipliers.orbitEarth * (cosObliq / cosRef);
+                states.precessionEarth -= radPerStep * tf * dt;
+            } // else: keep current value — 0°/yr pauses without resetting
             
             // Lunar precessions (Nodal & Apsidal) only advance when activated
             if (showHelpers.precessionMoon) {
@@ -1785,7 +2053,11 @@
             
             // --- ACTUALIZAR DIRECCIÓN DE LUCES Y SOMBRAS FÍSICAS ---
             if (earthGroup) {
-                earthGroup.getWorldPosition(_vEarthPos);
+                if (earthPrecessionGroup) {
+                    earthPrecessionGroup.getWorldPosition(_vEarthPos);
+                } else {
+                    earthGroup.getWorldPosition(_vEarthPos);
+                }
                 
                 // Perform Telemetry Measurements
                 runTelemetry(_vEarthPos);
@@ -1894,6 +2166,21 @@
                 }
             }
             
+            // --- UPDATE TRAJECTORY TRAILS (EARTH, MOON, BARYCENTER) ---
+            if (showHelpers.trajectoryTrails && earthTrail && moonTrail) {
+                if (isPlaying) {
+                    earthTrail.addPoint(_vEarthPos, 0.08);
+                    moonMesh.getWorldPosition(_vMoonWorldPos);
+                    moonTrail.addPoint(_vMoonWorldPos, 0.08);
+                    if (barycenterRadiusEarth > 0 && barycenterTrail && earthGroup) {
+                        barycenterTrail.addPoint(earthGroup.position, 0.08);
+                    }
+                }
+                earthTrail.flush();
+                moonTrail.flush();
+                if (barycenterRadiusEarth > 0 && barycenterTrail) barycenterTrail.flush();
+            }
+
             // Render
             renderer.render(scene, camera);
         }
@@ -2056,10 +2343,11 @@
             
             // Toggle active class on preset buttons
             document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(`cam-${preset}`).classList.add('active');
+            const activeBtn = document.getElementById(`cam-${preset}`);
+            if (activeBtn) activeBtn.classList.add('active');
             
             if (preset === 'sun') {
-                camera.position.set(0, 40, 130);
+                camera.position.set(0, 105, 340);
                 controls.target.set(0, 0, 0);
             } else if (preset === 'earth' && earthGroup) {
                 // One-time snap of target and camera relative position around Earth
@@ -2139,6 +2427,10 @@ if (typeof window !== 'undefined') {
     window.isTidalLocked = isTidalLocked;
     window.nutationEnabled = nutationEnabled;
     window.nutationAmplitude = nutationAmplitude;
+    window.barycenterRadiusEarth = barycenterRadiusEarth;
+    window.precessionEarthDegPerYear = precessionEarthDegPerYear;
+    window.clearTrajectoryTrails = clearTrajectoryTrails;
+    window.barycenterMarker = barycenterMarker;
     window.init = init;
     window.createUniverse = createUniverse;
     window.createVisualHelpers = createVisualHelpers;

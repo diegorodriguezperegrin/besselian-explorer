@@ -103,13 +103,22 @@
           <h3><i class="fa-solid fa-link" style="margin-right: 6px; color: #fbbf24;"></i> Rotación Síncrona (Freno de Marea)</h3>
           <p>La Luna tarda el mismo tiempo en girar sobre sí misma que en orbitar la Tierra. Esto es consecuencia del <strong>freno de marea</strong>: la distorsión gravitacional que la Tierra induce en la Luna frena progresivamente su rotación hasta que ambos períodos se igualan. Por eso siempre vemos la misma cara de la Luna. Al desactivar esta opción, la Luna gira libremente y puede verse la cara oculta.</p>
         </div>
+
+        <div class="help-section">
+          <h3><i class="fa-solid fa-scale-balanced" style="margin-right: 6px; color: #f59e0b;"></i> Baricentro Tierra–Luna (Eje Común de Rotación)</h3>
+          <p>La Luna no gira alrededor del centro geométrico de la Tierra: ambos astros orbitan juntos alrededor de su <strong>centro de masas común (baricentro)</strong>. Como la Tierra tiene ~81,3 veces más masa que la Luna, este eje común cae <strong>dentro del manto terrestre</strong>, a unos 4.671 km del centro (~0,73 R⊕).</p>
+          <ul>
+            <li><strong>0,00 R⊕</strong>: baricentro fijado en el centro geométrico de la Tierra (sin bamboleo).</li>
+            <li><strong>0,73 R⊕ (Real)</strong>: valor real por defecto, dentro del manto terrestre.</li>
+            <li><strong>1,00 R⊕</strong>: baricentro en la superficie terrestre (máximo del control) para apreciar con más claridad el bamboleo mutuo y el eje común.</li>
+            <li><strong>Trazos de trayectoria</strong>: al activar las estelas, se observa cómo la Tierra ondula suavemente alrededor de la órbita del baricentro.</li>
+          </ul>
+        </div>
       </div>
     </div>
 
     <!-- Camera Presets -->
     <div class="camera-presets">
-        <button class="preset-btn active" id="cam-sun" onclick="setCameraPreset('sun')"><i class="fa-solid fa-sun" style="margin-right: 5px;"></i>Sol</button>
-        <button class="preset-btn" id="cam-earth" onclick="setCameraPreset('earth')"><i class="fa-solid fa-earth-americas" style="margin-right: 5px;"></i>Tierra-Luna</button>
         <button class="preset-btn" id="cam-sol-tierra" onclick="setCameraPreset('sol-tierra')"><i class="fa-solid fa-arrows-left-right" style="margin-right: 5px;"></i>Eje Sol-Tierra</button>
         <button class="preset-btn" id="cam-tierra-sol" onclick="setCameraPreset('tierra-sol')"><i class="fa-solid fa-arrows-left-right" style="margin-right: 5px;"></i>Eje Tierra-Sol</button>
     </div>
@@ -162,25 +171,28 @@
                 <span class="value-display" id="val-ecc-moon">0.055</span>
             </div>
 
+            <div class="control-row">
+                <span class="control-label">Baricentro (eje común)
+                    <span class="info-icon" title="Distancia del centro de masas común Tierra-Luna medida en radios terrestres (R⊕). Valor real: 0.73 R⊕ (dentro de la Tierra).">?</span>
+                </span>
+                <input type="range" id="slider-barycenter" min="0" max="1" step="0.01" value="0.73" oninput="updateBarycenter(this.value)">
+                <span class="value-display" id="val-barycenter">0.73 R⊕</span>
+            </div>
+
+            <div class="control-row">
+                <span class="control-label">Precesión (Tierra)
+                    <span class="info-icon" title="Tasa de precesión del eje terrestre en grados por año (°/año). Valor real: 0.014 °/año (50.3″/año, ciclo de 25.772 años); se exagera para observarlo en vivo.">?</span>
+                </span>
+                <input type="range" id="slider-precession-earth" min="0" max="90" step="0.001" value="0.014" oninput="updateEarthPrecessionRate(this.value)">
+                <span class="value-display" id="val-precession-earth">0.014 °/año</span>
+            </div>
+
             <label class="checkbox-row">
                 <input type="checkbox" id="check-tidal-lock" checked onchange="toggleTidalLock(this.checked)">
                 <span>Rotación síncrona de la Luna
                     <span class="info-icon" title="La Luna tarda el mismo tiempo en girar sobre sí misma que en orbitar la Tierra, mostrando siempre la misma cara. Es el resultado del frenado de marea.">?</span>
                 </span>
             </label>
-
-            <label class="checkbox-row">
-                <input type="checkbox" id="check-precession-earth" onchange="toggleHelper('precessionEarth', this.checked)">
-                <span style="flex: 1;">Precesión del eje (Tierra)</span>
-            </label>
-
-            <div class="control-row" id="row-precession-earth" style="display: flex; margin-top: 0.2rem; opacity: 0.45; pointer-events: none;">
-                <span class="control-label">Intensidad
-                    <span class="info-icon" title="Factor masa/distancia. La tasa de precesión axial escala con: ψ̇ ∝ (M☉/r☉³ + M☽/r☽³) — Un valor mayor equivale a imaginar un Sol más masivo o una Luna más próxima.">?</span>
-                </span>
-                <input type="range" id="slider-precession-earth" min="0.1" max="10" step="0.1" value="1.0" oninput="updateSpeed('precessionEarth', this.value)" disabled>
-                <span class="value-display" id="val-precession-earth">1.0x</span>
-            </div>
 
             <label class="checkbox-row">
                 <input type="checkbox" id="check-precession-moon" onchange="toggleHelper('precessionMoon', this.checked)">
@@ -267,6 +279,15 @@
                     <input type="checkbox" id="check-show-orbits" checked onchange="toggleHelper('orbits', this.checked)">
                     <span>Órbitas (trazados)</span>
                 </label>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="check-trajectory-trails" onchange="toggleHelper('trajectoryTrails', this.checked)">
+                    <span>Trazos de trayectoria (Tierra y Luna)</span>
+                </label>
+
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 0.25rem;">
+                    <button type="button" class="btn" id="btn-clear-trails" onclick="clearTrajectoryTrails()" style="padding: 2px 8px; font-size: 0.7rem; opacity: 0.45;" disabled>🧹 Limpiar trazos</button>
+                </div>
 
                 <label class="checkbox-row">
                     <input type="checkbox" id="check-show-ecliptic-plane" checked onchange="toggleHelper('eclipticPlane', this.checked)">

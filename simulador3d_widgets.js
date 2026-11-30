@@ -155,14 +155,6 @@
             } else if (type === 'geoGrids') {
                 if (earthGeoGrid) earthGeoGrid.visible = checked;
                 if (moonGeoGrid) moonGeoGrid.visible = checked;
-            } else if (type === 'precessionEarth') {
-                const rowPrec = document.getElementById('row-precession-earth');
-                if (rowPrec) {
-                    rowPrec.style.opacity = checked ? '1' : '0.45';
-                    rowPrec.style.pointerEvents = checked ? 'auto' : 'none';
-                    rowPrec.querySelectorAll('input').forEach(el => el.disabled = !checked);
-                }
-                // Do NOT reset states.precessionEarth — deactivating only pauses the movement
             } else if (type === 'axisProjectionLine') {
                 if (axisProjectionLine) axisProjectionLine.visible = checked;
                 updateAxisProjectionLine();
@@ -182,7 +174,45 @@
                 if (subsolarMarker) subsolarMarker.visible = checked;
                 if (sublunarMarker) sublunarMarker.visible = checked;
                 if (terminatorRing) terminatorRing.visible = checked;
+            } else if (type === 'trajectoryTrails') {
+                if (earthTrail) earthTrail.setVisible(checked);
+                if (moonTrail) moonTrail.setVisible(checked);
+                if (barycenterTrail) barycenterTrail.setVisible(checked && barycenterRadiusEarth > 0);
+                if (!checked && typeof clearTrajectoryTrails === 'function') clearTrajectoryTrails();
+                const btnClearTrails = document.getElementById('btn-clear-trails');
+                if (btnClearTrails) {
+                    btnClearTrails.style.opacity = checked ? '1' : '0.45';
+                    btnClearTrails.disabled = !checked;
+                }
             }
+        }
+
+        function updateEarthPrecessionRate(val) {
+            precessionEarthDegPerYear = parseFloat(val);
+            showHelpers.precessionEarth = precessionEarthDegPerYear > 0;
+            const label = document.getElementById('val-precession-earth');
+            if (label) {
+                const lang = (document.documentElement.lang || 'es').toLowerCase().slice(0, 2);
+                const unit = lang === 'ca' ? '°/any' : (lang === 'en' ? '°/yr' : '°/año');
+                const formatted = (precessionEarthDegPerYear > 0 && precessionEarthDegPerYear < 0.1)
+                    ? precessionEarthDegPerYear.toFixed(3)
+                    : precessionEarthDegPerYear.toFixed(1);
+                label.innerText = `${formatted} ${unit}`;
+            }
+        }
+
+        function updateBarycenter(val) {
+            barycenterRadiusEarth = parseFloat(val);
+            const label = document.getElementById('val-barycenter');
+            if (label) label.innerText = barycenterRadiusEarth.toFixed(2) + ' R⊕';
+            const vis = barycenterRadiusEarth > 0;
+            if (barycenterMarker) barycenterMarker.visible = vis;
+            if (barycenterAxisLine) barycenterAxisLine.visible = vis;
+            if (earthBaryOrbitLine) earthBaryOrbitLine.visible = vis;
+            if (earthMoonBarLine) earthMoonBarLine.visible = vis;
+            if (barycenterTrail) barycenterTrail.setVisible(showHelpers.trajectoryTrails && vis);
+            if (typeof clearTrajectoryTrails === 'function') clearTrajectoryTrails();
+            updatePositionsAndTilts();
         }
 
         function updateNutationAmplitude(val) {
@@ -286,7 +316,7 @@
                 shadowLight.shadow.camera.top = 35;
                 shadowLight.shadow.camera.bottom = -35;
                 shadowLight.shadow.camera.near = 20;
-                shadowLight.shadow.camera.far = 130;
+                shadowLight.shadow.camera.far = 260;
                 shadowLight.shadow.camera.updateProjectionMatrix();
             }
             
@@ -294,19 +324,25 @@
             showHelpers.precessionEarth = false;
             showHelpers.precessionMoon = false;
             showHelpers.subsolarPoint = false;
+            showHelpers.trajectoryTrails = false;
+            barycenterRadiusEarth = 0.73;
+            precessionEarthDegPerYear = 0.014;
             multipliers.precessionEarth = 1.0;
             multipliers.precessionMoon = 1.0;
             
-            document.getElementById('check-precession-earth').checked = false;
             document.getElementById('check-precession-moon').checked = false;
             if (document.getElementById('check-show-subsolar')) document.getElementById('check-show-subsolar').checked = false;
-            document.getElementById('slider-precession-earth').value = 1.0;
+            if (document.getElementById('slider-barycenter')) document.getElementById('slider-barycenter').value = 0.73;
+            if (document.getElementById('slider-precession-earth')) document.getElementById('slider-precession-earth').value = 0.014;
+            if (document.getElementById('check-trajectory-trails')) document.getElementById('check-trajectory-trails').checked = false;
+            updateBarycenter(0.73);
+            updateEarthPrecessionRate(0.014);
+            toggleHelper('trajectoryTrails', false);
+            if (typeof clearTrajectoryTrails === 'function') clearTrajectoryTrails();
             document.getElementById('slider-precession-moon').value = 1.0;
             document.getElementById('slider-precession-apsides').value = 1.0;
-            document.getElementById('val-precession-earth').innerText = '1.0x';
             document.getElementById('val-precession-moon').innerText = '1.0x';
             document.getElementById('val-precession-apsides').innerText = '1.0x';
-            document.getElementById('row-precession-earth').style.display = 'none';
             document.getElementById('section-precession-moon').style.display = 'none';
             // Nutation reset (auto-linked to lunar nodal precession)
             nutationEnabled   = false;
@@ -500,11 +536,11 @@
         function uncollapsePrecessionSection() {
             openLeftPanel();
 
-            // Marcar checkboxes y desplegar subpaneles de la sección Precesión y Bamboleo
-            const chkEarth = document.getElementById('check-precession-earth');
-            const rowEarth = document.getElementById('row-precession-earth');
-            if (chkEarth) chkEarth.checked = true;
-            if (rowEarth) rowEarth.style.display = 'flex';
+            const sliderEarth = document.getElementById('slider-precession-earth');
+            if (precessionEarthDegPerYear <= 0) {
+                if (sliderEarth) sliderEarth.value = 45;
+                updateEarthPrecessionRate(45);
+            }
 
             const chkMoon = document.getElementById('check-precession-moon');
             const secMoon = document.getElementById('section-precession-moon');
@@ -513,7 +549,6 @@
 
             // Activar visualización en el motor 3D
             if (typeof toggleHelper === 'function') {
-                toggleHelper('precessionEarth', true);
                 toggleHelper('precessionMoon', true);
             }
         }
@@ -797,6 +832,8 @@ if (typeof window !== 'undefined') {
     window.toggleTidalLock = toggleTidalLock;
     window.updateAngle = updateAngle;
     window.toggleHelper = toggleHelper;
+    window.updateBarycenter = updateBarycenter;
+    window.updateEarthPrecessionRate = updateEarthPrecessionRate;
     window.updateNutationAmplitude = updateNutationAmplitude;
     window.updateStarBrightness = updateStarBrightness;
     window.updateGridBrightness = updateGridBrightness;

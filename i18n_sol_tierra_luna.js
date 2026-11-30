@@ -69,6 +69,17 @@
     <div class="help-section">
       <h3><i class="fa-solid fa-link" style="margin-right: 6px; color: #fbbf24;"></i> Rotació Síncrona (Frenada de Marea)</h3>
       <p>La Lluna triga el mateix temps a girar sobre si mateixa que a orbitar la Terra. Això és conseqüència de la <strong>frenada de marea</strong>: la distorsió gravitacional que la Terra indueix a la Lluna frena progressivament la seva rotació fins que tots dos períodes s'igualen. Per això sempre veiem la mateixa cara de la Lluna. En desactivar aquesta opció, la Lluna gira lliurement i es pot veure la cara oculta.</p>
+    </div>
+
+    <div class="help-section">
+      <h3><i class="fa-solid fa-scale-balanced" style="margin-right: 6px; color: #f59e0b;"></i> Baricentre Terra–Lluna (Eix Comú de Rotació)</h3>
+      <p>La Lluna no gira al voltant del centre geomètric de la Terra: tots dos astres orbiten junts al voltant del seu <strong>centre de masses comú (baricentre)</strong>. Com que la Terra té ~81,3 vegades més massa que la Lluna, aquest eix comú cau <strong>dins del mantell terrestre</strong>, a uns 4.671 km del centre (~0,73 R⊕).</p>
+      <ul>
+        <li><strong>0,00 R⊕</strong>: baricentre fixat al centre geomètric de la Terra (sense balanceig).</li>
+        <li><strong>0,73 R⊕ (Real)</strong>: valor real per defecte, dins del mantell terrestre.</li>
+        <li><strong>1,00 R⊕</strong>: baricentre a la superfície terrestre (màxim del control) per apreciar amb més claredat el balanceig mutu i l'eix comú.</li>
+        <li><strong>Traços de trajectòria</strong>: en activar les esteles, s'observa com la Terra ondula suaument al voltant de l'òrbita del baricentre.</li>
+      </ul>
     </div>`;
 
   const HELP_MODAL_EN = `
@@ -135,6 +146,17 @@
     <div class="help-section">
       <h3><i class="fa-solid fa-link" style="margin-right: 6px; color: #fbbf24;"></i> Synchronous Rotation (Tidal Locking)</h3>
       <p>The Moon takes the same time to spin once on its axis as it takes to orbit Earth. This is caused by <strong>tidal braking</strong>: Earth's gravitational distortion gradually slowed the Moon's rotation until both periods matched, so we always see the same near side. Disable this option to watch the Moon spin freely and reveal the far side.</p>
+    </div>
+
+    <div class="help-section">
+      <h3><i class="fa-solid fa-scale-balanced" style="margin-right: 6px; color: #f59e0b;"></i> Earth–Moon Barycenter (Common Rotation Axis)</h3>
+      <p>The Moon does not orbit Earth's geometric center: both bodies orbit together around their <strong>common center of mass (barycenter)</strong>. Because Earth is ~81.3 times more massive than the Moon, this common axis lies <strong>inside Earth's mantle</strong>, about 4,671 km from the center (~0.73 R⊕).</p>
+      <ul>
+        <li><strong>0.00 R⊕</strong>: barycenter fixed at Earth's geometric center (no wobble).</li>
+        <li><strong>0.73 R⊕ (Real)</strong>: real default value, inside Earth's mantle.</li>
+        <li><strong>1.00 R⊕</strong>: barycenter at Earth's surface (slider maximum) to make the mutual wobble and common axis easier to see.</li>
+        <li><strong>Trajectory trails</strong>: when enabled, Earth's path visibly wobbles smoothly around the barycenter's orbit.</li>
+      </ul>
     </div>`;
 
   const EXACT_CA = {
@@ -158,7 +180,14 @@
     'Inclinación (Luna)': 'Inclinació (Lluna)',
     'Excentricidad (Luna)': 'Excentricitat (Lluna)',
     'Rotación síncrona de la Luna': 'Rotació síncrona de la Lluna',
+    'Baricentro (eje común)': 'Baricentre (eix comú)',
+    'Distancia del centro de masas común Tierra-Luna medida en radios terrestres (R⊕). Valor real: 0.73 R⊕ (dentro de la Tierra).': 'Distància del centre de masses comú Terra-Lluna mesurada en radis terrestres (R⊕). Valor real: 0.73 R⊕ (dins de la Terra).',
+    'Trazos de trayectoria (Tierra y Luna)': 'Traços de trajectòria (Terra i Lluna)',
+    '🧹 Limpiar trazos': '🧹 Netejar traços',
     'La Luna tarda el mismo tiempo en girar sobre sí misma que en orbitar la Tierra, mostrando siempre la misma cara. Es el resultado del frenado de marea.': 'La Lluna triga el mateix temps a girar sobre si mateixa que a orbitar la Terra, mostrant sempre la mateixa cara. És el resultat de la frenada de marea.',
+    'Precesión (Tierra)': 'Precessió (Terra)',
+    'Tasa de precesión del eje terrestre en grados por año (°/año). Valor real: 0.014 °/año (50.3″/año, ciclo de 25.772 años); se exagera para observarlo en vivo.': "Taxa de precessió de l'eix terrestre en graus per any (°/any). Valor real: 0.014 °/any (50.3″/any, cicle de 25.772 anys); s'exagera per observar-ho en viu.",
+    '0.014 °/año': '0.014 °/any',
     'Precesión del eje (Tierra)': "Precessió de l'eix (Terra)",
     'Intensidad': 'Intensitat',
     'Factor masa/distancia. La tasa de precesión axial escala con: ψ̇ ∝ (M☉/r☉³ + M☽/r☽³) — Un valor mayor equivale a imaginar un Sol más masivo o una Luna más próxima.': 'Factor massa/distància. La taxa de precessió axial escala amb: ψ̇ ∝ (M☉/r☉³ + M☽/r☽³) — Un valor major equival a imaginar un Sol més massiu o una Lluna més propera.',
@@ -252,7 +281,14 @@
     'Inclinación (Luna)': 'Inclination (Moon)',
     'Excentricidad (Luna)': 'Eccentricity (Moon)',
     'Rotación síncrona de la Luna': 'Synchronous lunar rotation',
+    'Baricentro (eje común)': 'Barycenter (common axis)',
+    'Distancia del centro de masas común Tierra-Luna medida en radios terrestres (R⊕). Valor real: 0.73 R⊕ (dentro de la Tierra).': 'Distance of the Earth-Moon common center of mass in Earth radii (R⊕). Real value: 0.73 R⊕ (inside Earth).',
+    'Trazos de trayectoria (Tierra y Luna)': 'Trajectory trails (Earth & Moon)',
+    '🧹 Limpiar trazos': '🧹 Clear trails',
     'La Luna tarda el mismo tiempo en girar sobre sí misma que en orbitar la Tierra, mostrando siempre la misma cara. Es el resultado del frenado de marea.': 'The Moon rotates at the same rate it orbits Earth, always showing the same face due to tidal locking.',
+    'Precesión (Tierra)': 'Precession (Earth)',
+    'Tasa de precesión del eje terrestre en grados por año (°/año). Valor real: 0.014 °/año (50.3″/año, ciclo de 25.772 años); se exagera para observarlo en vivo.': 'Earth axial precession rate in degrees per year (°/yr). Real value: 0.014 °/yr (50.3″/yr, 25,772-year cycle); exaggerated for live observation.',
+    '0.014 °/año': '0.014 °/yr',
     'Precesión del eje (Tierra)': 'Axial precession (Earth)',
     'Intensidad': 'Intensity',
     'Factor masa/distancia. La tasa de precesión axial escala con: ψ̇ ∝ (M☉/r☉³ + M☽/r☽³) — Un valor mayor equivale a imaginar un Sol más masivo o una Luna más próxima.': 'Mass/distance factor. Axial precession scales with ψ̇ ∝ (M☉/r☉³ + M☽/r☽³) — Higher values represent a more massive Sun or closer Moon.',
@@ -337,12 +373,14 @@
         ca: [
           [/^Año (\d+), Día (\d+)$/, 'Any $1, Dia $2'],
           [/^Día (\d+):$/, 'Dia $1:'],
-          [/^🎉 Comienza el Año (\d+)$/, "🎉 Comença l'Any $1"]
+          [/^🎉 Comienza el Año (\d+)$/, "🎉 Comença l'Any $1"],
+          [/^([\d.]+) °\/año$/, '$1 °/any']
         ],
         en: [
           [/^Año (\d+), Día (\d+)$/, 'Year $1, Day $2'],
           [/^Día (\d+):$/, 'Day $1:'],
-          [/^🎉 Comienza el Año (\d+)$/, '🎉 Year $1 begins']
+          [/^🎉 Comienza el Año (\d+)$/, '🎉 Year $1 begins'],
+          [/^([\d.]+) °\/año$/, '$1 °/yr']
         ]
       },
       htmlBlocks: {

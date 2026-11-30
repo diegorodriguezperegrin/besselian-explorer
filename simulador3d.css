@@ -21,7 +21,6 @@ html, body {
             width: 110px;
         }
 
-        #row-precession-earth .value-display,
         #section-precession-moon .value-display {
             width: 32px;
         }
@@ -208,6 +207,16 @@ html, body {
             width: 40px;
             text-align: right;
             flex-shrink: 0;
+        }
+
+        #val-barycenter {
+            width: 54px;
+            white-space: nowrap;
+        }
+
+        #val-precession-earth {
+            width: 68px;
+            white-space: nowrap;
         }
 
         .slider-wrapper {
@@ -518,8 +527,14 @@ html, body {
 
         
         /* Right Panel: Settings Panel (Reproducción y Capas) */
+        .right-panels-container .settings-panel,
         .settings-panel {
+            position: relative;
+            top: auto;
+            right: auto;
+            left: auto;
             width: 100%;
+            max-height: none;
             background: var(--bg-panel);
             border: 1px solid var(--border-color);
             border-radius: 16px;
