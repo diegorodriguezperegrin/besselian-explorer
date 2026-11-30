@@ -1206,10 +1206,10 @@
             const gridGroup = new THREE.Group();
             
             // GridHelper 3D vectorial en el plano horizontal Y = 0 (Eclíptica)
-            // Tamaño: 3600 unidades, 600 divisiones (cuadrículas ultra-densas de 6 unidades)
-            const gridHelper = new THREE.GridHelper(3600, 600, 0x38bdf8, 0x1e4970);
+            // Ejes orientadores en Amarillo dorado (0xfacc15) y líneas secundarias en ámbar cálido (0xa16207), idéntico a Solar Eclipse Explorer
+            const gridHelper = new THREE.GridHelper(3600, 600, 0xfacc15, 0xa16207);
             gridHelper.material.transparent = true;
-            gridHelper.material.opacity = 0.25;
+            gridHelper.material.opacity = 0.35;
             gridHelper.material.depthWrite = false;
 
             // Inyección GLSL: Difumina la opacidad de las líneas con la distancia radial desde el centro (0,0,0)

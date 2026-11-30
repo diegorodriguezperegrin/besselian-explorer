@@ -123,15 +123,17 @@
         <button class="preset-btn" id="cam-tierra-sol" onclick="setCameraPreset('tierra-sol')"><i class="fa-solid fa-arrows-left-right" style="margin-right: 5px;"></i>Eje Tierra-Sol</button>
     </div>
 
-    <!-- Floating Reopen Buttons matching Besselian Explorer -->
-    <button class="reopen-btn" id="btn-reopen-left" onclick="openLeftPanel()" title="Abrir Parámetros Orbitales">
-        <i class="fa-solid fa-sliders"></i>
-        <span>Parámetros</span>
-    </button>
-    <button class="reopen-btn" id="btn-reopen-right" onclick="openRightPanel()" title="Abrir Ajustes de Visualización">
-        <i class="fa-solid fa-layer-group"></i>
-        <span>Visualización</span>
-    </button>
+    <!-- Floating Reopen Buttons matching Solar Eclipse Explorer (Top Left) -->
+    <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
+        <button class="reopen-btn" id="btn-reopen-left" onclick="openLeftPanel()" title="Abrir Parámetros Orbitales">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Parámetros</span>
+        </button>
+        <button class="reopen-btn" id="btn-reopen-right" onclick="openRightPanel()" title="Abrir Ajustes de Visualización">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Visualización</span>
+        </button>
+    </nav>
 
     <!-- LEFT PANEL: Parámetros Orbitales -->
     <div class="control-panel" id="main-panel">
@@ -232,7 +234,7 @@
         <div class="settings-panel" id="settings-panel">
             <div class="panel-header">
                 <h1>Visualización</h1>
-                <div class="panel-toggle" id="btn-toggle-right" onclick="closeRightPanel()" title="Ocultar Panel"><i class="fa-solid fa-chevron-right"></i></div>
+                <div class="panel-toggle" id="btn-toggle-right" onclick="closeRightPanel()" title="Ocultar Panel"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
             </div>
 
             <!-- Fila superior unificada: Idioma (ES/CA/EN) + Guía de Fenómenos -->

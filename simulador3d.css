@@ -559,11 +559,25 @@ html, body {
             border-radius: 4px;
         }
 
-        /* Floating Reopen Buttons */
-        .reopen-btn {
+        /* Floating Reopen Buttons (Top Left, matching Solar Eclipse Explorer) */
+        .top-nav-bar {
             position: absolute;
             top: 15px;
+            left: 15px;
             z-index: 40;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            transition: left 0.25s ease, top 0.25s ease;
+        }
+        .control-panel.has-left-pills {
+            top: 62px;
+            max-height: calc(100vh - 77px);
+        }
+        .reopen-btn {
+            position: static;
             background: rgba(12, 16, 25, 0.94);
             border: 1px solid var(--border-color);
             color: var(--text-primary);
@@ -582,18 +596,13 @@ html, body {
             justify-content: center;
             gap: 8px;
             line-height: 1;
+            pointer-events: auto;
             transition: var(--transition-smooth);
         }
         .reopen-btn:hover {
             border-color: var(--accent-blue);
             color: var(--accent-blue);
             background: rgba(15, 23, 42, 0.98);
-        }
-        #btn-reopen-left {
-            left: 15px;
-        }
-        #btn-reopen-right {
-            right: 15px;
         }
 
         /* Collapsed Panel styles (unificado 26x26px con Solar/Lunar Eclipse Explorer) */

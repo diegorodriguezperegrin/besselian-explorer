@@ -408,6 +408,13 @@
         const btnReopenLeft = document.getElementById('btn-reopen-left');
         const btnReopenRight = document.getElementById('btn-reopen-right');
 
+        function syncTopNavPosition() {
+            if (!panelLeft) return;
+            const leftOpen = panelLeft.style.display !== 'none';
+            const rightClosed = panelRight && panelRight.style.display === 'none';
+            panelLeft.classList.toggle('has-left-pills', !!(leftOpen && rightClosed));
+        }
+
         function openLeftPanel() {
             if (panelLeft) panelLeft.style.display = 'flex';
             if (btnReopenLeft) btnReopenLeft.style.display = 'none';
@@ -415,11 +422,13 @@
                 panelRight.style.display = 'none';
                 if (btnReopenRight) btnReopenRight.style.display = 'inline-flex';
             }
+            syncTopNavPosition();
         }
 
         function closeLeftPanel() {
             if (panelLeft) panelLeft.style.display = 'none';
             if (btnReopenLeft) btnReopenLeft.style.display = 'inline-flex';
+            syncTopNavPosition();
         }
 
         function openRightPanel() {
@@ -429,12 +438,17 @@
                 panelLeft.style.display = 'none';
                 if (btnReopenLeft) btnReopenLeft.style.display = 'inline-flex';
             }
+            syncTopNavPosition();
         }
 
         function closeRightPanel() {
             if (panelRight) panelRight.style.display = 'none';
             if (btnReopenRight) btnReopenRight.style.display = 'inline-flex';
+            syncTopNavPosition();
         }
+
+        window.addEventListener('resize', syncTopNavPosition);
+        syncTopNavPosition();
 
         function togglePanel() {
             if (panelLeft && panelLeft.style.display === 'none') {
