@@ -17,6 +17,10 @@
     <meta property="og:title" content="Simulador de Órbitas 3D Tierra-Luna-Sol - Cosmos Mataró">
     <meta property="og:description" content="Simulador 3D interactivo en Three.js del sistema Tierra-Luna-Sol, estaciones astronómicas, precesión y eclipses.">
 
+    <!-- Precarga de texturas planetarias 2K -->
+    <link rel="preload" as="image" href="earth_topo_2048.jpg" crossorigin="anonymous">
+    <link rel="preload" as="image" href="moon_topo_2048.jpg" crossorigin="anonymous">
+
     <!-- Tokens de diseño compartidos -->
     <link rel="stylesheet" href="shared.css">
 
@@ -149,9 +153,8 @@
         </div>
 
         <!-- Fila superior movida al panel derecho de Visualización -->
-        <div class="section-title">
+        <div class="section-title has-help" title="Parámetros de inclinación orbital, oblicuidad axial, excentricidad y movimientos de precesión">
             <i class="fa-solid fa-sliders"></i> Parámetros orbitales
-            <span class="info-icon" style="margin-left: auto;" title="Parámetros de inclinación orbital, oblicuidad axial, excentricidad y movimientos de precesión">?</span>
         </div>
 
         <div class="panel-section" id="section-precession-container">
@@ -174,26 +177,20 @@
             </div>
 
             <div class="control-row">
-                <span class="control-label">Baricentro (eje común)
-                    <span class="info-icon" title="Distancia del centro de masas común Tierra-Luna medida en radios terrestres (R⊕). Valor real: 0.73 R⊕ (dentro de la Tierra).">?</span>
-                </span>
+                <span class="control-label has-help" title="Distancia del centro de masas común Tierra-Luna medida en radios terrestres (R⊕). Valor real: 0.73 R⊕ (dentro de la Tierra).">Baricentro (eje común)</span>
                 <input type="range" id="slider-barycenter" min="0" max="1" step="0.01" value="0.73" oninput="updateBarycenter(this.value)">
                 <span class="value-display" id="val-barycenter">0.73 R⊕</span>
             </div>
 
             <div class="control-row">
-                <span class="control-label">Precesión (Tierra)
-                    <span class="info-icon" title="Tasa de precesión del eje terrestre en grados por año (°/año). Valor real: 0.014 °/año (50.3″/año, ciclo de 25.772 años); se exagera para observarlo en vivo.">?</span>
-                </span>
+                <span class="control-label has-help" title="Tasa de precesión del eje terrestre en grados por año (°/año). Valor real: 0.014 °/año (50.3″/año, ciclo de 25.772 años); se exagera para observarlo en vivo.">Precesión (Tierra)</span>
                 <input type="range" id="slider-precession-earth" min="0" max="90" step="0.001" value="0.014" oninput="updateEarthPrecessionRate(this.value)">
                 <span class="value-display" id="val-precession-earth">0.014 °/año</span>
             </div>
 
             <label class="checkbox-row">
                 <input type="checkbox" id="check-tidal-lock" checked onchange="toggleTidalLock(this.checked)">
-                <span>Rotación síncrona de la Luna
-                    <span class="info-icon" title="La Luna tarda el mismo tiempo en girar sobre sí misma que en orbitar la Tierra, mostrando siempre la misma cara. Es el resultado del frenado de marea.">?</span>
-                </span>
+                <span class="has-help" title="La Luna tarda el mismo tiempo en girar sobre sí misma que en orbitar la Tierra, mostrando siempre la misma cara. Es el resultado del frenado de marea.">Rotación síncrona de la Luna</span>
             </label>
 
             <label class="checkbox-row">
@@ -203,23 +200,17 @@
 
             <div id="section-precession-moon" style="display: block; margin-top: 0.2rem; opacity: 0.45; pointer-events: none;">
                 <div class="control-row">
-                    <span class="control-label">Intensidad
-                        <span class="info-icon" title="Factor masa/distancia. La tasa de precesión de los nodos lunares escala con: Ω̇ ∝ M☉/(r☉³·n☽) — Un valor mayor equivale a imaginar un Sol más masivo o una Luna en una órbita más amplia.">?</span>
-                    </span>
+                    <span class="control-label has-help" title="Factor masa/distancia. La tasa de precesión de los nodos lunares escala con: Ω̇ ∝ M☉/(r☉³·n☽) — Un valor mayor equivale a imaginar un Sol más masivo o una Luna en una órbita más amplia.">Intensidad</span>
                     <input type="range" id="slider-precession-moon" min="0.1" max="10" step="0.1" value="1.0" oninput="updateSpeed('precessionMoon', this.value)" disabled>
                     <span class="value-display" id="val-precession-moon">1.0x</span>
                 </div>
                 <div class="control-row" style="margin-top: 0.25rem;">
-                    <span class="control-label">Amplitud nutación
-                        <span class="info-icon" title="Amplitud angular Δε del cabeceo axial (real = 9.2 segundos de arco).">?</span>
-                    </span>
+                    <span class="control-label has-help" title="Amplitud angular Δε del cabeceo axial (real = 9.2 segundos de arco).">Amplitud nutación</span>
                     <input type="range" id="slider-nutation-amplitude" min="0.5" max="15.0" step="0.5" value="4.0" oninput="updateNutationAmplitude(this.value)" disabled>
                     <span class="value-display" id="val-nutation-amplitude">4.0°</span>
                 </div>
                 <div class="control-row" style="margin-top: 0.25rem;">
-                    <span class="control-label">Precesión de ábsides
-                        <span class="info-icon" title="Velocidad de rotación progresiva de la línea de ábsides (perigeo/apogeo) en el plano orbital. Completa una vuelta en 8.85 años (el doble de rápido que la de los nodos).">?</span>
-                    </span>
+                    <span class="control-label has-help" title="Velocidad de rotación progresiva de la línea de ábsides (perigeo/apogeo) en el plano orbital. Completa una vuelta en 8.85 años (el doble de rápido que la de los nodos).">Precesión de ábsides</span>
                     <input type="range" id="slider-precession-apsides" min="0.1" max="10" step="0.1" value="1.0" oninput="updateSpeed('apsidesMoon', this.value)" disabled>
                     <span class="value-display" id="val-precession-apsides">1.0x</span>
                 </div>

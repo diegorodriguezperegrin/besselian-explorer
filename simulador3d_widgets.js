@@ -450,6 +450,54 @@
         window.addEventListener('resize', syncTopNavPosition);
         syncTopNavPosition();
 
+        // Clickable help popover on .has-help labels (in addition to native hover title)
+        (function setupLabelHelpPopover() {
+            let activeTrigger = null;
+            const popover = document.createElement('div');
+            popover.className = 'cosmos-help-popover';
+            popover.style.display = 'none';
+            document.body.appendChild(popover);
+
+            function hideHelpPopover() {
+                popover.style.display = 'none';
+                activeTrigger = null;
+            }
+
+            document.addEventListener('click', (e) => {
+                const trigger = e.target.closest('.has-help');
+                if (trigger) {
+                    const msg = trigger.getAttribute('title');
+                    if (!msg) return;
+                    if (trigger.closest('label')) e.preventDefault();
+                    if (activeTrigger === trigger && popover.style.display === 'block') {
+                        hideHelpPopover();
+                        return;
+                    }
+                    activeTrigger = trigger;
+                    popover.textContent = msg;
+                    popover.style.display = 'block';
+
+                    const rect = trigger.getBoundingClientRect();
+                    const popW = popover.offsetWidth || 260;
+                    const popH = popover.offsetHeight || 60;
+                    const left = Math.min(Math.max(10, rect.left), window.innerWidth - popW - 10);
+                    const top = (rect.bottom + 6 + popH <= window.innerHeight - 10)
+                        ? rect.bottom + 6
+                        : Math.max(10, rect.top - popH - 6);
+                    popover.style.left = `${left}px`;
+                    popover.style.top = `${top}px`;
+                    return;
+                }
+                if (popover.style.display === 'block' && !popover.contains(e.target)) {
+                    hideHelpPopover();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') hideHelpPopover();
+            });
+        })();
+
         function togglePanel() {
             if (panelLeft && panelLeft.style.display === 'none') {
                 openLeftPanel();
