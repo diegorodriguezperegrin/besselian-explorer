@@ -266,8 +266,8 @@
 
         .dome-wrapper {
             position: relative;
-            width: 90%;
-            max-width: 1080px;
+            width: 96%;
+            max-width: 1160px;
             aspect-ratio: 1 / 1;
             margin: 0 auto;
             user-select: none;
@@ -400,6 +400,17 @@
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-sm);
             padding: 0.28rem 0.36rem;
+        }
+
+        .weather-metric.inline {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.35rem;
+        }
+
+        .weather-metric.inline .weather-metric-val {
+            margin-top: 0;
         }
 
         .weather-metric-lbl {
@@ -760,7 +771,7 @@
 
         let simDate = new Date();
         let isLive = true;
-        let azOffsetDeg = 180; // 180 => Sur arriba (vista estándar hacia el sur en el hemisferio norte)
+        let azOffsetDeg = 0; // 0 => Norte arriba (Sur abajo, Este a la izquierda, Oeste a la derecha)
         const layers = {
             stars: true,
             constellations: true,
@@ -971,7 +982,7 @@
         function projectSky(alt, az, cx, cy, R) {
             if (alt < -2) return null;
             const r = R * Math.tan(((90 - alt) * RAD) / 2);
-            const theta = (az - azOffsetDeg) * RAD; // az=azOffsetDeg arriba (y negativo), este a la izquierda si miramos al sur
+            const theta = (az - azOffsetDeg) * RAD; // az=azOffsetDeg arriba (y negativo)
             // Convención mapa celeste mirando hacia arriba:
             // Si Norte arriba (azOffset=0): Norte arriba (y-), Este a la IZQUIERDA (x-), Oeste a la DERECHA (x+)
             const x = cx - r * Math.sin(theta);
@@ -1060,7 +1071,7 @@
             ctx.scale(dpr, dpr);
 
             const cx = size / 2, cy = size / 2;
-            const R = size * 0.44;
+            const R = Math.min(size * 0.47, size / 2 - 22);
             const jd = dateToJd(simDate);
             const lat = ACTIVE_LOC.lat, lon = ACTIVE_LOC.lon;
 
@@ -1542,7 +1553,7 @@
                     el.innerHTML = `
                         <div class="weather-grid">
                             <div class="weather-metric"><div class="weather-metric-lbl">${t('wTemp')}</div><div class="weather-metric-val">${c.temperature_2m.toFixed(1)}° / ${c.dew_point_2m.toFixed(1)}°C</div></div>
-                            <div class="weather-metric"><div class="weather-metric-lbl">${t('wHum')}</div><div class="weather-metric-val">${Math.round(c.relative_humidity_2m)}%</div></div>
+                            <div class="weather-metric inline"><div class="weather-metric-lbl">${t('wHum')}</div><div class="weather-metric-val">${Math.round(c.relative_humidity_2m)}%</div></div>
                             <div class="weather-metric"><div class="weather-metric-lbl">${t('wWind')}</div><div class="weather-metric-val">${Math.round(c.wind_speed_10m)} km/h · ${visKm}</div></div>
                         </div>
                         <div class="weather-clouds-box">

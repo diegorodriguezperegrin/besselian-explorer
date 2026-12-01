@@ -189,18 +189,19 @@ function updateTopNavButtonsState() {
                     // Solo responder al botón principal del ratón (0) o contacto táctil
                     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-                    isDragging = true;
-                    panel.classList.add('is-user-dragged');
-                    header.setPointerCapture(e.pointerId);
-                    header.classList.add('is-dragging');
-                    document.body.classList.add('is-dragging-panel');
-                    bringPanelToFront(panel);
-
+                    // Leer posición visual ANTES de añadir .is-user-dragged (que quita bottom/transform)
                     const rect = panel.getBoundingClientRect();
                     startX = e.clientX;
                     startY = e.clientY;
                     startLeft = rect.left;
                     startTop = rect.top;
+
+                    isDragging = true;
+                    document.body.classList.add('is-dragging-panel');
+                    panel.classList.add('is-user-dragged');
+                    header.setPointerCapture(e.pointerId);
+                    header.classList.add('is-dragging');
+                    bringPanelToFront(panel);
 
                     // Fijar estilos en píxeles explícitos para movimiento fluido
                     panel.style.left = `${startLeft}px`;
