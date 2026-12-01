@@ -255,6 +255,9 @@
 
         .dome-stage {
             position: relative;
+            margin-top: 0.75rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -279,15 +282,6 @@
             max-width: 780px;
         }
 
-        .weather-compact-bar {
-            margin-top: 0.9rem;
-            padding-top: 0.85rem;
-            border-top: 1px solid var(--border-subtle);
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 0.85rem;
-            align-items: center;
-        }
 
         #sky-dome-canvas {
             width: 100%;
@@ -384,65 +378,107 @@
             font-size: 0.72rem;
         }
 
+        .weather-side-stack {
+            position: absolute;
+            top: 2.2rem;
+            left: 0;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            gap: 0.34rem;
+            width: 116px;
+        }
+
         .weather-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0.45rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
         }
 
         .weather-metric {
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-sm);
-            padding: 0.48rem 0.6rem;
+            padding: 0.28rem 0.36rem;
         }
 
         .weather-metric-lbl {
-            font-size: 0.68rem;
+            font-size: 0.56rem;
             color: var(--text-dim);
         }
 
         .weather-metric-val {
             font-family: var(--font-mono);
-            font-size: 0.84rem;
+            font-size: 0.66rem;
             font-weight: 600;
             color: var(--text-main);
             margin-top: 1px;
+            white-space: nowrap;
+        }
+
+        .weather-clouds-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 0.28rem 0.34rem;
+            width: 100%;
+            max-width: 116px;
+        }
+
+        .weather-clouds-head {
+            margin-bottom: 0.2rem;
         }
 
         .weather-strip-title {
-            font-size: 0.72rem;
+            font-size: 0.56rem;
+            line-height: 1.25;
             color: var(--text-dim);
-            margin-bottom: 0.4rem;
         }
 
-        .weather-strip {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 0.3rem;
-        }
-
-        .weather-hour-cell {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: 6px;
-            padding: 0.35rem 0.2rem;
-            text-align: center;
+        .weather-clouds-table {
+            width: 100%;
+            border-collapse: collapse;
             font-family: var(--font-mono);
-            font-size: 0.66rem;
+            font-size: 0.57rem;
         }
 
-        .weather-hour-bar {
-            height: 4px;
-            border-radius: 2px;
-            margin: 3px 4px;
-            background: rgba(148, 163, 184, 0.25);
-            overflow: hidden;
+        .weather-clouds-table th {
+            font-family: var(--font-heading);
+            font-size: 0.53rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-align: right;
+            padding: 0 0.1rem 0.14rem 0.1rem;
+            border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
         }
 
-        .weather-hour-fill {
-            height: 100%;
-            background: #64748b;
+        .weather-clouds-table th:first-child {
+            text-align: left;
+            padding-left: 0;
+        }
+
+        .weather-clouds-table td {
+            padding: 0.1rem 0.1rem;
+            text-align: right;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .weather-clouds-table td:first-child {
+            text-align: left;
+            padding-left: 0;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .weather-clouds-table td.col-total {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .weather-clouds-table tr:not(:last-child) td {
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
         }
 
         .app-footer {
@@ -455,11 +491,18 @@
 
         /* Modo claro Cosmos Mataró (reglas base compartidas en cosmos_theme.css) */
         @media (max-width: 980px) {
-            .weather-compact-bar {
-                grid-template-columns: 1fr;
+            .weather-side-stack {
+                position: static;
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: flex-start;
+                gap: 0.5rem;
             }
             .weather-grid {
-                grid-template-columns: 1fr 1fr;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                flex: 1 1 260px;
             }
         }
 
@@ -522,21 +565,22 @@
         <main class="panel-card">
             <div class="sky-top-bar">
                 <div class="sky-meta-group">
-                    <span class="sky-clock-pill" id="sky-clock-label">--:-- h</span>
                     <span class="sky-meta-line" id="loc-coords-line">Cosmos Mataró (41.54° N, 2.45° E) · Europe/Madrid · CET (UTC+1)</span>
                 </div>
                 <div class="sky-time-controls">
-                    <button type="button" class="ctrl-btn active" id="btn-live" onclick="toggleLive()" data-i18n="btnLive">En directo</button>
                     <button type="button" class="ctrl-btn" onclick="shiftTime(-86400000)">-1 d</button>
                     <button type="button" class="ctrl-btn" onclick="shiftTime(-3600000)">-1 h</button>
-                    <button type="button" class="ctrl-btn" onclick="resetNow()" data-i18n="btnNow">Ahora</button>
+                    <button type="button" class="ctrl-btn active" id="btn-live" onclick="toggleLive()" title="Pausar tiempo real" aria-label="Pausar tiempo real"><span id="icon-live">⏸</span></button>
                     <button type="button" class="ctrl-btn" onclick="shiftTime(3600000)">+1 h</button>
                     <button type="button" class="ctrl-btn" onclick="shiftTime(86400000)">+1 d</button>
-                    <input type="datetime-local" id="dt-picker" class="dt-input" onchange="onDatetimePicked(this.value)">
+                    <input type="datetime-local" id="dt-picker" class="dt-input" step="1" onchange="onDatetimePicked(this.value)">
                 </div>
             </div>
 
             <div class="dome-stage">
+                <div id="weather-content" class="weather-side-stack">
+                    <div class="sky-meta-line" data-i18n="weatherLoading">Cargando previsión meteorológica...</div>
+                </div>
                 <div class="dome-wrapper" id="dome-wrapper">
                     <canvas id="sky-dome-canvas"></canvas>
                     <div class="sky-tooltip" id="sky-tooltip"></div>
@@ -552,10 +596,6 @@
                     <button type="button" class="ctrl-btn" data-layer="eqGrid" onclick="toggleLayer('eqGrid', this)" data-i18n="layEqGrid">Rejilla ecuatorial</button>
                 </div>
                 <p class="sky-hint" data-i18n="skyHint">Arrastra el cielo para rotar el acimut · Pasa o toca un astro para ver sus coordenadas</p>
-            </div>
-
-            <div id="weather-content" class="weather-compact-bar">
-                <div class="sky-meta-line" data-i18n="weatherLoading">Cargando previsión meteorológica...</div>
             </div>
         </main>
 
@@ -574,8 +614,8 @@
                 navCalc: "Calculadora",
                 skyHint: "Arrastra el cielo para rotar el acimut · Pasa o toca un astro para ver sus coordenadas",
                 secTime: "Fecha y hora",
-                btnLive: "En directo",
-                btnNow: "Ahora",
+                livePauseTitle: "Pausar tiempo real",
+                livePlayTitle: "Reanudar tiempo real (ahora)",
                 secLayers: "Capas y orientación",
                 layStars: "Estrellas",
                 layConst: "Constelaciones",
@@ -596,7 +636,17 @@
                 wTemp: "Temp. / rocío",
                 wHum: "Humedad",
                 wWind: "Viento / vis.",
-                wNext12: "Nubosidad próximas 12 h",
+                wNext12: "Nubosidad próximas 12 h (%)",
+                wNow: "Ahora",
+                wColHour: "Hora",
+                wColTotal: "Tot",
+                wColLow: "B",
+                wColMid: "M",
+                wColHigh: "A",
+                wColTotalTitle: "Nubosidad total (%)",
+                wColLowTitle: "Nubes bajas (%)",
+                wColMidTitle: "Nubes medias (%)",
+                wColHighTitle: "Nubes altas (%)",
                 wDewWarn: "Riesgo de rocío en óptica",
                 cardinals: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" },
                 sunName: "Sol",
@@ -612,8 +662,8 @@
                 navCalc: "Calculadora",
                 skyHint: "Arrossega el cel per rotar l'azimut · Passa o toca un astre per veure les coordenades",
                 secTime: "Data i hora",
-                btnLive: "En directe",
-                btnNow: "Ara",
+                livePauseTitle: "Pausar temps real",
+                livePlayTitle: "Reprendre temps real (ara)",
                 secLayers: "Capes i orientació",
                 layStars: "Estrelles",
                 layConst: "Constel·lacions",
@@ -634,7 +684,17 @@
                 wTemp: "Temp. / rosada",
                 wHum: "Humitat",
                 wWind: "Vent / vis.",
-                wNext12: "Nuvolositat properes 12 h",
+                wNext12: "Nuvolositat properes 12 h (%)",
+                wNow: "Ara",
+                wColHour: "Hora",
+                wColTotal: "Tot",
+                wColLow: "B",
+                wColMid: "M",
+                wColHigh: "A",
+                wColTotalTitle: "Nuvolositat total (%)",
+                wColLowTitle: "Núvols baixos (%)",
+                wColMidTitle: "Núvols mitjans (%)",
+                wColHighTitle: "Núvols alts (%)",
                 wDewWarn: "Risc de rosada a l'òptica",
                 cardinals: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" },
                 sunName: "Sol",
@@ -650,8 +710,8 @@
                 navCalc: "Calculator",
                 skyHint: "Drag the sky to rotate azimuth · Hover or tap any object for coordinates",
                 secTime: "Date & Time",
-                btnLive: "Live",
-                btnNow: "Now",
+                livePauseTitle: "Pause real time",
+                livePlayTitle: "Resume real time (now)",
                 secLayers: "Layers & Orientation",
                 layStars: "Stars",
                 layConst: "Constellations",
@@ -672,7 +732,17 @@
                 wTemp: "Temp / dew pt",
                 wHum: "Humidity",
                 wWind: "Wind / vis.",
-                wNext12: "Cloud cover next 12 h",
+                wNext12: "Cloud cover next 12 h (%)",
+                wNow: "Now",
+                wColHour: "Hr",
+                wColTotal: "Tot",
+                wColLow: "L",
+                wColMid: "M",
+                wColHigh: "H",
+                wColTotalTitle: "Total cloud cover (%)",
+                wColLowTitle: "Low clouds (%)",
+                wColMidTitle: "Mid clouds (%)",
+                wColHighTitle: "High clouds (%)",
                 wDewWarn: "Dew risk on optics",
                 cardinals: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SW", W: "W", NW: "NW" },
                 sunName: "Sun",
@@ -1372,42 +1442,39 @@
         // CONTROLES DE TIEMPO, CAPAS Y METEOROLOGÍA (OPEN-METEO)
         // =========================================================================
         function updateClockUI() {
-            const loc = getLocale();
-            const fmt = new Intl.DateTimeFormat(loc, {
-                timeZone: ACTIVE_LOC.tz,
-                weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
-                hour: '2-digit', minute: '2-digit', hour12: false
-            });
-            document.getElementById('sky-clock-label').textContent = fmt.format(simDate) + ' h';
-
             const parts = new Intl.DateTimeFormat('en-US', {
                 timeZone: ACTIVE_LOC.tz,
-                year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+                year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
             }).formatToParts(simDate);
             const map = {};
             parts.forEach(p => { map[p.type] = p.value; });
             const picker = document.getElementById('dt-picker');
             if (picker && document.activeElement !== picker) {
-                picker.value = `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}`;
+                picker.value = `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}:${map.second}`;
             }
+        }
+
+        function updateLiveButtonUI() {
+            const btn = document.getElementById('btn-live');
+            const icon = document.getElementById('icon-live');
+            if (btn) {
+                btn.classList.toggle('active', isLive);
+                const label = t(isLive ? 'livePauseTitle' : 'livePlayTitle');
+                btn.title = label;
+                btn.setAttribute('aria-label', label);
+            }
+            if (icon) icon.textContent = isLive ? '⏸' : '▶';
         }
 
         function toggleLive() {
             isLive = !isLive;
-            document.getElementById('btn-live').classList.toggle('active', isLive);
+            updateLiveButtonUI();
             if (isLive) { simDate = new Date(); renderSkyDome(); }
-        }
-
-        function resetNow() {
-            isLive = true;
-            document.getElementById('btn-live').classList.add('active');
-            simDate = new Date();
-            renderSkyDome();
         }
 
         function shiftTime(deltaMs) {
             isLive = false;
-            document.getElementById('btn-live').classList.remove('active');
+            updateLiveButtonUI();
             simDate = new Date(simDate.getTime() + deltaMs);
             renderSkyDome();
         }
@@ -1415,7 +1482,7 @@
         function onDatetimePicked(val) {
             if (!val) return;
             isLive = false;
-            document.getElementById('btn-live').classList.remove('active');
+            updateLiveButtonUI();
             const parsed = new Date(val);
             if (!isNaN(parsed.getTime())) {
                 simDate = parsed;
@@ -1448,43 +1515,56 @@
                     }
                     const c = data.current;
                     const nowHourMs = Math.floor(Date.now() / 3600000) * 3600000;
-                    let low = 0, mid = 0, high = 0;
+                    let curL = 0, curM = 0, curH = 0;
                     const nextCells = [];
                     if (data.hourly && Array.isArray(data.hourly.time)) {
                         for (let i = 0; i < data.hourly.time.length; i++) {
                             const ms = Date.parse(data.hourly.time[i] + 'Z');
                             if (ms === nowHourMs) {
-                                low = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
-                                mid = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
-                                high = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
-                            }
-                            if (ms >= nowHourMs && nextCells.length < 6 && ((ms - nowHourMs) % 7200000 === 0)) {
+                                curL = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
+                                curM = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
+                                curH = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
+                            } else if (ms > nowHourMs && nextCells.length < 6 && ((ms - nowHourMs) % 7200000 === 0)) {
                                 const hrFmt = new Intl.DateTimeFormat(getLocale(), { timeZone: ACTIVE_LOC.tz, hour: '2-digit', hour12: false }).format(new Date(ms));
                                 const pct = Math.round(data.hourly.cloud_cover?.[i] || 0);
-                                nextCells.push({ hr: hrFmt + 'h', pct });
+                                const l = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
+                                const m = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
+                                const h = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
+                                nextCells.push({ hr: hrFmt + 'h', pct, l, m, h });
                             }
                         }
                     }
+                    const rows = [{ hr: t('wNow'), pct: Math.round(c.cloud_cover), l: curL, m: curM, h: curH }, ...nextCells];
                     const dewDiff = (c.temperature_2m ?? 10) - (c.dew_point_2m ?? 0);
-                    const dewWarn = dewDiff < 2.0 ? `<div class="sky-meta-line" style="color: var(--accent-rose); margin-bottom:0.5rem;">${t('wDewWarn')}</div>` : '';
+                    const dewWarn = dewDiff < 2.0 ? `<div class="sky-meta-line" style="color: var(--accent-rose); margin-top:0.35rem;">${t('wDewWarn')}</div>` : '';
                     const visKm = typeof c.visibility === 'number' ? `${(c.visibility / 1000).toFixed(0)} km` : '--';
 
                     el.innerHTML = `
-                        <div>
-                            <div class="weather-grid">
-                                <div class="weather-metric"><div class="weather-metric-lbl">${t('wClouds')}</div><div class="weather-metric-val">${Math.round(c.cloud_cover)}% (${low}/${mid}/${high})</div></div>
-                                <div class="weather-metric"><div class="weather-metric-lbl">${t('wTemp')}</div><div class="weather-metric-val">${c.temperature_2m.toFixed(1)}° / ${c.dew_point_2m.toFixed(1)}°C</div></div>
-                                <div class="weather-metric"><div class="weather-metric-lbl">${t('wHum')}</div><div class="weather-metric-val">${Math.round(c.relative_humidity_2m)}%</div></div>
-                                <div class="weather-metric"><div class="weather-metric-lbl">${t('wWind')}</div><div class="weather-metric-val">${Math.round(c.wind_speed_10m)} km/h · ${visKm}</div></div>
-                            </div>
-                            ${dewWarn}
+                        <div class="weather-grid">
+                            <div class="weather-metric"><div class="weather-metric-lbl">${t('wTemp')}</div><div class="weather-metric-val">${c.temperature_2m.toFixed(1)}° / ${c.dew_point_2m.toFixed(1)}°C</div></div>
+                            <div class="weather-metric"><div class="weather-metric-lbl">${t('wHum')}</div><div class="weather-metric-val">${Math.round(c.relative_humidity_2m)}%</div></div>
+                            <div class="weather-metric"><div class="weather-metric-lbl">${t('wWind')}</div><div class="weather-metric-val">${Math.round(c.wind_speed_10m)} km/h · ${visKm}</div></div>
                         </div>
-                        <div>
-                            <div class="weather-strip-title">${t('wNext12')}</div>
-                            <div class="weather-strip">
-                                ${nextCells.map(cell => `<div class="weather-hour-cell"><div>${cell.hr}</div><div class="weather-hour-bar"><div class="weather-hour-fill" style="width:${cell.pct}%"></div></div><div>${cell.pct}%</div></div>`).join('')}
+                        <div class="weather-clouds-box">
+                            <div class="weather-clouds-head">
+                                <div class="weather-strip-title">${t('wNext12')}</div>
                             </div>
+                            <table class="weather-clouds-table">
+                                <thead>
+                                    <tr>
+                                        <th>${t('wColHour')}</th>
+                                        <th title="${t('wColTotalTitle')}">${t('wColTotal')}</th>
+                                        <th title="${t('wColLowTitle')}">${t('wColLow')}</th>
+                                        <th title="${t('wColMidTitle')}">${t('wColMid')}</th>
+                                        <th title="${t('wColHighTitle')}">${t('wColHigh')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rows.map(cell => `<tr><td>${cell.hr}</td><td class="col-total">${cell.pct}</td><td>${cell.l}</td><td>${cell.m}</td><td>${cell.h}</td></tr>`).join('')}
+                                </tbody>
+                            </table>
                         </div>
+                        ${dewWarn}
                     `;
                 })
                 .catch(() => {
@@ -1619,6 +1699,7 @@
                     defaultLang: 'es',
                     onApply: (lang) => {
                         currentLang = lang;
+                        updateLiveButtonUI();
                         updateThemeToggleUI();
                         updateLocationUI();
                         renderSkyDome();
@@ -1627,12 +1708,18 @@
                 });
             }
 
+            let liveTicks = 0;
             setInterval(() => {
                 if (isLive) {
                     simDate = new Date();
-                    renderSkyDome();
+                    liveTicks++;
+                    if (liveTicks % 30 === 0) {
+                        renderSkyDome();
+                    } else {
+                        updateClockUI();
+                    }
                 }
-            }, 30000);
+            }, 1000);
         });
     </script>
 </body>
