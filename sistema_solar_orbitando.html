@@ -76,35 +76,31 @@
     .celestial-label {
       position: absolute;
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.5px;
-      color: #e6edf3;
-      background: rgba(5, 7, 13, 0.8);
-      padding: 3px 8px;
-      border-radius: 5px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      background: transparent;
+      padding: 0;
+      border: none;
+      box-shadow: none;
       transform: translate(-50%, -135%);
       white-space: nowrap;
       pointer-events: auto;
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s, transform 0.2s;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-      backdrop-filter: blur(5px);
+      transition: transform 0.2s, opacity 0.25s ease;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9);
     }
 
     .celestial-label:hover {
-      border-color: var(--accent-cyan);
       color: #ffffff;
-      background: rgba(15, 25, 45, 0.95);
+      background: transparent;
       transform: translate(-50%, -145%) scale(1.08);
       z-index: 15;
     }
 
     .label-sun {
-      border-color: var(--accent-gold);
-      color: #ffe066;
+      color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 0 10px rgba(255, 212, 59, 0.35);
     }
 
     .label-arm {
@@ -112,50 +108,43 @@
       font-size: 10.5px;
       font-weight: 600;
       letter-spacing: 0.6px;
-      padding: 3px 9px;
-      border-radius: 6px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      color: #ffffff;
       white-space: nowrap;
       pointer-events: none;
       transition: opacity 0.25s ease;
-      backdrop-filter: blur(6px);
       transform: translate(-50%, -50%);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9);
     }
-    .label-arm-major {
-      color: #d8eeff;
-      background: rgba(10, 24, 48, 0.85);
-      border: 1px solid rgba(120, 200, 255, 0.65);
-      box-shadow: 0 0 12px rgba(60, 160, 255, 0.35);
-    }
+    .label-arm-major,
     .label-arm-minor {
-      color: #ffd2e5;
-      background: rgba(38, 14, 28, 0.85);
-      border: 1px solid rgba(255, 130, 185, 0.55);
-      box-shadow: 0 0 12px rgba(255, 100, 160, 0.25);
+      color: #ffffff;
     }
     .label-arm-local {
-      color: #ffe680;
-      background: rgba(40, 32, 10, 0.90);
-      border: 1px solid rgba(255, 212, 59, 0.9);
-      box-shadow: 0 0 16px rgba(255, 212, 59, 0.5);
+      color: #ffffff;
       font-weight: 700;
     }
 
     .label-sgra {
-      border-color: rgba(255, 140, 50, 0.85);
-      color: #ffaa55;
+      color: #ffffff;
       font-weight: 700;
       letter-spacing: 0.8px;
-      box-shadow: 0 0 14px rgba(255, 140, 50, 0.4);
     }
 
     .label-galaxy {
-      color: #dfc5fe;
-      background: rgba(30, 16, 52, 0.90);
-      border: 1px solid rgba(195, 140, 255, 0.75);
-      box-shadow: 0 0 14px rgba(185, 120, 255, 0.40);
+      color: #ffffff;
       font-size: 10px;
       letter-spacing: 0.5px;
       font-weight: 600;
+    }
+
+    .label-nearby-star {
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 500;
     }
 
     /* Interfaz de usuario */
@@ -656,6 +645,30 @@
 
     .toggle-row:hover {
       color: #ffffff;
+    }
+
+    .label-subtoggles {
+      margin: 2px 0 4px 10px;
+      padding-left: 10px;
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.2s ease;
+    }
+
+    .label-subtoggles .toggle-row {
+      padding: 4px 2px;
+      font-size: 11px;
+      color: #b4bec9;
+    }
+
+    .label-subtoggles .toggle-row:hover {
+      color: #ffffff;
+    }
+
+    .label-subtoggles.disabled {
+      opacity: 0.42;
+      pointer-events: none;
     }
 
     .toggle-switch {
@@ -1306,20 +1319,6 @@
           </div>
         </label>
         <label class="toggle-row">
-          <span data-i18n="layerMilkyWayArms">Brazos Espirales de la Vía Láctea</span>
-          <div class="toggle-switch">
-            <input type="checkbox" id="toggle-milkyway-arms" checked onchange="toggleLayer('milkyWayArms', this.checked)">
-            <span class="toggle-slider"></span>
-          </div>
-        </label>
-        <label class="toggle-row">
-          <span data-i18n="layerArmLabels">Rótulos de Brazos Galácticos</span>
-          <div class="toggle-switch">
-            <input type="checkbox" id="toggle-arm-labels" checked onchange="toggleLayer('armLabels', this.checked)">
-            <span class="toggle-slider"></span>
-          </div>
-        </label>
-        <label class="toggle-row">
           <span data-i18n-html="layerEclipticPlane">Disco Eclíptico translúcido (60,2&deg;)</span>
           <div class="toggle-switch">
             <input type="checkbox" id="toggle-ecliptic-plane" checked onchange="toggleLayer('eclipticPlane', this.checked)">
@@ -1327,23 +1326,95 @@
           </div>
         </label>
         <label class="toggle-row">
-          <span data-i18n="layerVelocityVector">Vector velocidad solar (~220 km/s)</span>
+          <span data-i18n="layerNearbyStars">Estrellas próximas (entorno solar)</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="toggle-nearby-stars" checked onchange="toggleLayer('nearbyStars', this.checked)">
+            <span class="toggle-slider"></span>
+          </div>
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="layerLabels">Etiquetas</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="toggle-labels" checked onchange="toggleLayer('labels', this.checked)">
+            <span class="toggle-slider"></span>
+          </div>
+        </label>
+        <div class="label-subtoggles" id="label-subtoggles">
+          <label class="toggle-row">
+            <span data-i18n="layerSolarLabels">Sistema Solar</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="toggle-solar-labels" checked onchange="toggleLayer('solarSystemLabels', this.checked)">
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="layerArmLabels">Brazos galácticos</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="toggle-arm-labels" checked onchange="toggleLayer('armLabels', this.checked)">
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="layerNearbyStarLabels">Estrellas próximas</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="toggle-nearby-star-labels" checked onchange="toggleLayer('nearbyStarLabels', this.checked)">
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="layerGalaxyLabels">Galaxias</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="toggle-galaxy-labels" checked onchange="toggleLayer('galaxyLabels', this.checked)">
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+        </div>
+        <label class="toggle-row">
+          <span data-i18n="layerTelemetry">Panel de Telemetría (HUD)</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="toggle-telemetry" checked onchange="setTelemetryVisible(this.checked)">
+            <span class="toggle-slider"></span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Vectores y Precesión -->
+      <div class="control-group">
+        <div class="control-group-title">
+          <span data-i18n="vectorsGroupTitle">Vectores y Precesión</span>
+        </div>
+        <label class="toggle-row">
+          <span data-i18n="layerVelocityVector">Vector traslación solar (~220 km/s)</span>
           <div class="toggle-switch">
             <input type="checkbox" id="toggle-velocity-vector" checked onchange="toggleLayer('velocityVector', this.checked)">
             <span class="toggle-slider"></span>
           </div>
         </label>
         <label class="toggle-row">
-          <span data-i18n="layerLabels">Etiquetas de cuerpos celestes</span>
+          <span data-i18n="layerEarthVelocity">Vector traslación terrestre (~30 km/s)</span>
           <div class="toggle-switch">
-            <input type="checkbox" id="toggle-labels" checked onchange="toggleLayer('labels', this.checked)">
+            <input type="checkbox" id="toggle-earth-velocity" checked onchange="toggleLayer('earthVelocityVector', this.checked)">
             <span class="toggle-slider"></span>
           </div>
         </label>
         <label class="toggle-row">
-          <span data-i18n="layerTelemetry">Panel de Telemetría (HUD)</span>
+          <span data-i18n="layerEarthRotAxis">Eje de rotación terrestre (23,4°)</span>
           <div class="toggle-switch">
-            <input type="checkbox" id="toggle-telemetry" checked onchange="setTelemetryVisible(this.checked)">
+            <input type="checkbox" id="toggle-earth-rot-axis" checked onchange="toggleLayer('earthRotAxis', this.checked)">
+            <span class="toggle-slider"></span>
+          </div>
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="layerEclipticAxis">Eje perpendicular eclíptica (60,2°)</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="toggle-ecliptic-axis" checked onchange="toggleLayer('eclipticAxis', this.checked)">
+            <span class="toggle-slider"></span>
+          </div>
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="layerPrecessionCircles">Círculos de precesión</span>
+          <div class="toggle-switch">
+            <input type="checkbox" id="toggle-precession-circles" checked onchange="toggleLayer('earthPrecessionCircles', this.checked)">
             <span class="toggle-slider"></span>
           </div>
         </label>
@@ -1431,11 +1502,21 @@
         layerSunTrail: "Estela dorada del Sol",
         layerGalacticGrid: "Rejilla Plano Galáctico (Y=0)",
         layerMilkyWayArms: "Brazos Espirales de la Vía Láctea",
-        layerArmLabels: "Rótulos de Brazos Galácticos",
+        layerArmLabels: "Brazos galácticos",
         layerExternalGalaxies: "Galaxias vecinas (Grupo Local)",
         layerEclipticPlane: "Disco Eclíptico translúcido (60,2&deg;)",
-        layerVelocityVector: "Vector velocidad solar (~220 km/s)",
-        layerLabels: "Etiquetas de cuerpos celestes",
+        layerEarthAxes: "Eje terrestre (precesión) y eje eclíptico",
+        layerNearbyStars: "Estrellas próximas (entorno solar)",
+        layerVelocityVector: "Vector traslación solar (~220 km/s)",
+        vectorsGroupTitle: "Vectores y Precesión",
+        layerEarthVelocity: "Vector traslación terrestre (~30 km/s)",
+        layerEarthRotAxis: "Eje de rotación terrestre (23,4°)",
+        layerEclipticAxis: "Eje perpendicular eclíptica (60,2°)",
+        layerPrecessionCircles: "Círculos de precesión",
+        layerLabels: "Etiquetas",
+        layerSolarLabels: "Sistema Solar",
+        layerNearbyStarLabels: "Estrellas próximas",
+        layerGalaxyLabels: "Galaxias",
         layerTelemetry: "Panel de Telemetría (HUD)",
         presentationModeBtn: "<span>📺</span> Modo Presentación (Pantalla Limpia)",
         didacticBtnShort: "Guía Didáctica",
@@ -1607,11 +1688,21 @@
         layerSunTrail: "Estela daurada del Sol",
         layerGalacticGrid: "Graella Pla Galàctic (Y=0)",
         layerMilkyWayArms: "Braços Espirals de la Via Làctea",
-        layerArmLabels: "Rètols de Braços Galàctics",
+        layerArmLabels: "Braços galàctics",
         layerExternalGalaxies: "Galàxies veïnes (Grup Local)",
         layerEclipticPlane: "Disc Eclíptic translúcid (60,2&deg;)",
-        layerVelocityVector: "Vector velocitat solar (~220 km/s)",
-        layerLabels: "Etiquetes de cossos celestes",
+        layerEarthAxes: "Eix terrestre (precessió) i eix eclíptic",
+        layerNearbyStars: "Estrelles properes (entorn solar)",
+        layerVelocityVector: "Vector translació solar (~220 km/s)",
+        vectorsGroupTitle: "Vectors i Precessió",
+        layerEarthVelocity: "Vector translació terrestre (~30 km/s)",
+        layerEarthRotAxis: "Eix de rotació terrestre (23,4°)",
+        layerEclipticAxis: "Eix perpendicular eclíptica (60,2°)",
+        layerPrecessionCircles: "Cercles de precessió",
+        layerLabels: "Etiquetes",
+        layerSolarLabels: "Sistema Solar",
+        layerNearbyStarLabels: "Estrelles properes",
+        layerGalaxyLabels: "Galàxies",
         layerTelemetry: "Panell de Telemetria (HUD)",
         presentationModeBtn: "<span>📺</span> Mode Presentació (Pantalla Neta)",
         didacticBtnShort: "Guia Didàctica",
@@ -1783,11 +1874,21 @@
         layerSunTrail: "Sun's golden trail",
         layerGalacticGrid: "Galactic Plane Grid (Y=0)",
         layerMilkyWayArms: "Milky Way Spiral Arms",
-        layerArmLabels: "Galactic Arm Labels",
+        layerArmLabels: "Galactic arms",
         layerExternalGalaxies: "Neighboring Galaxies (Local Group)",
         layerEclipticPlane: "Translucent Ecliptic Disc (60.2&deg;)",
-        layerVelocityVector: "Solar velocity vector (~220 km/s)",
-        layerLabels: "Celestial Body Labels",
+        layerEarthAxes: "Earth precession axis & ecliptic normal",
+        layerNearbyStars: "Nearby stars (Solar neighborhood)",
+        layerVelocityVector: "Solar translation vector (~220 km/s)",
+        vectorsGroupTitle: "Vectors & Precession",
+        layerEarthVelocity: "Earth translation vector (~30 km/s)",
+        layerEarthRotAxis: "Earth rotation axis (23.4°)",
+        layerEclipticAxis: "Ecliptic normal axis (60.2°)",
+        layerPrecessionCircles: "Precession circles",
+        layerLabels: "Labels",
+        layerSolarLabels: "Solar System",
+        layerNearbyStarLabels: "Nearby stars",
+        layerGalaxyLabels: "Galaxies",
         layerTelemetry: "Telemetry HUD Panel",
         presentationModeBtn: "<span>📺</span> Presentation Mode (Clean Screen)",
         didacticBtnShort: "Didactic Guide",
@@ -2019,9 +2120,17 @@
         galacticGrid: true,
         milkyWayArms: true,
         eclipticPlane: true,
+        nearbyStars: true,
         velocityVector: true,
+        earthVelocityVector: true,
+        earthRotAxis: true,
+        eclipticAxis: true,
+        earthPrecessionCircles: true,
         labels: true,
-        armLabels: true
+        solarSystemLabels: true,
+        armLabels: true,
+        nearbyStarLabels: true,
+        galaxyLabels: true
       }
     };
 
@@ -3979,6 +4088,27 @@
 
     scene.add(eclipticPlaneGroup);
 
+    // Eje perpendicular a la eclíptica (orientación y oblicuidad 60,2° invariantes en el espacio inercial)
+    const eclipticNormalAxisGroup = new THREE.Group();
+    const eclAxisLen = 19;
+    const eclAxisGeo = new THREE.BufferGeometry().setFromPoints([
+      eclipticNormal.clone().multiplyScalar(-eclAxisLen),
+      eclipticNormal.clone().multiplyScalar(eclAxisLen)
+    ]);
+    const eclAxisMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.7
+    });
+    eclipticNormalAxisGroup.add(new THREE.Line(eclAxisGeo, eclAxisMat));
+    const eclArrowGeo = new THREE.ConeGeometry(0.6, 1.8, 12);
+    const eclArrowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const eclArrow = new THREE.Mesh(eclArrowGeo, eclArrowMat);
+    eclArrow.position.copy(eclipticNormal).multiplyScalar(eclAxisLen);
+    eclArrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eclipticNormal);
+    eclipticNormalAxisGroup.add(eclArrow);
+    eclipticPlaneGroup.add(eclipticNormalAxisGroup);
+
     // Vector Tangente de Velocidad Solar (sin rótulo de texto, diseño limpio)
     const velocityVectorGroup = new THREE.Group();
     const vLineGeo = new THREE.BufferGeometry().setFromPoints([
@@ -4006,6 +4136,71 @@
 
     scene.add(velocityVectorGroup);
 
+    // ==========================================================================
+    // ESTRELLAS PRÓXIMAS (ENTORNO SOLAR CO-MÓVIL EN COORDENADAS GALÁCTICAS l, b)
+    // ==========================================================================
+    const NEARBY_STARS_CONFIG = [
+      { id: "AlphaCen", name: { es: "Alfa Centauri", ca: "Alfa Centauri", en: "Alpha Centauri" }, distLy: 4.37,  l: 315.7, b: -0.7,  color: 0xffe699, size: 1.05 },
+      { id: "Barnard",  name: { es: "Estrella de Barnard", ca: "Estrella de Barnard", en: "Barnard's Star" }, distLy: 5.96, l: 31.0, b: 14.1, color: 0xff9e66, size: 0.75 },
+      { id: "Wolf359",  name: { es: "Wolf 359", ca: "Wolf 359", en: "Wolf 359" }, distLy: 7.86, l: 244.1, b: 56.1, color: 0xff8a5b, size: 0.68 },
+      { id: "Lalande",  name: { es: "Lalande 21185", ca: "Lalande 21185", en: "Lalande 21185" }, distLy: 8.31, l: 185.1, b: 65.4, color: 0xff9c64, size: 0.72 },
+      { id: "Sirius",   name: { es: "Sirio", ca: "Sírius", en: "Sirius" }, distLy: 8.60, l: 227.2, b: -8.9, color: 0xb8dcff, size: 1.25 },
+      { id: "EpsEri",   name: { es: "Épsilon Eridani", ca: "Èpsilon Eridani", en: "Epsilon Eridani" }, distLy: 10.52, l: 195.8, b: -48.1, color: 0xffd28a, size: 0.88 },
+      { id: "61Cyg",    name: { es: "61 Cygni", ca: "61 Cygni", en: "61 Cygni" }, distLy: 11.40, l: 82.3, b: -5.8, color: 0xffb870, size: 0.84 },
+      { id: "Procyon",  name: { es: "Proción", ca: "Proció", en: "Procyon" }, distLy: 11.46, l: 213.7, b: 13.0, color: 0xfff1c4, size: 1.08 },
+      { id: "TauCeti",  name: { es: "Tau Ceti", ca: "Tau Ceti", en: "Tau Ceti" }, distLy: 11.91, l: 173.1, b: -73.4, color: 0xffe59c, size: 0.90 },
+      { id: "Altair",   name: { es: "Altair", ca: "Altair", en: "Altair" }, distLy: 16.73, l: 47.7, b: -8.9, color: 0xdcebff, size: 1.12 },
+      { id: "Vega",     name: { es: "Vega", ca: "Vega", en: "Vega" }, distLy: 25.04, l: 67.4, b: 19.2, color: 0xcde4ff, size: 1.20 }
+    ];
+
+    const nearbyStarsGroup = new THREE.Group();
+    const nearbyStarGlowTex = Textures.createSunGlow();
+    const nearbyStarObjects = NEARBY_STARS_CONFIG.map(cfg => {
+      const lRad = THREE.MathUtils.degToRad(cfg.l);
+      const bRad = THREE.MathUtils.degToRad(cfg.b);
+      const rScene = 52 + cfg.distLy * 4.2;
+      const lx = -rScene * Math.cos(bRad) * Math.cos(lRad);
+      const ly =  rScene * Math.sin(bRad);
+      const lz =  rScene * Math.cos(bRad) * Math.sin(lRad);
+      const localPos = new THREE.Vector3(lx, ly, lz);
+
+      const starGeo = new THREE.SphereGeometry(cfg.size, 16, 16);
+      const starMat = new THREE.MeshBasicMaterial({ color: cfg.color });
+      const starMesh = new THREE.Mesh(starGeo, starMat);
+      starMesh.position.copy(localPos);
+      nearbyStarsGroup.add(starMesh);
+
+      const glowMat = new THREE.SpriteMaterial({
+        map: nearbyStarGlowTex,
+        color: cfg.color,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.78,
+        depthWrite: false
+      });
+      const glowSprite = new THREE.Sprite(glowMat);
+      glowSprite.scale.set(cfg.size * 6.5, cfg.size * 6.5, 1);
+      starMesh.add(glowSprite);
+
+      const rayGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        localPos
+      ]);
+      const rayLine = new THREE.Line(
+        rayGeo,
+        new THREE.LineBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.14 })
+      );
+      nearbyStarsGroup.add(rayLine);
+
+      return { ...cfg, localPos, mesh: starMesh };
+    });
+    scene.add(nearbyStarsGroup);
+
+    let earthPrecessionPivot = null;
+    let earthLocalEclLine = null;
+    let earthPrecessionCirclesGroup = null;
+    let earthVelocityVectorGroup = null;
+
     const planets = PLANET_CONFIGS.map((cfg, idx) => {
       const meshGroup = new THREE.Group();
       
@@ -4019,7 +4214,92 @@
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.userData = { isPlanet: true, config: cfg };
-      meshGroup.add(mesh);
+
+      if (idx === 2) {
+        // Marco de referencia eclíptico local en la Tierra (eje Y = eclipticNormal invariante)
+        const earthEclipticFrame = new THREE.Group();
+        earthEclipticFrame.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eclipticNormal);
+        meshGroup.add(earthEclipticFrame);
+
+        // Eje perpendicular a la eclíptica local (invariante)
+        const localEclGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, -3.5, 0),
+          new THREE.Vector3(0, 3.5, 0)
+        ]);
+        earthLocalEclLine = new THREE.Line(
+          localEclGeo,
+          new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 0.28, gapSize: 0.18, transparent: true, opacity: 0.8 })
+        );
+        earthLocalEclLine.computeLineDistances();
+        earthEclipticFrame.add(earthLocalEclLine);
+
+        // Cono/círculos de precesión (oblicuidad 23,44° respecto al eje eclíptico)
+        const obliquityRad = THREE.MathUtils.degToRad(23.44);
+        const axisHalfLen = 3.1;
+        const circleY = axisHalfLen * Math.cos(obliquityRad);
+        const circleR = axisHalfLen * Math.sin(obliquityRad);
+
+        const buildPrecessionCircle = (yPos, opacity) => {
+          const pts = [];
+          const segs = 64;
+          for (let s = 0; s < segs; s++) {
+            const a = (s / segs) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * circleR, yPos, Math.sin(a) * circleR));
+          }
+          const cGeo = new THREE.BufferGeometry().setFromPoints(pts);
+          return new THREE.LineLoop(cGeo, new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity }));
+        };
+        earthPrecessionCirclesGroup = new THREE.Group();
+        earthPrecessionCirclesGroup.add(buildPrecessionCircle(circleY, 0.9));
+        earthPrecessionCirclesGroup.add(buildPrecessionCircle(-circleY, 0.35));
+        earthEclipticFrame.add(earthPrecessionCirclesGroup);
+
+        // Vector de traslación orbital de la Tierra (~30 km/s)
+        earthVelocityVectorGroup = new THREE.Group();
+        const evLineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, 0, 4.2)
+        ]);
+        earthVelocityVectorGroup.add(new THREE.Line(evLineGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })));
+        const evCone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24, 0.72, 12),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        evCone.position.set(0, 0, 4.2);
+        evCone.rotation.x = Math.PI / 2;
+        earthVelocityVectorGroup.add(evCone);
+        meshGroup.add(earthVelocityVectorGroup);
+
+        // Pivote de precesión alrededor de eclipticNormal
+        earthPrecessionPivot = new THREE.Group();
+        earthEclipticFrame.add(earthPrecessionPivot);
+
+        const earthTiltPivot = new THREE.Group();
+        earthTiltPivot.rotation.z = -obliquityRad;
+        earthPrecessionPivot.add(earthTiltPivot);
+
+        earthTiltPivot.add(mesh);
+
+        // Eje de rotación terrestre (describe el círculo de precesión)
+        const rotAxisGroup = new THREE.Group();
+        const rotAxisGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, -axisHalfLen, 0),
+          new THREE.Vector3(0, axisHalfLen, 0)
+        ]);
+        rotAxisGroup.add(new THREE.Line(rotAxisGeo, new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95 })));
+        const northTip = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        northTip.position.set(0, axisHalfLen, 0);
+        rotAxisGroup.add(northTip);
+        earthTiltPivot.add(rotAxisGroup);
+
+        // Sincronizamos la visibilidad con earthAxisVisuals en toggleLayer
+        meshGroup.userData.rotAxisGroup = rotAxisGroup;
+      } else {
+        meshGroup.add(mesh);
+      }
 
       if (cfg.hasRings) {
         const ringGeo = new THREE.RingGeometry(cfg.radius * 1.5, cfg.radius * 2.8, 48);
@@ -4201,6 +4481,14 @@
       return obj;
     });
 
+    const nearbyStarLabelObjects = nearbyStarObjects.map(st => {
+      const lyUnit = currentLang === 'en' ? 'ly' : 'al';
+      const el = createHtmlLabel(`${st.name[currentLang] || st.name.es} · ${st.distLy.toFixed(1)} ${lyUnit}`, 'label-nearby-star');
+      const obj = { el, worldPos: new THREE.Vector3(), starRef: st, isNearbyStarLabel: true };
+      labelElements.push(obj);
+      return obj;
+    });
+
     // Rótulos identificadores de los Brazos Espirales de la Vía Láctea
     const armLabelObjects = [
       { text: "Brazo de Perseo (Mayor)", css: "label-arm label-arm-major", pos: new THREE.Vector3(489, 0, 125) },
@@ -4260,6 +4548,8 @@
 
       velocityVectorGroup.position.copy(currentSunPos);
       velocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
+      nearbyStarsGroup.position.copy(currentSunPos);
+      nearbyStarsGroup.rotation.y = -thetaGal;
 
       for (let i = 0; i < planets.length; i++) {
         const p = planets[i];
@@ -4272,6 +4562,9 @@
         p.currentPos.copy(currentSunPos).add(_localPos);
         p.lastPos.copy(p.currentPos);
         p.group.position.copy(p.currentPos);
+        if (i === 2 && earthVelocityVectorGroup) {
+          earthVelocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, p.helioVelDir);
+        }
 
         if (p.hasMoon && p.moonMesh) {
           const moonAngle = p.angle * 12.0;
@@ -4355,6 +4648,9 @@
         const p = planets[i];
         p.group.position.copy(p.currentPos);
         p.mesh.rotation.y += 0.02 * effectiveDt;
+        if (i === 2 && earthVelocityVectorGroup) {
+          earthVelocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, p.helioVelDir);
+        }
 
         if (p.hasMoon && p.moonMesh) {
           const moonAngle = p.angle * 12.0;
@@ -4367,7 +4663,14 @@
       }
 
       const curTheta = G_SCALE.galOmega * State.simTime;
+      nearbyStarsGroup.position.copy(currentSunPos);
+      nearbyStarsGroup.rotation.y = -curTheta;
       updateTelemetry(curTheta, currentSunPos.y, effectiveDt);
+
+      // Precesión axial terrestre (retrógrada alrededor del eje perpendicular a la eclíptica)
+      if (earthPrecessionPivot) {
+        earthPrecessionPivot.rotation.y = -(State.earthYearsElapsed / 16) * Math.PI * 2;
+      }
     }
 
     /* ==========================================================================
@@ -4568,7 +4871,9 @@
       labelSun.worldPos.copy(currentSunPos);
 
       labelElements.forEach(item => {
-        if (item.isArmLabel && item.basePos) {
+        if (item.isNearbyStarLabel && item.starRef) {
+          item.starRef.mesh.getWorldPosition(item.worldPos);
+        } else if (item.isArmLabel && item.basePos) {
           item.worldPos.copy(item.basePos);
           if (milkyWayGroup.rotation.y !== 0) {
             item.worldPos.applyAxisAngle(Y_AXIS, milkyWayGroup.rotation.y);
@@ -4595,8 +4900,17 @@
               item.el.style.left = `${x}px`;
               item.el.style.top = `${y}px`;
             }
+          } else if (item.isNearbyStarLabel) {
+            if (!State.layers.nearbyStars || !State.layers.nearbyStarLabels || State.cameraMode === 'sgra_focus') {
+              item.el.style.opacity = '0';
+            } else {
+              const distToCam = camera.position.distanceTo(item.worldPos);
+              item.el.style.opacity = distToCam > 550 ? '0.2' : '0.88';
+              item.el.style.left = `${x}px`;
+              item.el.style.top = `${y}px`;
+            }
           } else if (item.isGalaxyLabel) {
-            if (State.cameraMode === 'sgra_focus') {
+            if (!State.layers.galaxyLabels || State.cameraMode === 'sgra_focus') {
               item.el.style.opacity = '0';
             } else {
               const camDistToOrigin = camera.position.length();
@@ -4609,30 +4923,34 @@
               item.el.style.top = `${y}px`;
             }
           } else if (item === labelSgrA) {
-            tempProjVec.set(0, 0, 0);
-            tempProjVec.project(camera);
-            if (tempProjVec.z < 1) {
-              const cx = (tempProjVec.x * 0.5 + 0.5) * window.innerWidth;
-              const cy = (-(tempProjVec.y * 0.5) + 0.5) * window.innerHeight;
-              const camDist = camera.position.length();
-
-              // Elevar el rótulo por encima del núcleo galáctico o del anillo del agujero negro para no taparlo
-              const coreRadiusWorld = (camDist < 60) ? 8.6 : 14.0;
-              const fovFactor = 1.0 / (2.0 * Math.tan((camera.fov * Math.PI / 360.0)));
-              const pixelRadius = (coreRadiusWorld / Math.max(camDist, 8.0)) * window.innerHeight * fovFactor;
-              const extraMargin = (camDist < 60) ? 24 : 14;
-              const yOffset = pixelRadius + extraMargin;
-              const targetY = (camDist < 60) ? Math.max(45, cy - yOffset) : (cy - yOffset);
-
-              item.el.style.opacity = '1';
-              item.el.style.left = `${cx}px`;
-              item.el.style.top = `${targetY}px`;
-            } else {
+            if (!State.layers.galaxyLabels) {
               item.el.style.opacity = '0';
+            } else {
+              tempProjVec.set(0, 0, 0);
+              tempProjVec.project(camera);
+              if (tempProjVec.z < 1) {
+                const cx = (tempProjVec.x * 0.5 + 0.5) * window.innerWidth;
+                const cy = (-(tempProjVec.y * 0.5) + 0.5) * window.innerHeight;
+                const camDist = camera.position.length();
+
+                // Elevar el rótulo por encima del núcleo galáctico o del anillo del agujero negro para no taparlo
+                const coreRadiusWorld = (camDist < 60) ? 8.6 : 14.0;
+                const fovFactor = 1.0 / (2.0 * Math.tan((camera.fov * Math.PI / 360.0)));
+                const pixelRadius = (coreRadiusWorld / Math.max(camDist, 8.0)) * window.innerHeight * fovFactor;
+                const extraMargin = (camDist < 60) ? 24 : 14;
+                const yOffset = pixelRadius + extraMargin;
+                const targetY = (camDist < 60) ? Math.max(45, cy - yOffset) : (cy - yOffset);
+
+                item.el.style.opacity = '1';
+                item.el.style.left = `${cx}px`;
+                item.el.style.top = `${targetY}px`;
+              } else {
+                item.el.style.opacity = '0';
+              }
             }
           } else {
             const dist = camera.position.distanceTo(item.worldPos);
-            if (dist > 950 && item !== labelSun) {
+            if (!State.layers.solarSystemLabels || (dist > 950 && item !== labelSun)) {
               item.el.style.opacity = '0';
             } else {
               item.el.style.opacity = '1';
@@ -4831,17 +5149,45 @@
         sunTrail.setVisible(isChecked);
       } else if (layerName === 'galacticGrid') {
         galacticGridGroup.visible = isChecked;
-      } else if (layerName === 'milkyWayArms') {
-        milkyWayGroup.visible = isChecked;
       } else if (layerName === 'eclipticPlane') {
         eclipticPlaneGroup.visible = isChecked;
+      } else if (layerName === 'nearbyStars') {
+        nearbyStarsGroup.visible = isChecked;
+      } else if (layerName === 'earthVelocityVector') {
+        if (earthVelocityVectorGroup) earthVelocityVectorGroup.visible = isChecked;
+      } else if (layerName === 'earthRotAxis') {
+        const earthObj = planets[2];
+        if (earthObj && earthObj.group.userData.rotAxisGroup) {
+          earthObj.group.userData.rotAxisGroup.visible = isChecked;
+        }
+      } else if (layerName === 'eclipticAxis') {
+        if (eclipticNormalAxisGroup) eclipticNormalAxisGroup.visible = isChecked;
+        if (earthLocalEclLine) earthLocalEclLine.visible = isChecked;
+      } else if (layerName === 'earthPrecessionCircles') {
+        if (earthPrecessionCirclesGroup) earthPrecessionCirclesGroup.visible = isChecked;
       } else if (layerName === 'velocityVector') {
         velocityVectorGroup.visible = isChecked;
       } else if (layerName === 'labels') {
         labelsContainer.style.display = isChecked ? 'block' : 'none';
+        const sub = document.getElementById('label-subtoggles');
+        if (sub) sub.classList.toggle('disabled', !isChecked);
       } else if (layerName === 'armLabels') {
         armLabelObjects.forEach(item => {
           item.el.style.display = isChecked ? 'block' : 'none';
+        });
+      } else if (layerName === 'solarSystemLabels') {
+        labelSun.el.style.display = isChecked ? 'block' : 'none';
+        planetLabelObjects.forEach(item => {
+          item.el.style.display = isChecked ? 'block' : 'none';
+        });
+      } else if (layerName === 'nearbyStarLabels') {
+        nearbyStarLabelObjects.forEach(item => {
+          item.el.style.display = isChecked ? 'block' : 'none';
+        });
+      } else if (layerName === 'galaxyLabels') {
+        labelSgrA.el.style.display = isChecked ? 'block' : 'none';
+        labelElements.forEach(item => {
+          if (item.isGalaxyLabel) item.el.style.display = isChecked ? 'block' : 'none';
         });
       }
     }
