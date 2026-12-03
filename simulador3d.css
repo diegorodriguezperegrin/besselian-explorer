@@ -576,34 +576,6 @@ html, body {
             top: 62px;
             max-height: calc(100vh - 77px);
         }
-        .reopen-btn {
-            position: static;
-            background: rgba(12, 16, 25, 0.94);
-            border: 1px solid var(--border-color);
-            color: var(--text-primary);
-            height: 38px;
-            box-sizing: border-box;
-            padding: 0 14px;
-            border-radius: 12px;
-            cursor: pointer;
-            font-family: var(--font-heading);
-            font-size: 0.85rem;
-            font-weight: 600;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            line-height: 1;
-            pointer-events: auto;
-            transition: var(--transition-smooth);
-        }
-        .reopen-btn:hover {
-            border-color: var(--accent-blue);
-            color: var(--accent-blue);
-            background: rgba(15, 23, 42, 0.98);
-        }
 
         /* Collapsed Panel styles (unificado 26x26px con Solar/Lunar Eclipse Explorer) */
         .panel-toggle {

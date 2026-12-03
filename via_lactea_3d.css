@@ -1,0 +1,1124 @@
+:root {
+  --bg-space: var(--cosmos-bg-space, #050811);
+  --card-bg: var(--cosmos-bg-panel, rgba(12, 16, 25, 0.94));
+  --card-border: var(--cosmos-border, rgba(255, 255, 255, 0.1));
+  --accent-cyan: var(--cosmos-accent-green, #34d399);
+  --accent-blue: var(--cosmos-accent-blue, #38bdf8);
+  --accent-gold: var(--cosmos-accent-gold, #facc15);
+  --accent-orange: #f97316;
+  --accent-red: var(--cosmos-accent-rose, #fb7185);
+  --text-main: var(--cosmos-text-primary, #f8fafc);
+  --text-muted: var(--cosmos-text-secondary, #94a3b8);
+  --glass-shadow: var(--cosmos-shadow-panel, 0 12px 36px rgba(0, 0, 0, 0.65));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+#hud-telemetry,
+#hud-telemetry *,
+#panel-controls,
+#panel-controls * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+body, html {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-space);
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  color: var(--text-main);
+}
+
+#webgl-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* Capa de etiquetas 2D proyectadas */
+#labels-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.celestial-label {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  transform: translate(-50%, -135%);
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.25s ease;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+.celestial-label:hover {
+  color: #ffffff;
+  background: transparent;
+  transform: translate(-50%, -145%) scale(1.08);
+  z-index: 15;
+}
+
+.label-sun {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.label-arm {
+  position: absolute;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9);
+}
+.label-arm-major,
+.label-arm-minor {
+  color: #ffffff;
+}
+.label-arm-local {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.label-sgra {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.label-galaxy {
+  color: #ffffff;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.label-nearby-star {
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+/* Interfaz de usuario */
+.ui-layer {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* Cabecera / Título superior (situada a la izquierda para dejar espacio al panel de Visualización a la derecha) */
+#top-header {
+  top: var(--cosmos-sidebar-offset, 15px);
+  left: var(--cosmos-sidebar-offset, 15px);
+  right: auto;
+  pointer-events: auto;
+  max-width: min(560px, calc(100dvw - 400px));
+  text-align: left;
+  transition: opacity 0.3s, top 0.25s ease;
+}
+
+body.panel-controls-collapsed #top-header {
+  top: 64px;
+}
+
+h1.app-title {
+  font-family: var(--cosmos-font-heading, 'Outfit', sans-serif);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  margin-bottom: 4px;
+}
+
+p.app-subtitle {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+}
+
+/* HUD Telemetría / Panel Principal (Superior Izquierda — mismo ancho y formato que Solar Eclipse Explorer) */
+#hud-telemetry {
+  top: var(--cosmos-sidebar-offset, 15px);
+  left: var(--cosmos-sidebar-offset, 15px);
+  bottom: auto;
+  right: auto;
+  width: var(--cosmos-sidebar-width, 350px);
+  max-height: calc(100vh - 30px);
+  max-height: calc(100dvh - 30px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  pointer-events: auto;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--cosmos-radius-panel, 16px);
+  padding: 12px 14px;
+  backdrop-filter: blur(var(--cosmos-blur, 16px));
+  box-shadow: var(--cosmos-shadow-panel, 0 12px 36px rgba(0, 0, 0, 0.65));
+  transition: transform 0.25s ease, opacity 0.2s ease;
+  z-index: 20;
+}
+
+#hud-telemetry.hidden {
+  transform: translateX(calc(-100% - 30px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin: -12px -14px 10px -14px;
+  padding: 10px 14px 8px 14px;
+  height: 46px;
+  box-sizing: border-box;
+  background: var(--cosmos-bg-panel-header, rgba(12, 16, 25, 0.96));
+  border-bottom: 1px solid var(--card-border);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+.hud-title-stack h1 {
+  font-family: var(--cosmos-font-heading, 'Outfit', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--cosmos-text-primary, #f8fafc);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.hud-title-stack p {
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cosmos-accent-blue, #38bdf8);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin: 2px 0 0 0;
+  line-height: 1;
+}
+
+.hud-intro-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hud-intro-title {
+  font-family: var(--cosmos-font-heading, 'Outfit', sans-serif);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--cosmos-text-primary, #f8fafc);
+  line-height: 1.42;
+  margin: 0;
+}
+
+.hud-intro-sub {
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.74rem;
+  color: var(--cosmos-text-secondary, #94a3b8);
+  line-height: 1.42;
+  margin: 0;
+}
+
+.hud-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-toggle-btn {
+  cursor: pointer;
+  font-size: 0.82rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--cosmos-text-secondary, #94a3b8);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.hud-toggle-btn:hover {
+  color: var(--cosmos-accent-blue, #38bdf8);
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.35);
+  transform: scale(1.06);
+}
+
+.hud-chevron-icon {
+  display: block;
+}
+
+.hud-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent-blue);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-fps {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  letter-spacing: 0.5px;
+}
+
+.hud-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.hud-item.full-width {
+  grid-column: span 2;
+}
+
+.hud-label {
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.70rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--cosmos-text-secondary, #94a3b8);
+  margin-bottom: 2px;
+}
+
+.hud-value {
+  font-family: var(--cosmos-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--cosmos-text-primary, #f8fafc);
+}
+
+.hud-subval {
+  display: block;
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.74rem;
+  color: var(--cosmos-text-secondary, #94a3b8);
+  margin-top: 2px;
+  line-height: 1.42;
+}
+
+.hud-gfx-stats {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+
+.hud-gfx-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hud-gfx-lbl {
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.70rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--cosmos-text-secondary, #94a3b8);
+}
+
+.hud-gfx-val {
+  font-family: var(--cosmos-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--cosmos-text-primary, #f8fafc);
+  white-space: nowrap;
+}
+
+/* Textos informativos dentro de paneles (sin bordes ni cartuchos) */
+.hud-scale-note {
+  margin-top: 4px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.68rem;
+  line-height: 1.38;
+  color: var(--cosmos-text-secondary, #94a3b8);
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+}
+
+.hud-scale-note strong {
+  color: var(--cosmos-text-primary, #f8fafc);
+  font-weight: 600;
+}
+
+.control-time-note {
+  margin-top: 12px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.control-time-note strong {
+  color: #e2e8f0;
+}
+
+/* Visibilidad de píldoras de paneles minimizados (estilos base heredados de shared.css) */
+body.hud-collapsed #hud-pill-btn {
+  display: inline-flex;
+}
+
+body.panel-controls-collapsed #panel-pill-btn {
+  display: inline-flex;
+}
+
+#hud-telemetry .hud-header,
+#panel-controls .panel-header {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+#hud-telemetry .hud-header.is-dragging,
+#panel-controls .panel-header.is-dragging {
+  cursor: grabbing !important;
+}
+
+body.is-dragging-panel * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+body.is-dragging-panel #hud-telemetry,
+body.is-dragging-panel #panel-controls {
+  transition: none !important;
+}
+
+.reopen-btn .pill-icon {
+  color: currentColor;
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Panel de Visualización (Derecha — idéntico a .settings-panel de Solar/Lunar Eclipse Explorer) */
+#panel-controls {
+  top: var(--cosmos-sidebar-offset, 15px);
+  right: var(--cosmos-sidebar-offset, 15px);
+  left: auto;
+  width: var(--cosmos-sidebar-width, 350px);
+  max-height: calc(100vh - 30px);
+  max-height: calc(100dvh - 30px);
+  pointer-events: auto;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--cosmos-radius-panel, 16px);
+  backdrop-filter: blur(var(--cosmos-blur, 16px));
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 30;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#panel-controls .panel-expanded-wrap {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+/* Estado Colapsado: se desliza fuera a la derecha y aparece el icono en la izquierda */
+#panel-controls.collapsed {
+  transform: translateX(calc(100% + 30px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+#panel-controls .panel-header {
+  position: static;
+  margin: 0;
+  border-radius: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 14px 8px 14px;
+  background: var(--cosmos-bg-panel-header, rgba(12, 16, 25, 0.96));
+  border-bottom: 1px solid var(--card-border);
+  cursor: pointer;
+  user-select: none;
+  height: 46px;
+  box-sizing: border-box;
+}
+
+.panel-title {
+  font-family: var(--cosmos-font-heading, 'Outfit', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.panel-toggle-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--cosmos-border, rgba(255, 255, 255, 0.1));
+  color: var(--text-muted);
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
+  flex-shrink: 0;
+}
+
+.panel-toggle-btn:hover {
+  color: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.35);
+  transform: scale(1.06);
+}
+
+.panel-toggle-btn .chevron-icon {
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.panel-toggle-btn:hover .chevron-icon {
+  transform: translateX(-2px);
+}
+
+.panel-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cosmos-scrollbar-thumb, rgba(148, 163, 184, 0.55)) transparent;
+}
+
+@supports not (scrollbar-color: auto) {
+  .panel-body {
+    scrollbar-width: auto;
+  }
+  .panel-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  .panel-body::-webkit-scrollbar-thumb {
+    background: var(--cosmos-scrollbar-thumb, rgba(148, 163, 184, 0.55));
+    border-radius: 4px;
+  }
+}
+
+.control-group {
+  margin-bottom: 10px;
+  background: var(--cosmos-bg-surface-subtle, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--card-border);
+  border-radius: var(--cosmos-radius-card, 12px);
+  padding: 10px 12px;
+}
+
+.control-group-title {
+  font-family: var(--cosmos-font-heading, 'Outfit', sans-serif);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Botones */
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.btn {
+  flex: 1;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background: rgba(77, 166, 255, 0.18);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.btn.active {
+  background: rgba(77, 166, 255, 0.3);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(77, 166, 255, 0.35);
+}
+
+.btn-play {
+  background: rgba(56, 217, 169, 0.2);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.btn-play:hover {
+  background: rgba(56, 217, 169, 0.35);
+  color: #ffffff;
+}
+
+.btn-play.paused {
+  background: rgba(255, 212, 59, 0.2);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+/* Sliders personalizados */
+.slider-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.slider-labels span.val-display {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  transition: background 0.2s;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  cursor: pointer;
+  box-shadow: 0 0 6px var(--accent-blue);
+  transition: transform 0.1s, background 0.2s;
+}
+
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  background: #70b8ff;
+}
+
+/* Checkboxes */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 2px;
+  font-size: 11.5px;
+  color: #d0d7de;
+  cursor: pointer;
+}
+
+.toggle-row:hover {
+  color: #ffffff;
+}
+
+.label-subtoggles {
+  margin: 2px 0 4px 10px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.2s ease;
+}
+
+.label-subtoggles .toggle-row {
+  padding: 4px 2px;
+  font-size: 11px;
+  color: #b4bec9;
+}
+
+.label-subtoggles .toggle-row:hover {
+  color: #ffffff;
+}
+
+.label-subtoggles.disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 17px;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(255, 255, 255, 0.15);
+  transition: .3s;
+  border-radius: 17px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 11px;
+  width: 11px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .3s;
+  border-radius: 50%;
+}
+
+input:checked + .toggle-slider {
+  background-color: var(--accent-blue);
+}
+
+input:checked + .toggle-slider:before {
+  transform: translateX(15px);
+}
+
+/* Selector de Cámara */
+.cam-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.cam-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: #c9d1d9;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cam-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.cam-btn.active {
+  background: rgba(77, 166, 255, 0.2);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cam-btn .cam-icon {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+/* Botón didáctico */
+.didactic-trigger-btn {
+  width: 100%;
+  margin-top: 6px;
+  background: linear-gradient(135deg, rgba(255, 212, 59, 0.16), rgba(255, 146, 43, 0.16));
+  border: 1px solid rgba(255, 212, 59, 0.35);
+  color: #ffe066;
+  border-radius: 8px;
+  padding: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: all 0.2s;
+}
+
+.didactic-trigger-btn:hover {
+  background: linear-gradient(135deg, rgba(255, 212, 59, 0.28), rgba(255, 146, 43, 0.28));
+  box-shadow: 0 0 16px rgba(255, 212, 59, 0.3);
+  color: #ffffff;
+}
+
+/* Modal Didáctico */
+#didactic-modal-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(2, 3, 6, 0.84);
+  backdrop-filter: blur(10px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#didactic-modal-overlay.active {
+  display: flex;
+}
+
+.didactic-modal {
+  background: var(--cosmos-bg-panel-header, rgba(12, 16, 25, 0.96));
+  border: 1px solid var(--cosmos-border-active, rgba(56, 189, 248, 0.5));
+  border-radius: var(--cosmos-radius-panel, 16px);
+  width: 100%;
+  max-width: 680px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.88);
+  position: relative;
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.modal-close-btn:hover {
+  background: rgba(255, 107, 107, 0.3);
+  border-color: var(--accent-red);
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-section {
+  margin-bottom: 20px;
+  line-height: 1.6;
+  font-size: 13.5px;
+  color: #c9d1d9;
+}
+
+.modal-section h3 {
+  font-size: 15px;
+  color: var(--accent-cyan);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-alert {
+  background: rgba(255, 107, 107, 0.12);
+  border-left: 4px solid var(--accent-red);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 12.5px;
+}
+
+.modal-tip {
+  background: rgba(56, 217, 169, 0.12);
+  border-left: 4px solid var(--accent-cyan);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 12px 0;
+  font-size: 12.5px;
+}
+
+/* Modal / Ficha Informativa de Planeta */
+#planet-info-card {
+  position: absolute;
+  bottom: var(--cosmos-sidebar-offset, 15px);
+  left: var(--cosmos-sidebar-offset, 15px);
+  right: auto;
+  width: 300px;
+  background: var(--card-bg);
+  border: 1px solid var(--cosmos-border-active, rgba(56, 189, 248, 0.5));
+  border-radius: var(--cosmos-radius-card, 12px);
+  padding: 16px;
+  backdrop-filter: blur(var(--cosmos-blur, 16px));
+  box-shadow: var(--glass-shadow);
+  z-index: 40;
+  display: none;
+  animation: fadeIn 0.3s ease;
+  transition: bottom 0.3s ease;
+}
+
+#hud-telemetry.hidden ~ #planet-info-card {
+  bottom: var(--cosmos-sidebar-offset, 15px);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.planet-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.planet-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.planet-card-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.planet-data-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-bottom: 6px;
+}
+
+.planet-data-label {
+  color: var(--text-muted);
+}
+
+.planet-data-val {
+  font-family: 'JetBrains Mono', monospace;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Modo Presentación */
+body.presentation-mode #top-header,
+body.presentation-mode #top-nav-bar,
+body.presentation-mode #panel-pill-btn,
+body.presentation-mode #panel-controls,
+body.presentation-mode #planet-info-card,
+body.presentation-mode #hud-telemetry .hud-intro-block,
+body.presentation-mode #hud-telemetry .hud-scale-note,
+body.presentation-mode #hud-telemetry .hud-gfx-stats,
+body.presentation-mode #hud-telemetry .hud-grid {
+  display: none !important;
+}
+
+body.presentation-mode #hud-telemetry {
+  padding: 8px 16px;
+  background: rgba(9, 14, 26, 0.75);
+  width: auto;
+  max-width: 520px;
+  top: auto;
+  bottom: 16px;
+  left: 16px;
+}
+
+#exit-presentation-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  display: none;
+  background: rgba(9, 14, 26, 0.88);
+  border: 1px solid var(--accent-blue);
+  color: #fff;
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+
+body.presentation-mode #exit-presentation-btn {
+  display: block;
+}
+
+
+
+/* Adaptación responsiva para pantallas estrechas o iframes (Google Sites) */
+@media (max-width: 920px) {
+  #top-nav-bar {
+    top: 12px;
+    left: 12px;
+  }
+  .reopen-btn {
+    padding: 0 10px;
+    font-size: 0.74rem;
+    height: 32px;
+    border-radius: 12px;
+  }
+  #top-header {
+    top: 12px;
+    left: 12px;
+    right: auto;
+    max-width: calc(100dvw - 160px);
+    text-align: left;
+  }
+  body.panel-controls-collapsed #top-header {
+    top: 54px;
+  }
+  h1.app-title {
+    font-size: 16px;
+  }
+  p.app-subtitle {
+    font-size: 10.5px;
+  }
+  #hud-telemetry {
+    width: min(var(--cosmos-sidebar-width, 350px), calc(100dvw - 24px));
+    padding: 12px 14px;
+    top: 12px;
+    bottom: auto;
+    left: 12px;
+    right: auto;
+    max-height: calc(100dvh - 24px);
+  }
+  #panel-controls {
+    top: 12px;
+    right: 12px;
+    left: auto;
+    bottom: auto;
+    width: min(var(--cosmos-sidebar-width, 350px), calc(100dvw - 24px));
+    max-height: calc(100dvh - 24px);
+  }
+  #planet-info-card {
+    top: 95px;
+    bottom: auto;
+    left: 12px;
+    right: auto;
+    width: 260px;
+  }
+}
+
+  
+/* Espacio bajo la fila superior unificada (Idioma + Guía) */
+.cosmos-panel-toprow {
+  margin-bottom: 10px;
+}
+

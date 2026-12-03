@@ -767,19 +767,25 @@
             // Configure shadow mapping parameters for maximum sharpness around Earth-Moon
             shadowLight.shadow.mapSize.width = 2048;
             shadowLight.shadow.mapSize.height = 2048;
-            shadowLight.shadow.camera.near = 20;
-            shadowLight.shadow.camera.far = 260;
-            
-            // Frustum size dynamically wraps the Earth-Moon orbit comfortably
-            const frSize = 35;
-            shadowLight.shadow.camera.left = -frSize;
-            shadowLight.shadow.camera.right = frSize;
-            shadowLight.shadow.camera.top = frSize;
-            shadowLight.shadow.camera.bottom = -frSize;
-            
             shadowLight.shadow.bias = -0.0003;
+            updateShadowFrustum();
             
             scene.add(shadowLight);
+        }
+
+        function updateShadowFrustum() {
+            if (!shadowLight) return;
+
+            const apogee = currentScale.moonOrbitRadius * (1 + angles.eccentricityMoon);
+            const frSize = Math.max(15, apogee + currentScale.earthRadius + currentScale.moonRadius + 6);
+
+            shadowLight.shadow.camera.left   = -frSize;
+            shadowLight.shadow.camera.right  =  frSize;
+            shadowLight.shadow.camera.top    =  frSize;
+            shadowLight.shadow.camera.bottom = -frSize;
+            shadowLight.shadow.camera.near   = Math.max(1, currentScale.earthOrbitRadius - frSize - 10);
+            shadowLight.shadow.camera.far    = currentScale.earthOrbitRadius + frSize + 10;
+            shadowLight.shadow.camera.updateProjectionMatrix();
         }
 
         // --- GESTIÓN ROBUSTA DE MEMORIA VRAM (GPU DISPOSAL) ---
@@ -1234,6 +1240,7 @@
             // Populate initial values
             updateCelestialPrecessionCircle(true);
             updateCelestialPrecessionCross();
+            updateShadowFrustum();
         }
 
         // --- ECLIPSE SEASON GEOMETRY (computed from actual 3D scale) ---
@@ -1852,6 +1859,9 @@
                 }
             }
             
+            // Ensure world matrices are updated in this frame before reading them in helpers
+            if (earthGroup) earthGroup.updateMatrixWorld(true);
+
             // Update precession circle and cross on the celestial sphere
             updateCelestialPrecessionCircle();
             updateCelestialPrecessionCross();
@@ -2112,8 +2122,8 @@
             }
             
             if (isTidalLocked) {
-                // Synchronous rotation: Moon's spin matches its orbital position to always face Earth
-                states.rotMoon = states.orbitMoon + Math.PI; 
+                // Synchronous rotation: matches mean orbital longitude (M + ω) to always face Earth
+                states.rotMoon = states.orbitMoon + states.apsidesMoon + Math.PI;
             } else {
                 states.rotMoon += BASE_SPEEDS.rotMoon * multipliers.rotMoon * tf * dt;
             }
@@ -2200,6 +2210,22 @@
                         if (earthPrecessionHistory.length > MAX_TRAIL_POINTS) earthPrecessionHistory.shift();
                     }
                 }
+
+                if (showHelpers.precessionMoon) {
+                    const inc = THREE.MathUtils.degToRad(angles.incMoon);
+                    const precM = states.precessionMoon;
+                    const rTip = currentScale.earthRadius * 1.4;
+                    _vTipLocal.set(
+                        -Math.sin(inc) * Math.cos(precM) * rTip,
+                         Math.cos(inc) * rTip,
+                         Math.sin(inc) * Math.sin(precM) * rTip
+                    );
+                    const lastMoonPt = moonPrecessionHistory[moonPrecessionHistory.length - 1];
+                    if (!lastMoonPt || lastMoonPt.distanceTo(_vTipLocal) > 0.05) {
+                        moonPrecessionHistory.push(_vTipLocal.clone());
+                        if (moonPrecessionHistory.length > MAX_TRAIL_POINTS) moonPrecessionHistory.shift();
+                    }
+                }
             }
 
             // Re-render trails with zero-allocation buffer updates
@@ -2245,25 +2271,46 @@
                 earthPrecessionTrail.visible = false;
             }
 
-            if (moonPrecessionTrail) {
+            if (moonPrecessionTrail && moonPrecessionHistory.length >= 2) {
                 const n = moonPrecessionHistory.length;
-                if (n >= 2) {
-                    const coords = [];
-                    const colors = [];
-                    const baseColor = new THREE.Color(0x9d4edd);
-                    moonPrecessionHistory.forEach((pt, i) => {
-                        coords.push(pt.x, pt.y, pt.z);
-                        const intensity = (i + 1) / n;
-                        const c = baseColor.clone().multiplyScalar(intensity);
-                        colors.push(c.r, c.g, c.b);
-                    });
-                    moonPrecessionTrail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
-                    moonPrecessionTrail.geometry.setAttribute('color',    new THREE.Float32BufferAttribute(colors, 3));
-                    moonPrecessionTrail.geometry.computeBoundingSphere();
-                    moonPrecessionTrail.visible = true;
-                } else {
-                    moonPrecessionTrail.visible = false;
+                const geom = moonPrecessionTrail.geometry;
+
+                let posAttr = geom.getAttribute('position');
+                let colAttr = geom.getAttribute('color');
+
+                if (!posAttr || posAttr.array.length < n * 3) {
+                    const posArray = new Float32Array(MAX_TRAIL_POINTS * 3);
+                    const colArray = new Float32Array(MAX_TRAIL_POINTS * 3);
+                    posAttr = new THREE.BufferAttribute(posArray, 3);
+                    colAttr = new THREE.BufferAttribute(colArray, 3);
+                    geom.setAttribute('position', posAttr);
+                    geom.setAttribute('color', colAttr);
                 }
+
+                const posArr = posAttr.array;
+                const colArr = colAttr.array;
+                const baseR = 0.616, baseG = 0.306, baseB = 0.867; // 0x9d4edd
+
+                for (let i = 0; i < n; i++) {
+                    const pt = moonPrecessionHistory[i];
+                    const idx = i * 3;
+                    posArr[idx]     = pt.x;
+                    posArr[idx + 1] = pt.y;
+                    posArr[idx + 2] = pt.z;
+
+                    const intensity = (i + 1) / n;
+                    colArr[idx]     = baseR * intensity;
+                    colArr[idx + 1] = baseG * intensity;
+                    colArr[idx + 2] = baseB * intensity;
+                }
+
+                geom.setDrawRange(0, n);
+                posAttr.needsUpdate = true;
+                colAttr.needsUpdate = true;
+                geom.computeBoundingSphere();
+                moonPrecessionTrail.visible = true;
+            } else if (moonPrecessionTrail) {
+                moonPrecessionTrail.visible = false;
             }
             
             // --- UPDATE TRAJECTORY TRAILS (EARTH, MOON, BARYCENTER) ---
@@ -2302,9 +2349,11 @@
             // Get Moon world position into static vector
             moonMesh.getWorldPosition(_vMoonPos);
             
-            // Calculate Day of Year and Year number
-            const currentYear = Math.floor(states.days / 365) + 1;
-            const dayOfYear = (states.days % 365) + 1;
+            // Calculate Day of Year and Year number (zero-drift Julian 365.25-day cycle)
+            const DAYS_PER_YEAR = 365.25;
+            const safeDays = Math.max(0, states.days);
+            const currentYear = Math.floor(safeDays / DAYS_PER_YEAR) + 1;
+            const dayOfYear = Math.floor(safeDays % DAYS_PER_YEAR) + 1;
             
             // Update Year/Day counter in the header (cached)
             if (!_valYearDayEl) _valYearDayEl = document.getElementById('val-year-day');
@@ -2533,6 +2582,7 @@ if (typeof window !== 'undefined') {
     window.createUniverse = createUniverse;
     window.createVisualHelpers = createVisualHelpers;
     window.updatePositionsAndTilts = updatePositionsAndTilts;
+    window.updateShadowFrustum = updateShadowFrustum;
     window.setCameraPreset = setCameraPreset;
     window.handleCameraFollow = handleCameraFollow;
     window.dispose3DObject = dispose3DObject;
