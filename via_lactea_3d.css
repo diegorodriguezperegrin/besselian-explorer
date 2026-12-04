@@ -354,37 +354,16 @@ p.app-subtitle {
   line-height: 1.42;
 }
 
-.hud-gfx-stats {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 10px;
-}
-
-.hud-gfx-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.hud-gfx-lbl {
-  font-family: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
-  font-size: 0.70rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--cosmos-text-secondary, #94a3b8);
-}
-
-.hud-gfx-val {
+.hud-fps-badge {
   font-family: var(--cosmos-font-mono, 'JetBrains Mono', monospace);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  color: var(--cosmos-text-primary, #f8fafc);
+  color: var(--cosmos-text-secondary, #94a3b8);
+  opacity: 0.72;
+  letter-spacing: 0.3px;
+  margin-right: 4px;
   white-space: nowrap;
+  user-select: none;
 }
 
 /* Textos informativos dentro de paneles (sin bordes ni cartuchos) */
@@ -1023,7 +1002,6 @@ body.presentation-mode #panel-controls,
 body.presentation-mode #planet-info-card,
 body.presentation-mode #hud-telemetry .hud-intro-block,
 body.presentation-mode #hud-telemetry .hud-scale-note,
-body.presentation-mode #hud-telemetry .hud-gfx-stats,
 body.presentation-mode #hud-telemetry .hud-grid {
   display: none !important;
 }

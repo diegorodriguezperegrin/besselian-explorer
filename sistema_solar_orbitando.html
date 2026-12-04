@@ -86,12 +86,6 @@
         <span class="hud-value" id="hud-vertical-osc">+0 al (Sobre plano)</span>
       </div>
     </div>
-    <div class="hud-gfx-stats" id="hud-gfx-stats">
-      <div class="hud-gfx-item"><span class="hud-gfx-lbl" data-i18n="gfxFps">FPS</span><span class="hud-gfx-val" id="gfx-fps" style="color: var(--cosmos-accent-blue, #38bdf8);">--</span></div>
-      <div class="hud-gfx-item"><span class="hud-gfx-lbl" data-i18n="gfxRes">Resolución</span><span class="hud-gfx-val" id="gfx-res">--</span></div>
-      <div class="hud-gfx-item"><span class="hud-gfx-lbl" data-i18n="gfxStars">Estrellas</span><span class="hud-gfx-val" id="gfx-stars">--</span></div>
-      <div class="hud-gfx-item"><span class="hud-gfx-lbl" data-i18n="gfxDraws">Calls / Tri</span><span class="hud-gfx-val" id="gfx-draws">--</span></div>
-    </div>
   </div>
 
   <!-- Ficha informativa de planeta inspeccionado -->
@@ -157,6 +151,7 @@
       <div class="panel-header">
         <h2 class="panel-title" data-i18n="pillVisualizacion">Visualización</h2>
         <div class="cosmos-header-actions">
+          <span id="gfx-fps" class="hud-fps-badge" title="FPS">-- FPS</span>
           <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
           <button class="panel-toggle-btn" id="btn-collapse" onclick="event.stopPropagation(); toggleControlPanel(true)" data-i18n-title="collapseTitle" title="Minimizar panel a icono">
             <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">

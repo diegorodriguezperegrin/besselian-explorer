@@ -21,14 +21,14 @@ const G_SCALE = {
 
 // Datos orbitales de los 8 planetas: Órbitas elípticas no concéntricas con el Sol en un foco (1ª Ley de Kepler)
 const PLANET_CONFIGS = [
-  { name: "Mercurio", radius: 0.45, dist: 6.0,  speed: 3.8,  color: 0xa8a8a8, realPeriod: "88 d",   realV: 47.4, ecc: 0.206, realEcc: 0.206, periDeg: 77.4,  incDeg: 7.0,  nodeDeg: 48.3 },
-  { name: "Venus",    radius: 0.72, dist: 9.0,  speed: 1.85, color: 0xe3bb7b, realPeriod: "225 d",  realV: 35.0, ecc: 0.035, realEcc: 0.007, periDeg: 131.5, incDeg: 3.4,  nodeDeg: 76.7 },
-  { name: "Tierra",   radius: 0.78, dist: 12.5, speed: 1.05, color: 0x4ba3e3, realPeriod: "365 d",  realV: 29.8, ecc: 0.045, realEcc: 0.017, periDeg: 102.9, incDeg: 0.0,  nodeDeg: 0.0, hasMoon: true },
-  { name: "Marte",    radius: 0.58, dist: 16.0, speed: 0.68, color: 0xe05338, realPeriod: "687 d",  realV: 24.1, ecc: 0.115, realEcc: 0.093, periDeg: 336.0, incDeg: 1.85, nodeDeg: 49.5 },
-  { name: "Júpiter",  radius: 1.55, dist: 22.5, speed: 0.35, color: 0xd9a066, realPeriod: "11.9 a", realV: 13.1, ecc: 0.060, realEcc: 0.049, periDeg: 14.7,  incDeg: 1.3,  nodeDeg: 100.5 },
-  { name: "Saturno",  radius: 1.25, dist: 28.5, speed: 0.22, color: 0xe2bf7d, realPeriod: "29.5 a", realV: 9.7,  ecc: 0.070, realEcc: 0.056, periDeg: 92.4,  incDeg: 2.5,  nodeDeg: 113.7, hasRings: true },
-  { name: "Urano",    radius: 0.95, dist: 34.5, speed: 0.14, color: 0x70d6d5, realPeriod: "84 a",   realV: 6.8,  ecc: 0.055, realEcc: 0.047, periDeg: 170.9, incDeg: 0.77, nodeDeg: 74.0 },
-  { name: "Neptuno",  radius: 0.92, dist: 40.5, speed: 0.09, color: 0x385ee0, realPeriod: "165 a",  realV: 5.4,  ecc: 0.038, realEcc: 0.009, periDeg: 44.9,  incDeg: 1.77, nodeDeg: 131.8 }
+  { name: "Mercurio", radius: 0.45, dist: 6.0,  realDistAu: 0.39,  speed: 3.8,  color: 0xa8a8a8, realPeriod: "88 d",   realV: 47.4, ecc: 0.206, realEcc: 0.206, periDeg: 77.4,  incDeg: 7.0,  nodeDeg: 48.3 },
+  { name: "Venus",    radius: 0.72, dist: 9.0,  realDistAu: 0.72,  speed: 1.85, color: 0xe3bb7b, realPeriod: "225 d",  realV: 35.0, ecc: 0.035, realEcc: 0.007, periDeg: 131.5, incDeg: 3.4,  nodeDeg: 76.7 },
+  { name: "Tierra",   radius: 0.78, dist: 12.5, realDistAu: 1.00,  speed: 1.05, color: 0x4ba3e3, realPeriod: "365 d",  realV: 29.8, ecc: 0.045, realEcc: 0.017, periDeg: 102.9, incDeg: 0.0,  nodeDeg: 0.0, hasMoon: true },
+  { name: "Marte",    radius: 0.58, dist: 16.0, realDistAu: 1.52,  speed: 0.68, color: 0xe05338, realPeriod: "687 d",  realV: 24.1, ecc: 0.115, realEcc: 0.093, periDeg: 336.0, incDeg: 1.85, nodeDeg: 49.5 },
+  { name: "Júpiter",  radius: 1.55, dist: 22.5, realDistAu: 5.20,  speed: 0.35, color: 0xd9a066, realPeriod: "11.9 a", realV: 13.1, ecc: 0.060, realEcc: 0.049, periDeg: 14.7,  incDeg: 1.3,  nodeDeg: 100.5 },
+  { name: "Saturno",  radius: 1.25, dist: 28.5, realDistAu: 9.58,  speed: 0.22, color: 0xe2bf7d, realPeriod: "29.5 a", realV: 9.7,  ecc: 0.070, realEcc: 0.056, periDeg: 92.4,  incDeg: 2.5,  nodeDeg: 113.7, hasRings: true },
+  { name: "Urano",    radius: 0.95, dist: 34.5, realDistAu: 19.20, speed: 0.14, color: 0x70d6d5, realPeriod: "84 a",   realV: 6.8,  ecc: 0.055, realEcc: 0.047, periDeg: 170.9, incDeg: 0.77, nodeDeg: 74.0 },
+  { name: "Neptuno",  radius: 0.92, dist: 40.5, realDistAu: 30.05, speed: 0.09, color: 0x385ee0, realPeriod: "165 a",  realV: 5.4,  ecc: 0.038, realEcc: 0.009, periDeg: 44.9,  incDeg: 1.77, nodeDeg: 131.8 }
 ];
 
 /* ==========================================================================
@@ -734,11 +734,15 @@ const Textures = {
 };
 
 /* ==========================================================================
-   BRAZOS ESPIRALES DE LA VÍA LÁCTEA Y CAMPO ESTELAR REALISTA (~36.500 ESTRELLAS)
+   BRAZOS ESPIRALES DE LA VÍA LÁCTEA Y CAMPO ESTELAR REALISTA (83.800 ESTRELLAS:
+   16.000 bulbo + 43.800 brazos + 10.000 interbrazos + 14.000 fondo;
+   además de 450 regiones HII, 1.400 nubes de gas y 1.600 filamentos de polvo)
    CON SHADER FOTOMÉTRICO PSF, TAMAÑO VARIABLE (IMF) Y ESPECTRO OBAFGKM
    ========================================================================== */
 const milkyWayGroup = new THREE.Group();
 const celestialSphereGroup = new THREE.Group();
+const bgStarsGroup = new THREE.Group();
+celestialSphereGroup.add(bgStarsGroup);
 
 function createRealisticMilkyWay() {
   // Paleta espectral astrofísica real (basada en temperatura efectiva e índice B-V)
@@ -1076,6 +1080,14 @@ function createRealisticMilkyWay() {
   // ========================================================================
   const bArm = Math.tan(12.0 * Math.PI / 180);
 
+  // Distribución normal (Box-Muller) con colas naturales para evitar bordes duros en los brazos
+  function gaussianRandom() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
   const armDefs = [
     {
       name: 'Perseo (Mayor)',
@@ -1085,7 +1097,7 @@ function createRealisticMilkyWay() {
       span: 2.65 * Math.PI,
       starCount: 12000,
       hiiCount: 110,
-      armWidthBase: 17
+      armWidthBase: 21
     },
     {
       name: 'Escudo-Centauro (Mayor)',
@@ -1095,7 +1107,7 @@ function createRealisticMilkyWay() {
       span: 2.55 * Math.PI,
       starCount: 12000,
       hiiCount: 110,
-      armWidthBase: 17
+      armWidthBase: 21
     },
     {
       name: 'Sagitario-Carina (Menor)',
@@ -1105,7 +1117,7 @@ function createRealisticMilkyWay() {
       span: 2.45 * Math.PI,
       starCount: 6800,
       hiiCount: 90,
-      armWidthBase: 14
+      armWidthBase: 18
     },
     {
       name: 'Norma-Exterior (Menor)',
@@ -1115,7 +1127,7 @@ function createRealisticMilkyWay() {
       span: 2.50 * Math.PI,
       starCount: 6800,
       hiiCount: 80,
-      armWidthBase: 15
+      armWidthBase: 18
     },
     {
       name: 'Brazo Local / Orión (Ubicación del Sol)',
@@ -1125,7 +1137,7 @@ function createRealisticMilkyWay() {
       span: 0.70 * Math.PI,
       starCount: 6200,
       hiiCount: 60,
-      armWidthBase: 15
+      armWidthBase: 18
     }
   ];
 
@@ -1189,13 +1201,14 @@ function createRealisticMilkyWay() {
       const rBase = arm.r0 * Math.exp(bArm * s);
       const thetaBase = phiStart - s;
 
-      // Distribución gaussiana aproximada (Box-Muller suave) para concentrar gigantes azules en el centro del brazo
-      const gauss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.66;
-      const width = arm.armWidthBase + rBase * 0.042;
-      const radialOffset = gauss * width;
+      // Distribución gaussiana real equilibrada: núcleo del brazo nítido pero con bordes difusos y espolones
+      const gauss = gaussianRandom();
+      const width = arm.armWidthBase + rBase * 0.052;
+      const spurScale = Math.random() < 0.16 ? 1.45 : 0.58;
+      const radialOffset = gauss * width * spurScale;
       const rDispersed = Math.max(rBase + radialOffset, 35);
 
-      const angularScatter = (Math.random() + Math.random() - 1.0) * (width / (rBase + 30)) * 0.62;
+      const angularScatter = gaussianRandom() * (width / (rBase + 30)) * 0.55;
       const thetaDispersed = thetaBase + angularScatter;
 
       const x = rDispersed * Math.cos(thetaDispersed);
@@ -1207,7 +1220,7 @@ function createRealisticMilkyWay() {
       armsPos[pIdx * 3 + 2] = z;
 
       // Las estrellas cercanas a la cresta del brazo tienden a ser más jóvenes y masivas (O/B/A)
-      const isNearRidge = Math.abs(gauss) < 0.35;
+      const isNearRidge = Math.abs(gauss * spurScale) < 0.45;
       const starColor = sampleStarSpectrum(isNearRidge ? armRidgeSpectrum : armOutskirtSpectrum);
 
       armsCol[pIdx * 3]     = starColor.r;
@@ -1281,6 +1294,254 @@ function createRealisticMilkyWay() {
   hiiGeo.setAttribute('aSize', new THREE.BufferAttribute(hiiSize, 1));
   hiiGeo.setAttribute('aAlpha', new THREE.BufferAttribute(hiiAlpha, 1));
   milkyWayGroup.add(new THREE.Points(hiiGeo, hiiShaderMat));
+
+  // ========================================================================
+  // 2B. GAS DIFUSO CONTINUO DE BRAZOS ESPIRALES (nebulosidad de reflexión y H-alfa)
+  // ========================================================================
+  const gasShaderMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      uAlphaScale: { value: 1.0 }
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      attribute float aSeed;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vSeed;
+      uniform float uPixelRatio;
+
+      void main() {
+        vColor = color;
+        vAlpha = aAlpha;
+        vSeed = aSeed;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float pointSize = aSize * (520.0 / max(-mvPosition.z, 35.0));
+        gl_PointSize = clamp(pointSize, 6.0, 110.0) * uPixelRatio;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vSeed;
+      uniform float uAlphaScale;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float ang = atan(uv.y, uv.x);
+        float wisp = 1.0 + 0.18 * sin(ang * 2.0 + vSeed * 6.2831) + 0.10 * cos(ang * 3.0 - vSeed * 4.1);
+        float d = (length(uv) * 2.0) / wisp;
+        if (d > 1.0) discard;
+
+        float cloud = exp(-d * d * 2.6) * (1.0 - smoothstep(0.45, 1.0, d));
+        float a = cloud * vAlpha * uAlphaScale;
+        if (a < 0.002) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true
+  });
+
+  const gasTotal = 1400;
+  const gasGeo = new THREE.BufferGeometry();
+  const gasPos = new Float32Array(gasTotal * 3);
+  const gasCol = new Float32Array(gasTotal * 3);
+  const gasSize = new Float32Array(gasTotal);
+  const gasAlpha = new Float32Array(gasTotal);
+  const gasSeed = new Float32Array(gasTotal);
+
+  const totalArmWeight = armDefs.reduce((acc, a) => acc + a.starCount, 0);
+  let gIdx = 0;
+  armDefs.forEach((arm, armIdx) => {
+    const countForArm = armIdx === armDefs.length - 1
+      ? (gasTotal - gIdx)
+      : Math.round((arm.starCount / totalArmWeight) * gasTotal);
+    const phiStart = arm.s_cross;
+
+    for (let j = 0; j < countForArm && gIdx < gasTotal; j++) {
+      let s;
+      if (arm.type === 'local') {
+        s = arm.s_cross + (Math.random() - 0.5) * arm.span * 0.95;
+      } else {
+        s = Math.pow(Math.random(), 0.90) * arm.span * 0.96;
+      }
+      const rBase = arm.r0 * Math.exp(bArm * s);
+      const thetaBase = phiStart - s;
+      const gauss = gaussianRandom();
+      const width = arm.armWidthBase + rBase * 0.056;
+      const spurScale = Math.random() < 0.16 ? 1.40 : 0.65;
+      const rDispersed = Math.max(rBase + gauss * width * spurScale, 42);
+      const thetaDispersed = thetaBase + gaussianRandom() * (width / (rBase + 30)) * 0.45;
+
+      gasPos[gIdx * 3]     = rDispersed * Math.cos(thetaDispersed);
+      gasPos[gIdx * 3 + 1] = (Math.random() - 0.5) * (5.5 + rBase * 0.015);
+      gasPos[gIdx * 3 + 2] = rDispersed * Math.sin(thetaDispersed);
+
+      // Mezcla realista: gas azulado de reflexión en brazos, cálido cerca del bulbo y trazas H-alfa
+      const cGas = new THREE.Color(0x4b8dff);
+      if (rDispersed < 200) {
+        cGas.lerp(new THREE.Color(0xffbe7a), Math.max(0, 1 - (rDispersed - 50) / 150) * 0.65);
+      } else if (Math.random() < 0.24) {
+        cGas.lerp(SPECTRAL.HII, 0.55);
+      } else if (Math.random() < 0.35) {
+        cGas.lerp(new THREE.Color(0x7cc4ff), 0.45);
+      }
+
+      gasCol[gIdx * 3]     = cGas.r;
+      gasCol[gIdx * 3 + 1] = cGas.g;
+      gasCol[gIdx * 3 + 2] = cGas.b;
+
+      gasSize[gIdx]  = 20.0 + Math.random() * 30.0;
+      gasAlpha[gIdx] = 0.018 + Math.random() * 0.025;
+      gasSeed[gIdx]  = Math.random();
+      gIdx++;
+    }
+  });
+
+  gasGeo.setAttribute('position', new THREE.BufferAttribute(gasPos, 3));
+  gasGeo.setAttribute('color', new THREE.BufferAttribute(gasCol, 3));
+  gasGeo.setAttribute('aSize', new THREE.BufferAttribute(gasSize, 1));
+  gasGeo.setAttribute('aAlpha', new THREE.BufferAttribute(gasAlpha, 1));
+  gasGeo.setAttribute('aSeed', new THREE.BufferAttribute(gasSeed, 1));
+  const gasPoints = new THREE.Points(gasGeo, gasShaderMat);
+  gasPoints.renderOrder = 2;
+  milkyWayGroup.userData.gasShaderMat = gasShaderMat;
+  milkyWayGroup.add(gasPoints);
+
+  // ========================================================================
+  // 2C. BANDAS DE POLVO OSCURO INTERESTELAR (bordes internos de brazos y plano galáctico)
+  // ========================================================================
+  const dustShaderMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      uAlphaScale: { value: 1.0 }
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      attribute float aSeed;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vSeed;
+      uniform float uPixelRatio;
+
+      void main() {
+        vColor = color;
+        vAlpha = aAlpha;
+        vSeed = aSeed;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float pointSize = aSize * (500.0 / max(-mvPosition.z, 35.0));
+        gl_PointSize = clamp(pointSize, 4.0, 85.0) * uPixelRatio;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vSeed;
+      uniform float uAlphaScale;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float ang = atan(uv.y, uv.x);
+        float filament = 1.0 + 0.24 * sin(ang * 2.0 + vSeed * 9.42) + 0.14 * cos(ang * 3.0 - vSeed * 5.7);
+        float d = (length(uv) * 2.0) / filament;
+        if (d > 1.0) discard;
+
+        float density = exp(-d * d * 2.8) * (1.0 - smoothstep(0.42, 1.0, d));
+        float a = density * vAlpha * uAlphaScale;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    vertexColors: true
+  });
+
+  const dustArmTotal = 1250;
+  const dustDiskTotal = 350;
+  const dustTotal = dustArmTotal + dustDiskTotal;
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(dustTotal * 3);
+  const dustCol = new Float32Array(dustTotal * 3);
+  const dustSize = new Float32Array(dustTotal);
+  const dustAlpha = new Float32Array(dustTotal);
+  const dustSeed = new Float32Array(dustTotal);
+
+  let dIdx = 0;
+  armDefs.forEach((arm, armIdx) => {
+    const countForArm = armIdx === armDefs.length - 1
+      ? (dustArmTotal - dIdx)
+      : Math.round((arm.starCount / totalArmWeight) * dustArmTotal);
+    const phiStart = arm.s_cross;
+
+    for (let j = 0; j < countForArm && dIdx < dustArmTotal; j++) {
+      let s;
+      if (arm.type === 'local') {
+        s = arm.s_cross + (Math.random() - 0.5) * arm.span * 0.90;
+      } else {
+        s = Math.pow(Math.random(), 0.92) * arm.span * 0.94;
+      }
+      const rBase = arm.r0 * Math.exp(bArm * s);
+      const thetaBase = phiStart - s;
+      const width = arm.armWidthBase + rBase * 0.048;
+      // El polvo oscuro se concentra preferentemente en el borde interno (cóncavo), pero de forma difusa
+      const innerShift = -(width * (0.14 + Math.random() * 0.42));
+      const jitter = gaussianRandom() * width * 0.42;
+      const rDispersed = Math.max(rBase + innerShift + jitter, 38);
+      const thetaDispersed = thetaBase + gaussianRandom() * (width / (rBase + 30)) * 0.42;
+
+      dustPos[dIdx * 3]     = rDispersed * Math.cos(thetaDispersed);
+      dustPos[dIdx * 3 + 1] = (Math.random() - 0.5) * 3.8;
+      dustPos[dIdx * 3 + 2] = rDispersed * Math.sin(thetaDispersed);
+
+      const shade = 0.018 + Math.random() * 0.025;
+      dustCol[dIdx * 3]     = shade * 1.35; // ligero tinte pardo-rojizo de extinción
+      dustCol[dIdx * 3 + 1] = shade * 0.95;
+      dustCol[dIdx * 3 + 2] = shade * 1.15;
+
+      dustSize[dIdx]  = 15.0 + Math.random() * 23.0;
+      dustAlpha[dIdx] = 0.11 + Math.random() * 0.16;
+      dustSeed[dIdx]  = Math.random();
+      dIdx++;
+    }
+  });
+
+  // Polvo ecuatorial del plano galáctico (banda oscura visible de perfil)
+  for (let j = 0; j < dustDiskTotal && dIdx < dustTotal; j++) {
+    const rad = 45 + Math.pow(Math.random(), 1.1) * 320;
+    const ang = Math.random() * Math.PI * 2;
+    dustPos[dIdx * 3]     = rad * Math.cos(ang);
+    dustPos[dIdx * 3 + 1] = (Math.random() - 0.5) * 4.5;
+    dustPos[dIdx * 3 + 2] = rad * Math.sin(ang);
+
+    const shade = 0.015 + Math.random() * 0.022;
+    dustCol[dIdx * 3]     = shade * 1.3;
+    dustCol[dIdx * 3 + 1] = shade * 0.95;
+    dustCol[dIdx * 3 + 2] = shade * 1.1;
+
+    dustSize[dIdx]  = 16.0 + Math.random() * 20.0;
+    dustAlpha[dIdx] = 0.12 + Math.random() * 0.16;
+    dustSeed[dIdx]  = Math.random();
+    dIdx++;
+  }
+
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+  dustGeo.setAttribute('aSize', new THREE.BufferAttribute(dustSize, 1));
+  dustGeo.setAttribute('aAlpha', new THREE.BufferAttribute(dustAlpha, 1));
+  dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeed, 1));
+  const dustPoints = new THREE.Points(dustGeo, dustShaderMat);
+  dustPoints.renderOrder = 6;
+  milkyWayGroup.userData.dustShaderMat = dustShaderMat;
+  milkyWayGroup.add(dustPoints);
 
   // ========================================================================
   // 3. DISCO DIFUSO INTERBRAZOS (10.000 estrellas de disco maduras: F, G, K, M)
@@ -1382,14 +1643,14 @@ function createRealisticMilkyWay() {
   bgGeo.setAttribute('aAlpha', new THREE.BufferAttribute(bgAlpha, 1));
   bgGeo.setAttribute('aSpike', new THREE.BufferAttribute(bgSpike, 1));
   const celestialPoints = new THREE.Points(bgGeo, starShaderMat);
-  celestialSphereGroup.add(celestialPoints);
+  bgStarsGroup.add(celestialPoints);
 
   // Guardamos referencia para actualizar uPixelRatio si cambia el tamaño de ventana
   milkyWayGroup.userData.starShaderMat = starShaderMat;
   milkyWayGroup.userData.hiiShaderMat = hiiShaderMat;
 
-  scene.add(celestialSphereGroup);
-  scene.add(milkyWayGroup);
+  if (!celestialSphereGroup.parent) scene.add(celestialSphereGroup);
+  if (!milkyWayGroup.parent) scene.add(milkyWayGroup);
 }
 createRealisticMilkyWay();
 
@@ -2036,7 +2297,7 @@ const eclArrow = new THREE.Mesh(eclArrowGeo, eclArrowMat);
 eclArrow.position.copy(eclipticNormal).multiplyScalar(eclAxisLen);
 eclArrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eclipticNormal);
 eclipticNormalAxisGroup.add(eclArrow);
-eclipticPlaneGroup.add(eclipticNormalAxisGroup);
+scene.add(eclipticNormalAxisGroup);
 
 // Vector Tangente de Velocidad Solar (sin rótulo de texto, diseño limpio)
 const velocityVectorGroup = new THREE.Group();
@@ -2474,6 +2735,7 @@ function syncSceneAtCurrentTime() {
   sunGroup.position.copy(currentSunPos);
   sunLight.position.copy(currentSunPos);
   eclipticPlaneGroup.position.copy(currentSunPos);
+  eclipticNormalAxisGroup.position.copy(currentSunPos);
 
   velocityVectorGroup.position.copy(currentSunPos);
   velocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
@@ -2506,10 +2768,17 @@ function syncSceneAtCurrentTime() {
   }
 
   updateTelemetry(thetaGal, yGal, 0);
+
+  if (earthPrecessionPivot) {
+    earthPrecessionPivot.rotation.y = -(State.earthYearsElapsed / 16) * Math.PI * 2;
+  }
 }
 
 function computeSimulationStep(dt) {
   prevSunPos.copy(currentSunPos);
+  for (let i = 0; i < planets.length; i++) {
+    planets[i].lastPos.copy(planets[i].currentPos);
+  }
   if (!State.isPlaying) return;
 
   const effectiveDt = dt * State.simSpeed;
@@ -2549,7 +2818,6 @@ function computeSimulationStep(dt) {
         p.helioVelDir.subVectors(_localPosNext, _localPos).normalize();
       }
 
-      p.lastPos.copy(p.currentPos);
       p.currentPos.copy(currentSunPos).add(_localPos);
 
       if (State.layers.planetTrails) {
@@ -2569,6 +2837,7 @@ function computeSimulationStep(dt) {
   sunGroup.position.copy(currentSunPos);
   sunLight.position.copy(currentSunPos);
   eclipticPlaneGroup.position.copy(currentSunPos);
+  eclipticNormalAxisGroup.position.copy(currentSunPos);
 
   velocityVectorGroup.position.copy(currentSunPos);
   velocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
@@ -2637,15 +2906,15 @@ function updateTelemetry(thetaGal, yGal, dt) {
     // Fase relativa respecto a la onda de densidad espiral (Omega_Sol - Omega_patron)
     const relPhaseDeg = (((G_SCALE.galOmega - G_SCALE.galPatternOmega) * State.simTime) * 180 / Math.PI) % 360;
     let armRegion = t ? t.armRegions.local : "Brazo Local (Espolón de Orión)";
-    if (relPhaseDeg >= 32 && relPhaseDeg < 78) {
+    if (relPhaseDeg >= 20 && relPhaseDeg < 43) {
       armRegion = t ? t.armRegions.interOrionPerseus : "Región Interbrazos (Orión → Perseo)";
-    } else if (relPhaseDeg >= 78 && relPhaseDeg < 130) {
+    } else if (relPhaseDeg >= 43 && relPhaseDeg < 83) {
       armRegion = t ? t.armRegions.crossPerseus : "Cruce: Brazo de Perseo (Mayor)";
-    } else if (relPhaseDeg >= 130 && relPhaseDeg < 215) {
+    } else if (relPhaseDeg >= 83 && relPhaseDeg < 275) {
       armRegion = t ? t.armRegions.interPerseusSag : "Región Interbrazos (Perseo → Sagitario)";
-    } else if (relPhaseDeg >= 215 && relPhaseDeg < 268) {
+    } else if (relPhaseDeg >= 275 && relPhaseDeg < 316) {
       armRegion = t ? t.armRegions.crossSag : "Cruce: Brazo de Sagitario-Carina (Menor)";
-    } else if (relPhaseDeg >= 268 && relPhaseDeg < 332) {
+    } else if (relPhaseDeg >= 316 && relPhaseDeg < 338) {
       armRegion = t ? t.armRegions.interSagOrion : "Región Interbrazos (Sagitario → Orión)";
     }
     hudGalacticArm.textContent = armRegion;
@@ -2672,6 +2941,7 @@ function updateCameraFrame() {
   } else if (State.cameraMode === 'galactic_global' || State.cameraMode === 'sgra_focus') {
     controls.target.set(0, 0, 0);
   } else if (State.cameraMode === 'planet_focus' && State.selectedPlanet) {
+    _camDeltaPos.subVectors(State.selectedPlanet.currentPos, State.selectedPlanet.lastPos);
     camera.position.add(_camDeltaPos);
     controls.target.copy(State.selectedPlanet.currentPos);
   }
@@ -2719,7 +2989,7 @@ function openPlanetCard(p) {
 
   name.textContent = (I18N[currentLang] && I18N[currentLang].planets[p.index]) ? I18N[currentLang].planets[p.index].name : p.name;
   dot.style.background = `#${p.color.toString(16).padStart(6, '0')}`;
-  dist.textContent = `${(p.dist / 12.5).toFixed(2)} AU`;
+  dist.textContent = `${(p.realDistAu !== undefined ? p.realDistAu : (p.dist / 12.5)).toFixed(2)} AU`;
   period.textContent = (I18N[currentLang] && I18N[currentLang].planets[p.index]) ? I18N[currentLang].planets[p.index].period : p.realPeriod;
   vHel.textContent = `${p.realV.toFixed(1)} km/s`;
 
@@ -2909,27 +3179,7 @@ function updateGfxStats(nowMs) {
   fpsLastSample = nowMs;
 
   const elFps = document.getElementById('gfx-fps');
-  const elRes = document.getElementById('gfx-res');
-  const elStars = document.getElementById('gfx-stars');
-  const elDraws = document.getElementById('gfx-draws');
-  if (elFps) elFps.textContent = `${fps}`;
-  if (elRes) {
-    const cvs = renderer.domElement;
-    const dpr = renderer.getPixelRatio ? renderer.getPixelRatio() : (window.devicePixelRatio || 1);
-    elRes.textContent = `${cvs.width}×${cvs.height} (${dpr.toFixed(1)}×)`;
-  }
-  if (elStars && renderer.info && renderer.info.render) {
-    const extraNearby = (State.layers.nearbyStars && typeof nearbyStarObjects !== 'undefined') ? nearbyStarObjects.length : 0;
-    const totalPts = (renderer.info.render.points || 0) + extraNearby;
-    const loc = currentLang === 'ca' ? 'ca-ES' : (currentLang === 'en' ? 'en-US' : 'es-ES');
-    elStars.textContent = totalPts.toLocaleString(loc);
-  }
-  if (elDraws && renderer.info && renderer.info.render) {
-    const calls = renderer.info.render.calls || 0;
-    const tris = renderer.info.render.triangles || 0;
-    const triStr = tris >= 1000 ? `${(tris / 1000).toFixed(1)}k` : `${tris}`;
-    elDraws.textContent = `${calls} · ${triStr}`;
-  }
+  if (elFps) elFps.textContent = `${fps} FPS`;
 }
 
 function animate(currentTime) {
@@ -2964,6 +3214,16 @@ function animate(currentTime) {
       const tStar = Math.max(0.0, Math.min(1.0, (camDistCore - 20.0) / 90.0));
       const smoothStar = tStar * tStar * (3.0 - 2.0 * tStar);
       milkyWayGroup.userData.bulgeStarMat.uniforms.uAlphaScale.value = 0.22 + 0.78 * smoothStar;
+    }
+    if (milkyWayGroup.userData.gasShaderMat) {
+      const tGas = Math.max(0.0, Math.min(1.0, (camDistCore - 40.0) / 110.0));
+      const smoothGas = tGas * tGas * (3.0 - 2.0 * tGas);
+      milkyWayGroup.userData.gasShaderMat.uniforms.uAlphaScale.value = 0.15 + 0.85 * smoothGas;
+    }
+    if (milkyWayGroup.userData.dustShaderMat) {
+      const tDust = Math.max(0.0, Math.min(1.0, (camDistCore - 40.0) / 110.0));
+      const smoothDust = tDust * tDust * (3.0 - 2.0 * tDust);
+      milkyWayGroup.userData.dustShaderMat.uniforms.uAlphaScale.value = 0.12 + 0.88 * smoothDust;
     }
   }
   if (typeof sgrALight !== 'undefined' && State.isPlaying) {
@@ -3113,6 +3373,8 @@ function toggleLayer(layerName, isChecked) {
     sunTrail.setVisible(isChecked);
   } else if (layerName === 'galacticGrid') {
     galacticGridGroup.visible = isChecked;
+  } else if (layerName === 'milkyWayArms') {
+    milkyWayGroup.visible = isChecked;
   } else if (layerName === 'eclipticPlane') {
     eclipticPlaneGroup.visible = isChecked;
   } else if (layerName === 'nearbyStars') {
@@ -3348,6 +3610,12 @@ window.addEventListener('resize', () => {
   }
   if (milkyWayGroup.userData.hiiShaderMat) {
     milkyWayGroup.userData.hiiShaderMat.uniforms.uPixelRatio.value = pr;
+  }
+  if (milkyWayGroup.userData.gasShaderMat) {
+    milkyWayGroup.userData.gasShaderMat.uniforms.uPixelRatio.value = pr;
+  }
+  if (milkyWayGroup.userData.dustShaderMat) {
+    milkyWayGroup.userData.dustShaderMat.uniforms.uPixelRatio.value = pr;
   }
 });
 
