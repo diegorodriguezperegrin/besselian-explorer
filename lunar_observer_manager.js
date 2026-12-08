@@ -901,11 +901,18 @@ function _getDOM(id) {
             }
 
             let debounceTimer = null;
+            let activeAbortCtrl = null;
+            let searchSeq = 0;
 
             input.addEventListener('input', (e) => {
                 const val = e.target.value.trim();
                 if (clearBtn) clearBtn.style.display = val.length > 0 ? 'block' : 'none';
                 clearTimeout(debounceTimer);
+                if (activeAbortCtrl) {
+                    activeAbortCtrl.abort();
+                    activeAbortCtrl = null;
+                }
+                const seq = ++searchSeq;
 
                 if (val.length < 2) {
                     dropdown.style.display = 'none';
@@ -928,49 +935,58 @@ function _getDOM(id) {
                     return;
                 }
 
-                // 2. Presets locales del catálogo
-                const cleanQ = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                const catalog = (typeof OBSERVER_PRESETS !== 'undefined' && OBSERVER_PRESETS) ||
-                                (typeof window !== 'undefined' && window.OBSERVER_LOCATIONS_CATALOG) || [];
-                const matchedPresets = catalog.filter(p => {
-                    const pName = (p.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                    return pName.includes(cleanQ);
-                }).slice(0, 3);
+                // 2. Presets locales del catálogo (respuesta instantánea en 0 ms)
+                let matchedPresets = [];
+                if (typeof matchObserverPresets === 'function') {
+                    matchedPresets = matchObserverPresets(val, 4);
+                } else {
+                    const cleanQ = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    const catalog = (typeof OBSERVER_PRESETS !== 'undefined' && OBSERVER_PRESETS) ||
+                                    (typeof window !== 'undefined' && window.OBSERVER_LOCATIONS_CATALOG) || [];
+                    matchedPresets = catalog.filter(p => {
+                        const pName = (p.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                        return pName.includes(cleanQ);
+                    }).slice(0, 4);
+                }
 
-                // 3. Geocoder Photon con sesgo geográfico
+                render3DSearchResults([], val, matchedPresets, navigator.onLine);
+
+                // 3. Geocoder rápido (Open-Meteo + respaldo Photon con timeout/cancelación)
                 debounceTimer = setTimeout(async () => {
+                    const ctrl = new AbortController();
+                    activeAbortCtrl = ctrl;
                     try {
                         const center = (currentObserver && currentObserver.lat != null)
                             ? { lat: currentObserver.lat, lng: currentObserver.lon }
                             : { lat: 40.0, lng: -3.5 };
-                        const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(val)}&lat=${center.lat}&lon=${center.lng}&limit=12`);
-                        if (!res.ok) {
-                            if (matchedPresets.length > 0) render3DSearchResults([], val, matchedPresets);
-                            return;
+                        let features = [];
+                        if (typeof searchLocationsFast === 'function') {
+                            features = await searchLocationsFast(val, center, ctrl.signal);
                         }
-                        const data = await res.json();
-                        const rawFeatures = data.features || [];
+                        if (seq !== searchSeq || ctrl.signal.aborted) return;
 
-                        rawFeatures.sort((a, b) => {
-                            const score = f => {
-                                const p = f.properties || {};
-                                let s = 1;
-                                if (p.countrycode === 'ES') s *= 6;
-                                if (['city', 'town', 'municipality', 'administrative'].includes(p.osm_value) || ['city', 'town'].includes(p.type)) s *= 5;
-                                if (p.osm_value === 'isolated_dwelling') s *= 0.2;
-                                return s;
-                            };
-                            const dA = Math.hypot(a.geometry.coordinates[1] - center.lat, a.geometry.coordinates[0] - center.lng) / score(a);
-                            const dB = Math.hypot(b.geometry.coordinates[1] - center.lat, b.geometry.coordinates[0] - center.lng) / score(b);
-                            return dA - dB;
+                        const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+                        const deduped = (features || []).filter(f => {
+                            const fName = norm(f.properties && f.properties.name);
+                            const fLat = f.geometry.coordinates[1];
+                            const fLon = f.geometry.coordinates[0];
+                            return !matchedPresets.some(p => {
+                                const pName = norm(p.name);
+                                return (pName === fName || pName.startsWith(fName) || fName.startsWith(pName)) &&
+                                       Math.hypot(fLat - p.lat, fLon - p.lon) < 0.25;
+                            });
                         });
 
-                        render3DSearchResults(rawFeatures.slice(0, 6), val, matchedPresets);
-                    } catch(err) {
-                        console.warn('[Espacio 3D] Error en geocoder Photon:', err);
-                        render3DSearchResults([], val, matchedPresets);
+                        render3DSearchResults(deduped.slice(0, 6), val, matchedPresets, false);
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                        if (seq !== searchSeq) return;
+                        console.warn('[Espacio 3D] Error en geocoder:', err);
+                        render3DSearchResults([], val, matchedPresets, false);
+                    } finally {
+                        if (activeAbortCtrl === ctrl) activeAbortCtrl = null;
                     }
-                }, 180);
+                }, 140);
             });
 
             input.addEventListener('keydown', (e) => {
@@ -990,6 +1006,12 @@ function _getDOM(id) {
 
             if (clearBtn) {
                 clearBtn.addEventListener('click', () => {
+                    clearTimeout(debounceTimer);
+                    if (activeAbortCtrl) {
+                        activeAbortCtrl.abort();
+                        activeAbortCtrl = null;
+                    }
+                    searchSeq++;
                     input.value = '';
                     clearBtn.style.display = 'none';
                     dropdown.style.display = 'none';
@@ -1004,11 +1026,16 @@ function _getDOM(id) {
             });
         }
 
-        function render3DSearchResults(features, originalQuery, matchedPresets = []) {
+        function render3DSearchResults(features, originalQuery, matchedPresets = [], isLoading = false) {
             const dropdown = document.getElementById('space-3d-search-dropdown');
             if (!dropdown) return;
 
             if ((!features || features.length === 0) && matchedPresets.length === 0) {
+                if (isLoading) {
+                    dropdown.innerHTML = `<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando localidades...</span></div>`;
+                    dropdown.style.display = 'block';
+                    return;
+                }
                 const offlineNotice = (!navigator.onLine)
                     ? `<div style="font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-triangle-exclamation"></i> Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.</div>`
                     : '';
@@ -1050,6 +1077,10 @@ function _getDOM(id) {
                     </div>
                 `;
             });
+
+            if (isLoading) {
+                html += `<div style="padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando más localidades...</span></div>`;
+            }
 
             dropdown.innerHTML = html;
             dropdown.style.display = 'block';

@@ -171,10 +171,162 @@ const OBSERVER_LOCATIONS_CATALOG = [
     { name: "Zúrich (CH)", lat: 47.38, lon: 8.54, elev: 408, tz: "Europe/Zurich", category: "Europa y Resto del Mundo" }
 ];
 
+function _normalizeSearchText(str) {
+    return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function matchObserverPresets(query, limit = 4) {
+    const cleanQ = _normalizeSearchText(query);
+    if (!cleanQ) return [];
+    const catalog = (typeof window !== 'undefined' && Array.isArray(window.OBSERVER_PRESETS) && window.OBSERVER_PRESETS.length > 0)
+        ? window.OBSERVER_PRESETS
+        : OBSERVER_LOCATIONS_CATALOG;
+    const starts = [];
+    const contains = [];
+    for (let i = 0; i < catalog.length; i++) {
+        const p = catalog[i];
+        const pName = _normalizeSearchText(p.name);
+        if (pName.startsWith(cleanQ)) starts.push(p);
+        else if (pName.includes(cleanQ)) contains.push(p);
+    }
+    return starts.concat(contains).slice(0, limit);
+}
+
+const _geoSearchCache = new Map();
+
+async function _fetchJsonWithTimeout(url, timeoutMs, externalSignal) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const onExtAbort = () => ctrl.abort();
+    if (externalSignal) {
+        if (externalSignal.aborted) {
+            clearTimeout(timer);
+            throw new DOMException('Aborted', 'AbortError');
+        }
+        externalSignal.addEventListener('abort', onExtAbort, { once: true });
+    }
+    try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+        if (externalSignal) externalSignal.removeEventListener('abort', onExtAbort);
+    }
+}
+
+function _dedupeAndSortOpenMeteo(results, center) {
+    const cLat = (center && center.lat != null) ? center.lat : 40.0;
+    const cLon = (center && center.lng != null) ? center.lng : 0.0;
+    const features = (results || []).map(r => {
+        const name = r.name || '';
+        const state = r.admin1 || '';
+        const city = (r.admin2 && r.admin2 !== name) ? r.admin2 : '';
+        return {
+            properties: {
+                name,
+                city,
+                state,
+                country: r.country || '',
+                countrycode: r.country_code || '',
+                elev: (r.elevation != null && isFinite(r.elevation)) ? Math.round(r.elevation) : null,
+                tz: r.timezone || null,
+                population: r.population || 0
+            },
+            geometry: { coordinates: [r.longitude, r.latitude] }
+        };
+    });
+    features.sort((a, b) => {
+        const rank = (f) => {
+            const p = f.properties;
+            let s = 1.0;
+            if (p.countrycode === 'ES') s *= 4.0;
+            s *= (1.0 + Math.log10((p.population || 0) + 10));
+            const dist = Math.hypot(f.geometry.coordinates[1] - cLat, f.geometry.coordinates[0] - cLon);
+            return s / (1.0 + dist * 0.08);
+        };
+        return rank(b) - rank(a);
+    });
+    return features;
+}
+
+async function searchLocationsFast(query, center = { lat: 40.0, lng: -3.5 }, externalSignal = null) {
+    const cleanQ = _normalizeSearchText(query);
+    if (cleanQ.length < 2) return [];
+    if (_geoSearchCache.has(cleanQ)) {
+        return _geoSearchCache.get(cleanQ);
+    }
+
+    const qEnc = encodeURIComponent(String(query || '').trim());
+    let features = [];
+
+    // 1. Primario: Open-Meteo Geocoding (~300-400 ms, incluye elevación y huso horario)
+    try {
+        const data = await _fetchJsonWithTimeout(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${qEnc}&count=12&language=es&format=json`,
+            3500,
+            externalSignal
+        );
+        if (data && Array.isArray(data.results) && data.results.length > 0) {
+            features = _dedupeAndSortOpenMeteo(data.results, center);
+        }
+    } catch (err) {
+        if (err && err.name === 'AbortError' && externalSignal && externalSignal.aborted) {
+            throw err;
+        }
+    }
+
+    // 2. Respaldo: Photon (solo si Open-Meteo falló o no devolvió nada, con timeout estricto de 3 s)
+    if (features.length === 0 && !(externalSignal && externalSignal.aborted)) {
+        const cLat = (center && center.lat != null) ? center.lat : 40.0;
+        const cLon = (center && center.lng != null) ? center.lng : -3.5;
+        try {
+            const data = await _fetchJsonWithTimeout(
+                `https://photon.komoot.io/api/?q=${qEnc}&lat=${cLat}&lon=${cLon}&limit=10`,
+                3000,
+                externalSignal
+            );
+            const rawFeatures = (data && Array.isArray(data.features)) ? data.features : [];
+            rawFeatures.sort((a, b) => {
+                const score = f => {
+                    const p = f.properties || {};
+                    let s = 1;
+                    if (p.countrycode === 'ES') s *= 6;
+                    if (['city', 'town', 'municipality', 'administrative'].includes(p.osm_value) || ['city', 'town'].includes(p.type)) s *= 5;
+                    if (p.osm_value === 'isolated_dwelling') s *= 0.2;
+                    return s;
+                };
+                const dA = Math.hypot(a.geometry.coordinates[1] - cLat, a.geometry.coordinates[0] - cLon) / score(a);
+                const dB = Math.hypot(b.geometry.coordinates[1] - cLat, b.geometry.coordinates[0] - cLon) / score(b);
+                return dA - dB;
+            });
+            features = rawFeatures;
+        } catch (err) {
+            if (err && err.name === 'AbortError' && externalSignal && externalSignal.aborted) {
+                throw err;
+            }
+        }
+    }
+
+    const out = features.slice(0, 6);
+    if (out.length > 0) {
+        if (_geoSearchCache.size >= 100) {
+            const firstKey = _geoSearchCache.keys().next().value;
+            _geoSearchCache.delete(firstKey);
+        }
+        _geoSearchCache.set(cleanQ, out);
+    }
+    return out;
+}
+
 if (typeof window !== 'undefined') {
     window.OBSERVER_LOCATIONS_CATALOG = OBSERVER_LOCATIONS_CATALOG;
     window.OBSERVER_PRESETS = OBSERVER_LOCATIONS_CATALOG;
+    window.matchObserverPresets = matchObserverPresets;
+    window.searchLocationsFast = searchLocationsFast;
 }
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = OBSERVER_LOCATIONS_CATALOG;
+    module.exports.matchObserverPresets = matchObserverPresets;
+    module.exports.searchLocationsFast = searchLocationsFast;
 }

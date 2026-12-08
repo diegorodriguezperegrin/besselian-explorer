@@ -799,6 +799,9 @@ const EclipseMap2D = (() => {
         let circ = null;
         if (typeof calculateLocalSolarCircumstances === 'function') {
             circ = calculateLocalSolarCircumstances(currentEclipse, normLat, normLng, effElev);
+            if (circ && elevMeters != null && isFinite(elevMeters)) {
+                circ._explicitElev = effElev;
+            }
         }
 
         // Si autoSetObserver está activo, actualizar la app global y el marcador de inmediato
@@ -933,6 +936,8 @@ const EclipseMap2D = (() => {
         const elevStr = (circ && circ.elevMeters && Math.abs(circ.elevMeters) >= 1)
             ? ` · ${Math.round(circ.elevMeters)} m` : '';
 
+        const btnElevArg = (circ && circ._explicitElev != null) ? circ._explicitElev : 'null';
+
         return `
             <div class="nasa-popup-inner ${obsClass}" style="font-family: var(--font-body, system-ui); width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 0; margin: 0;">
                 ${locTitle}
@@ -965,7 +970,7 @@ const EclipseMap2D = (() => {
                     </tbody>
                 </table>
 
-                <button type="button" class="btn-set-obs-map" onclick="EclipseMap2D.setAsActiveObserver(${lat}, ${lon}, '${(locationName || '').replace(/'/g, "\\'")}')" style="width: 100%; height: 28px; background: ${btnBg}; border: 1px solid ${btnBorder}; border-radius: 6px; color: ${btnColor}; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; margin-top: 4px; ${isCurrentObs ? 'pointer-events: none;' : ''}">
+                <button type="button" class="btn-set-obs-map" onclick="EclipseMap2D.setAsActiveObserver(${lat}, ${lon}, '${(locationName || '').replace(/'/g, "\\'")}', ${btnElevArg})" style="width: 100%; height: 28px; background: ${btnBg}; border: 1px solid ${btnBorder}; border-radius: 6px; color: ${btnColor}; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; margin-top: 4px; ${isCurrentObs ? 'pointer-events: none;' : ''}">
                     ${btnText}
                 </button>
             </div>
@@ -1036,13 +1041,13 @@ const EclipseMap2D = (() => {
     /**
      * Fija la coordenada como observador de la aplicación global
      */
-    function setAsActiveObserver(lat, lon, name = null) {
+    function setAsActiveObserver(lat, lon, name = null, elevMeters = null) {
         const finalName = name || `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'O'}`;
         if (typeof clearObserverExtremeMode === 'function') {
             clearObserverExtremeMode();
         }
         if (typeof updateObserverPosition === 'function') {
-            updateObserverPosition(lat, lon, finalName);
+            updateObserverPosition(lat, lon, finalName, null, elevMeters);
         }
         if (typeof window !== 'undefined') {
             const isPure = typeof window.isPureCoordinates === 'function' ? window.isPureCoordinates(finalName) : false;
@@ -1355,11 +1360,18 @@ const EclipseMap2D = (() => {
         if (!input || !dropdown) return;
 
         let debounceTimer = null;
+        let activeAbortCtrl = null;
+        let searchSeq = 0;
 
         input.addEventListener('input', (e) => {
             const val = e.target.value.trim();
             if (clearBtn) clearBtn.style.display = val.length > 0 ? 'block' : 'none';
             clearTimeout(debounceTimer);
+            if (activeAbortCtrl) {
+                activeAbortCtrl.abort();
+                activeAbortCtrl = null;
+            }
+            const seq = ++searchSeq;
 
             if (val.length < 2) {
                 dropdown.style.display = 'none';
@@ -1382,49 +1394,56 @@ const EclipseMap2D = (() => {
                 return;
             }
 
-            // 2. Si es texto:
-            // a) Buscar primero en el catálogo de presets locales
-            const cleanQ = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            const catalog = (typeof OBSERVER_PRESETS !== 'undefined' && OBSERVER_PRESETS) ||
-                            (typeof window !== 'undefined' && window.OBSERVER_LOCATIONS_CATALOG) || [];
-            const matchedPresets = catalog.filter(p => {
-                const pName = (p.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                return pName.includes(cleanQ);
-            }).slice(0, 3);
+            // 2. Presets locales (respuesta instantánea en 0 ms)
+            let matchedPresets = [];
+            if (typeof matchObserverPresets === 'function') {
+                matchedPresets = matchObserverPresets(val, 4);
+            } else {
+                const cleanQ = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const catalog = (typeof OBSERVER_PRESETS !== 'undefined' && OBSERVER_PRESETS) ||
+                                (typeof window !== 'undefined' && window.OBSERVER_LOCATIONS_CATALOG) || [];
+                matchedPresets = catalog.filter(p => {
+                    const pName = (p.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    return pName.includes(cleanQ);
+                }).slice(0, 4);
+            }
 
-            // b) Consultar geocoder Photon (OpenStreetMap) con sesgo geográfico y ordenación inteligente
+            renderSearchResults([], val, matchedPresets, navigator.onLine);
+
+            // 3. Geocoder rápido (Open-Meteo + respaldo Photon con timeout/cancelación)
             debounceTimer = setTimeout(async () => {
+                const ctrl = new AbortController();
+                activeAbortCtrl = ctrl;
                 try {
                     const center = (map) ? map.getCenter() : { lat: 40.0, lng: -3.5 };
-                    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(val)}&lat=${center.lat}&lon=${center.lng}&limit=12`);
-                    if (!res.ok) {
-                        if (matchedPresets.length > 0) renderSearchResults([], val, matchedPresets);
-                        return;
+                    let features = [];
+                    if (typeof searchLocationsFast === 'function') {
+                        features = await searchLocationsFast(val, center, ctrl.signal);
                     }
-                    const data = await res.json();
-                    const rawFeatures = data.features || [];
+                    if (seq !== searchSeq || ctrl.signal.aborted) return;
 
-                    // Puntuación inteligente por relevancia administrativa y proximidad al centro del mapa
-                    rawFeatures.sort((a, b) => {
-                        const score = f => {
-                            const p = f.properties || {};
-                            let s = 1;
-                            if (p.countrycode === 'ES') s *= 6;
-                            if (['city', 'town', 'municipality', 'administrative'].includes(p.osm_value) || ['city', 'town'].includes(p.type)) s *= 5;
-                            if (p.osm_value === 'isolated_dwelling') s *= 0.2;
-                            return s;
-                        };
-                        const dA = Math.hypot(a.geometry.coordinates[1] - center.lat, a.geometry.coordinates[0] - center.lng) / score(a);
-                        const dB = Math.hypot(b.geometry.coordinates[1] - center.lat, b.geometry.coordinates[0] - center.lng) / score(b);
-                        return dA - dB;
+                    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+                    const deduped = (features || []).filter(f => {
+                        const fName = norm(f.properties && f.properties.name);
+                        const fLat = f.geometry.coordinates[1];
+                        const fLon = f.geometry.coordinates[0];
+                        return !matchedPresets.some(p => {
+                            const pName = norm(p.name);
+                            return (pName === fName || pName.startsWith(fName) || fName.startsWith(pName)) &&
+                                   Math.hypot(fLat - p.lat, fLon - p.lon) < 0.25;
+                        });
                     });
 
-                    renderSearchResults(rawFeatures.slice(0, 6), val, matchedPresets);
-                } catch(err) {
-                    console.warn('[Mapa 2D] Error en geocoder Photon:', err);
-                    renderSearchResults([], val, matchedPresets);
+                    renderSearchResults(deduped.slice(0, 6), val, matchedPresets, false);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    if (seq !== searchSeq) return;
+                    console.warn('[Mapa 2D] Error en geocoder:', err);
+                    renderSearchResults([], val, matchedPresets, false);
+                } finally {
+                    if (activeAbortCtrl === ctrl) activeAbortCtrl = null;
                 }
-            }, 180);
+            }, 140);
         });
 
         input.addEventListener('keydown', (e) => {
@@ -1445,6 +1464,12 @@ const EclipseMap2D = (() => {
 
         if (clearBtn) {
             clearBtn.addEventListener('click', () => {
+                clearTimeout(debounceTimer);
+                if (activeAbortCtrl) {
+                    activeAbortCtrl.abort();
+                    activeAbortCtrl = null;
+                }
+                searchSeq++;
                 input.value = '';
                 clearBtn.style.display = 'none';
                 dropdown.style.display = 'none';
@@ -1479,13 +1504,18 @@ const EclipseMap2D = (() => {
     }
 
     /**
-     * Renderiza los resultados de búsqueda combinando presets locales y geocoder Photon
+     * Renderiza los resultados de búsqueda combinando presets locales y geocoder
      */
-    function renderSearchResults(features, originalQuery, matchedPresets = []) {
+    function renderSearchResults(features, originalQuery, matchedPresets = [], isLoading = false) {
         const dropdown = document.getElementById('map-search-dropdown');
         if (!dropdown) return;
 
         if ((!features || features.length === 0) && matchedPresets.length === 0) {
+            if (isLoading) {
+                dropdown.innerHTML = `<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando localidades...</span></div>`;
+                dropdown.style.display = 'block';
+                return;
+            }
             const offlineNotice = (!navigator.onLine)
                 ? `<div style="font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-triangle-exclamation"></i> Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.</div>`
                 : '';
@@ -1499,18 +1529,20 @@ const EclipseMap2D = (() => {
         // 1. Mostrar coincidencias en Presets Locales
         matchedPresets.forEach(preset => {
             const safeName = (preset.name || '').replace(/'/g, "\\'");
+            const elevArg = (preset.elev != null && isFinite(preset.elev)) ? Math.round(preset.elev) : 'null';
+            const elevTag = (preset.elev != null && isFinite(preset.elev)) ? ` · ${Math.round(preset.elev)} m` : '';
             html += `
-                <div class="map-search-result-item" onclick="EclipseMap2D.selectSearchResult(${preset.lat}, ${preset.lon}, '${safeName}')" style="padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.08);">
+                <div class="map-search-result-item" onclick="EclipseMap2D.selectSearchResult(${preset.lat}, ${preset.lon}, '${safeName}', ${elevArg})" style="padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.08);">
                     <i class="fa-solid fa-star" style="color: #facc15; font-size: 0.80rem; flex-shrink: 0;"></i>
                     <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                         <div style="font-weight: 600; color: #f8fafc;">${preset.name}</div>
-                        <div style="font-size: 0.68rem; color: #38bdf8;">Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°</div>
+                        <div style="font-size: 0.68rem; color: #38bdf8;">Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°${elevTag}</div>
                     </div>
                 </div>
             `;
         });
 
-        // 2. Mostrar resultados de Photon
+        // 2. Mostrar resultados remotos
         (features || []).forEach(f => {
             const props = f.properties || {};
             const name = props.name || props.street || originalQuery;
@@ -1518,9 +1550,10 @@ const EclipseMap2D = (() => {
             const context = contextParts.join(', ') || props.country || '';
             const lon = f.geometry.coordinates[0];
             const lat = f.geometry.coordinates[1];
+            const elevArg = (props.elev != null && isFinite(props.elev)) ? Math.round(props.elev) : 'null';
             const safeName = name.replace(/'/g, "\\'");
             html += `
-                <div class="map-search-result-item" onclick="EclipseMap2D.selectSearchResult(${lat}, ${lon}, '${safeName}')" style="padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px;">
+                <div class="map-search-result-item" onclick="EclipseMap2D.selectSearchResult(${lat}, ${lon}, '${safeName}', ${elevArg})" style="padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px;">
                     <i class="fa-solid fa-location-dot" style="color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;"></i>
                     <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                         <div style="font-weight: 600; color: #f8fafc;">${name}</div>
@@ -1530,6 +1563,10 @@ const EclipseMap2D = (() => {
             `;
         });
 
+        if (isLoading) {
+            html += `<div style="padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando más localidades...</span></div>`;
+        }
+
         dropdown.innerHTML = html;
         dropdown.style.display = 'block';
     }
@@ -1537,7 +1574,7 @@ const EclipseMap2D = (() => {
     /**
      * Selecciona un resultado del buscador y vuela hacia él
      */
-    function selectSearchResult(lat, lon, name) {
+    function selectSearchResult(lat, lon, name, elev = null) {
         const dropdown = document.getElementById('map-search-dropdown');
         const input = document.getElementById('map-search-input');
         if (dropdown) dropdown.style.display = 'none';
@@ -1561,7 +1598,7 @@ const EclipseMap2D = (() => {
         if (map) {
             map.flyTo([lat, lon], 12, { duration: 1.2 });
             setTimeout(() => {
-                inspectLocation(lat, lon, name, false);
+                inspectLocation(lat, lon, name, false, elev);
             }, 1200);
         }
     }
