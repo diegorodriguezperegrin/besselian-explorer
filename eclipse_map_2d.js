@@ -779,7 +779,7 @@ const EclipseMap2D = (() => {
     /**
      * Inspecciona una ubicación concreta (por clic o búsqueda) y muestra el cuadro estilo NASA
      */
-    function inspectLocation(lat, lng, locationName = null, autoSetObserver = false) {
+    function inspectLocation(lat, lng, locationName = null, autoSetObserver = false, elevMeters = null) {
         const activeEclipse = currentEclipse || (typeof window !== 'undefined' && window.currentEclipse) || null;
         if (!map || !activeEclipse) return;
 
@@ -787,10 +787,18 @@ const EclipseMap2D = (() => {
         let normLng = ((lng + 180) % 360 + 360) % 360 - 180;
         let normLat = Math.max(-90, Math.min(90, lat));
 
+        let effElev = 0;
+        if (elevMeters != null && isFinite(elevMeters)) {
+            effElev = Math.round(Number(elevMeters));
+        } else if (typeof currentObserver !== 'undefined' && currentObserver && currentObserver.lat != null &&
+                   Math.abs(currentObserver.lat - normLat) < 0.005 && Math.abs(currentObserver.lon - normLng) < 0.005) {
+            effElev = currentObserver.elev || 0;
+        }
+
         // Calcular circunstancias locales astronómicas rigurosas
         let circ = null;
         if (typeof calculateLocalSolarCircumstances === 'function') {
-            circ = calculateLocalSolarCircumstances(currentEclipse, normLat, normLng);
+            circ = calculateLocalSolarCircumstances(currentEclipse, normLat, normLng, effElev);
         }
 
         // Si autoSetObserver está activo, actualizar la app global y el marcador de inmediato
@@ -922,12 +930,15 @@ const EclipseMap2D = (() => {
             : '#38bdf8';
         const obsClass = isCurrentObs ? 'is-active-obs' : 'is-preview-obs';
 
+        const elevStr = (circ && circ.elevMeters && Math.abs(circ.elevMeters) >= 1)
+            ? ` · ${Math.round(circ.elevMeters)} m` : '';
+
         return `
             <div class="nasa-popup-inner ${obsClass}" style="font-family: var(--font-body, system-ui); width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 0; margin: 0;">
                 ${locTitle}
                 <div style="font-size: 0.74rem; font-family: var(--font-mono, monospace); display: flex; align-items: center; gap: 5px; padding-right: 22px;">
                     <i class="fa-solid fa-location-crosshairs" style="color: var(--accent-blue, #38bdf8); font-size: 0.70rem;"></i>
-                    <span class="popup-coords-val">${latStr} · ${lonStr}</span>
+                    <span class="popup-coords-val">${latStr} · ${lonStr}${elevStr}</span>
                 </div>
 
                 <div class="observer-badge-header">

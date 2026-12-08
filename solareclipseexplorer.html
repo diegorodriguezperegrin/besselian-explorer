@@ -49,7 +49,7 @@
     <script src="solar_eclipses_data.js"></script>
     <!-- Matriz Altimétrica Discreta LOLA LRO (720 puntos / 0.5°) -->
     <script src="lunar_limb_lola_data.js"></script>
-    <script src="observer_locations.js"></script>
+    <script src="observer_locations.js?v=20261208_v2"></script>
     <script src="route_eclipse_2026_08_12.js"></script>
     <script src="route_eclipse_2027_08_02.js"></script>
     <script src="route_eclipse_2028_01_26.js"></script>
@@ -59,7 +59,7 @@
     <link rel="stylesheet" href="shared.css?v=20260930_v2">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_eclipses.js" defer></script>
+    <script src="i18n_eclipses.js?v=20261208_v2" defer></script>
     <!-- Precarga de textura terrestre 2K y nubes -->
     <link rel="preload" as="image" href="earth_topo_2048.jpg" crossorigin="anonymous">
     <link rel="preload" as="image" href="earth_clouds_1024.png" crossorigin="anonymous">
@@ -898,6 +898,20 @@
                 </div>
                 <span id="observer-header-tz" style="color: #f8fafc; font-weight: 600;">--</span>
             </div>
+            <!-- Elevación topocéntrica del observador (editable + DEM automático) -->
+            <div style="font-size: 0.73rem; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: var(--text-secondary); display: inline-flex; align-items: center; gap: 5px;" title="Altitud del observador sobre el nivel del mar / elipsoide WGS84 (afecta paralaje y contactos con Sol bajo)">
+                    <i class="fa-solid fa-mountain" style="color: var(--accent-blue, #38bdf8); font-size: 0.66rem;"></i>
+                    <span>Elevación</span>
+                    <button id="btn-auto-elev" style="display: none; background: transparent; border: none; color: #38bdf8; cursor: pointer; padding: 0; font-size: 0.65rem; opacity: 0.85;" title="Restablecer elevación del terreno (DEM)" aria-label="Restablecer elevación del terreno">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    </button>
+                </span>
+                <div style="display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;">
+                    <input type="number" id="input-observer-elev" class="stat-input-dt" min="-500" max="20000" step="10" value="0" title="Altitud del observador en metros (haz clic para editar)" aria-label="Elevación del observador en metros">
+                    <span style="color: #f8fafc; font-weight: 400; font-size: 0.73rem; font-family: var(--font-body);">m</span>
+                </div>
+            </div>
             <div class="observer-badge-header">
                 <span class="vis-badge-tag vis-total" id="observer-vis-badge">TOTAL</span>
             </div>
@@ -1275,12 +1289,12 @@
     <script src="baily_activity_log.js?v=20260916_v14"></script>
     <script src="route_director.js?v=20260916_v14"></script>
     <script src="lunar_limb_engine.js?v=20260916_v14"></script>
-    <script src="besselian_engine.js?v=20260920_v5"></script>
+    <script src="besselian_engine.js?v=20261208_v6"></script>
     <script src="celestial_sphere_3d.js?v=20260916_v14"></script>
-    <script src="solar_scene_3d.js?v=20260929_v3"></script>
-    <script src="eclipse_map_2d.js?v=20260930_v2"></script>
+    <script src="solar_scene_3d.js?v=20261208_v4"></script>
+    <script src="eclipse_map_2d.js?v=20261208_v3"></script>
     <script src="shared_ui_panels.js?v=20260929_v1"></script>
-    <script src="terrain_elevation_profile.js?v=20261116_v1"></script>
+    <script src="terrain_elevation_profile.js?v=20261208_v2"></script>
     <script>
         // RAD y DEG definidos en besselian_engine.js
 
@@ -1297,17 +1311,23 @@
             ? window.OBSERVER_LOCATIONS_CATALOG
             : [
                 { name: "Mataró (Cosmos Mataró, ES)", lat: 41.54, lon: 2.44, tz: "Europe/Madrid", category: "España" },
-                { name: "Barcelona (ES)", lat: 41.39, lon: 2.17, tz: "Europe/Madrid", category: "España" },
-                { name: "Madrid (ES)", lat: 40.42, lon: -3.70, tz: "Europe/Madrid", category: "España" },
-                { name: "Gallocanta (ES)", lat: 40.9969, lon: -1.5129, tz: "Europe/Madrid", category: "España" },
-                { name: "Granada (ES)", lat: 37.18, lon: -3.60, tz: "Europe/Madrid", category: "España" },
-                { name: "Tenerife / Obs. Teide (ES)", lat: 28.30, lon: -16.51, tz: "Atlantic/Canary", category: "Observatorios Astronómicos" },
-                { name: "Buenos Aires (AR)", lat: -34.60, lon: -58.38, tz: "America/Argentina/Buenos_Aires", category: "América Latina" },
-                { name: "Ciudad de México (MX)", lat: 19.43, lon: -99.13, tz: "America/Mexico_City", category: "América Latina" },
-                { name: "Greenwich / Londres (GB)", lat: 51.48, lon: 0.00, tz: "Europe/London", category: "Europa y Resto del Mundo" }
+                { name: "Barcelona (ES)", lat: 41.39, lon: 2.17, elev: 12, tz: "Europe/Madrid", category: "España" },
+                { name: "Madrid (ES)", lat: 40.42, lon: -3.70, elev: 667, tz: "Europe/Madrid", category: "España" },
+                { name: "Gallocanta (ES)", lat: 40.9969, lon: -1.5129, elev: 1010, tz: "Europe/Madrid", category: "España" },
+                { name: "Granada (ES)", lat: 37.18, lon: -3.60, elev: 738, tz: "Europe/Madrid", category: "España" },
+                { name: "Tenerife / Obs. Teide (ES)", lat: 28.30, lon: -16.51, elev: 2390, tz: "Atlantic/Canary", category: "Observatorios Astronómicos" },
+                { name: "Buenos Aires (AR)", lat: -34.60, lon: -58.38, elev: 25, tz: "America/Argentina/Buenos_Aires", category: "América Latina" },
+                { name: "Ciudad de México (MX)", lat: 19.43, lon: -99.13, elev: 2240, tz: "America/Mexico_City", category: "América Latina" },
+                { name: "Greenwich / Londres (GB)", lat: 51.48, lon: 0.00, elev: 47, tz: "Europe/London", category: "Europa y Resto del Mundo" }
             ];
 
-        let currentObserver = { ...OBSERVER_PRESETS[0] };
+        let currentObserver = {
+            ...OBSERVER_PRESETS[0],
+            elev: OBSERVER_PRESETS[0].elev || 0,
+            autoElev: OBSERVER_PRESETS[0].elev || 0,
+            manualElev: false
+        };
+        let _elevLookupSeq = 0;
         let selectedLocation = { ...currentObserver };
         window.selectedLocation = selectedLocation;
         var currentActiveView = '3d'; // '3d' | 'telescopic' | 'route'
@@ -1329,6 +1349,9 @@
             { cat_no: 9565, year: 2026, month: 2, day: 17, dt: 75.1, eclipse_type: 'A', saros: 121, gamma: -0.97427, magnitude: 0.96299, lat_ge: '64.7S', lng_ge: '86.8E', lat_dd_ge: -64.71786, lng_dd_ge: 86.7511, central_duration: '02m20s', duration_secs: 139.6, t0: 12, x0: 0.321954, x1: 0.4827224, x2: -0.0000314, x3: -0.00000637, y0: -0.926971, y1: 0.2355394, y2: 0.0001169, y3: -0.00000327, d0: -11.8793, d1: 0.014049, d2: 0.000002, mu0: 356.5144, mu1: 15.00198, mu2: 0, l10: 0.55772, l11: -0.0001181, l20: 0.011524, l21: -0.0001175, tmin: -2.0, tmax: 2.0 },
             { cat_no: 9570, year: 2028, month: 7, day: 22, dt: 76.6, eclipse_type: 'T', saros: 146, gamma: -0.60557, magnitude: 1.05602, lat_ge: '15.6S', lng_ge: '126.7E', lat_dd_ge: -15.57907, lng_dd_ge: 126.72137, central_duration: '05m10s', duration_secs: 309.7, t0: 3, x0: -0.154409, x1: 0.5449892, x2: -0.0000214, x3: -0.00000869, y0: -0.586424, y1: -0.1746085, y2: -0.0001021, y3: 0.00000296, d0: 20.18231, d1: -0.007974, d2: -0.000005, mu0: 223.37868, mu1: 15.00102, mu2: 0, l10: 0.535237, l11: -0.0000859, l20: -0.010846, l21: -0.0000854, tmin: -2.0, tmax: 2.0 }
         ];
+        if (typeof applyModernDeltaTToEclipse === 'function') {
+            PRESET_ECLIPSES.forEach(applyModernDeltaTToEclipse);
+        }
         // [Escena 3D: Three.js setup, cámara, luces, mallas y marcadores] Extraído a solar_scene_3d.js
 
         function getTimeZoneFromLon(lon) {
@@ -1496,10 +1519,10 @@
             if (activeExtremeMode === type && !force) {
                 clearObserverExtremeMode();
                 if (savedObserverBeforeExtreme && !savedObserverBeforeExtreme.name?.startsWith('Mayor') && !savedObserverBeforeExtreme.name?.startsWith('Máxima')) {
-                    updateObserverPosition(savedObserverBeforeExtreme.lat, savedObserverBeforeExtreme.lon, savedObserverBeforeExtreme.name, savedObserverBeforeExtreme.tz);
+                    updateObserverPosition(savedObserverBeforeExtreme.lat, savedObserverBeforeExtreme.lon, savedObserverBeforeExtreme.name, savedObserverBeforeExtreme.tz, savedObserverBeforeExtreme.elev);
                 } else {
                     const defaultPreset = OBSERVER_PRESETS[0];
-                    updateObserverPosition(defaultPreset.lat, defaultPreset.lon, defaultPreset.name, defaultPreset.tz);
+                    updateObserverPosition(defaultPreset.lat, defaultPreset.lon, defaultPreset.name, defaultPreset.tz, defaultPreset.elev);
                 }
                 return;
             }
@@ -1545,7 +1568,7 @@
                 tz = getTimeZoneFromLon(targetLon);
             }
 
-            updateObserverPosition(targetLat, targetLon, targetName, tz);
+            updateObserverPosition(targetLat, targetLon, targetName, tz, 0);
 
             if (targetT !== null && !isNaN(targetT)) {
                 const slider = getDOM('time-slider');
@@ -1558,12 +1581,109 @@
             }
         }
 
-        function updateObserverPosition(lat, lon, name, tz) {
+        function syncObserverElevUI() {
+            const elevInput = getDOM('input-observer-elev');
+            const elevResetBtn = getDOM('btn-auto-elev');
+            const elevVal = (currentObserver && currentObserver.elev != null && isFinite(currentObserver.elev))
+                ? Math.round(currentObserver.elev) : 0;
+            if (elevInput) {
+                if (document.activeElement !== elevInput) {
+                    elevInput.value = String(elevVal);
+                }
+                const str = elevInput.value !== '' ? String(elevInput.value) : String(elevVal);
+                const chLen = Math.max(4.5, str.length * 0.95);
+                elevInput.style.width = chLen.toFixed(1) + 'ch';
+            }
+            if (elevResetBtn) {
+                const autoVal = (currentObserver && currentObserver.autoElev != null) ? Math.round(currentObserver.autoElev) : 0;
+                const isOverridden = !!(currentObserver && currentObserver.manualElev && Math.abs(elevVal - autoVal) >= 1);
+                elevResetBtn.style.display = isOverridden ? 'inline-block' : 'none';
+            }
+        }
+
+        function refreshViewsForObserverElev() {
+            if (currentEclipse) {
+                renderLocalSolarCircumstances();
+                renderLunarLimbRadar();
+                if (currentActiveView === 'telescopic') {
+                    renderTelescopicView();
+                }
+                updateShadowAtTime(simCurrentT);
+            }
+            requestRender();
+        }
+
+        const elevInputEl = getDOM('input-observer-elev');
+        const elevResetBtnEl = getDOM('btn-auto-elev');
+        if (elevInputEl) {
+            elevInputEl.addEventListener('input', () => {
+                const raw = parseFloat(elevInputEl.value);
+                if (!isNaN(raw)) {
+                    const clamped = Math.max(-500, Math.min(20000, Math.round(raw)));
+                    currentObserver.elev = clamped;
+                    currentObserver.manualElev = true;
+                    syncObserverElevUI();
+                    refreshViewsForObserverElev();
+                } else {
+                    const chLen = Math.max(4.5, (elevInputEl.value || '').length * 0.95);
+                    elevInputEl.style.width = chLen.toFixed(1) + 'ch';
+                }
+            });
+            elevInputEl.addEventListener('blur', () => {
+                const raw = parseFloat(elevInputEl.value);
+                if (!isNaN(raw)) {
+                    const clamped = Math.max(-500, Math.min(20000, Math.round(raw)));
+                    currentObserver.elev = clamped;
+                    currentObserver.manualElev = true;
+                } else {
+                    currentObserver.elev = currentObserver.autoElev || 0;
+                    currentObserver.manualElev = false;
+                }
+                elevInputEl.value = String(Math.round(currentObserver.elev || 0));
+                syncObserverElevUI();
+                refreshViewsForObserverElev();
+            });
+        }
+        if (elevResetBtnEl) {
+            elevResetBtnEl.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                currentObserver.elev = currentObserver.autoElev != null ? Math.round(currentObserver.autoElev) : 0;
+                currentObserver.manualElev = false;
+                syncObserverElevUI();
+                refreshViewsForObserverElev();
+            });
+        }
+
+        function updateObserverPosition(lat, lon, name, tz, elev = null) {
             currentObserver.lat = lat;
             currentObserver.lon = lon;
             const dmsCoordsStr = `${formatCoordDms(lat, true)} · ${formatCoordDms(lon, false)}`;
             currentObserver.name = (name && name !== 'Personalizado') ? name : dmsCoordsStr;
             currentObserver.tz = tz || getTimeZoneFromLon(lon);
+
+            const lookupSeq = ++_elevLookupSeq;
+            if (elev != null && isFinite(elev)) {
+                const roundedElev = Math.round(Number(elev));
+                currentObserver.elev = roundedElev;
+                currentObserver.autoElev = roundedElev;
+                currentObserver.manualElev = false;
+            } else {
+                currentObserver.elev = 0;
+                currentObserver.autoElev = 0;
+                currentObserver.manualElev = false;
+                if (!activeExtremeMode && typeof TerrainElevationProfile !== 'undefined' && typeof TerrainElevationProfile.fetchPointElevation === 'function') {
+                    TerrainElevationProfile.fetchPointElevation(lat, lon).then((demElev) => {
+                        if (lookupSeq !== _elevLookupSeq || currentObserver.manualElev) return;
+                        const cleanElev = (demElev != null && isFinite(demElev)) ? Math.round(demElev) : 0;
+                        currentObserver.elev = cleanElev;
+                        currentObserver.autoElev = cleanElev;
+                        syncObserverElevUI();
+                        refreshViewsForObserverElev();
+                    }).catch(() => {});
+                }
+            }
+            syncObserverElevUI();
 
             selectedLocation = {
                 lat,
@@ -1830,7 +1950,7 @@
             closeObserverDropdown();
             clearObserverExtremeMode();
             savedObserverBeforeExtreme = { ...preset };
-            updateObserverPosition(preset.lat, preset.lon, preset.name, preset.tz);
+            updateObserverPosition(preset.lat, preset.lon, preset.name, preset.tz, preset.elev);
         }
 
         function onObserverInputKeyDown(e) {
@@ -1923,7 +2043,9 @@
 
                     clearObserverExtremeMode();
 
-                    updateObserverPosition(lat, lon, coordsStr, userTz);
+                    const gpsAlt = (pos.coords && pos.coords.altitude != null && isFinite(pos.coords.altitude))
+                        ? pos.coords.altitude : null;
+                    updateObserverPosition(lat, lon, coordsStr, userTz, gpsAlt);
                 },
                 (err) => {
                     if (currentReqId !== gpsRequestId) return;
@@ -1957,13 +2079,21 @@
         }
         window.closeGlobe3DPopup = closeGlobe3DPopup;
 
-        function showGlobe3DPopup(lat, lon, locationName = null) {
+        function showGlobe3DPopup(lat, lon, locationName = null, elevMeters = null) {
             const popupEl = getDOM('globe-3d-popup');
             const contentEl = getDOM('globe-3d-popup-content');
             if (!popupEl || !contentEl) return;
 
+            let effElev = 0;
+            if (elevMeters != null && isFinite(elevMeters)) {
+                effElev = Math.round(Number(elevMeters));
+            } else if (currentObserver && currentObserver.lat != null &&
+                       Math.abs(currentObserver.lat - lat) < 0.005 && Math.abs(currentObserver.lon - lon) < 0.005) {
+                effElev = currentObserver.elev || 0;
+            }
+
             const circ = (currentEclipse && typeof calculateLocalSolarCircumstances === 'function')
-                ? calculateLocalSolarCircumstances(currentEclipse, lat, lon)
+                ? calculateLocalSolarCircumstances(currentEclipse, lat, lon, effElev)
                 : null;
 
             if (typeof EclipseMap2D !== 'undefined' && typeof EclipseMap2D.buildNasaPopupHtml === 'function') {
@@ -2328,7 +2458,7 @@
             if (!tbody || !currentEclipse) return;
             if (!activeContactRowId) activeContactRowId = 'MÁX';
 
-            const res = calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon);
+            const res = calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
             localCircumstancesCache = res;
 
             updateSidePanelLocationName();
@@ -2532,7 +2662,7 @@
             if (typeof TerrainElevationProfile !== 'undefined' && currentObserver && currentEclipse) {
                 const circ = (typeof localCircumstancesCache !== 'undefined' && localCircumstancesCache) 
                     ? localCircumstancesCache 
-                    : calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon);
+                    : calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
                 if (circ) {
                     TerrainElevationProfile.updateForCircumstances(currentObserver, currentEclipse, circ, key);
                 }
@@ -2862,7 +2992,7 @@
             ctx.scale(dpr, dpr);
 
             const t = parseFloat(timeSlider?.value) || 0;
-            const circ = localCircumstancesCache || calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon);
+            const circ = localCircumstancesCache || calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
             const p = circ ? circ.getParamsAtT(t) : null;
 
             const magNow = (p && p.delta < p.L1) ? Math.max(0, (p.L1 - p.delta) / (p.L1 + p.L2)) : 0;
@@ -3757,7 +3887,7 @@
         function exportSelectedEclipseToICal() {
             if (!currentEclipse) return;
             const ec = currentEclipse;
-            const res = calculateLocalSolarCircumstances(ec, currentObserver.lat, currentObserver.lon);
+            const res = calculateLocalSolarCircumstances(ec, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
             const dtStart = res && res.c1 ? res.c1.t : (res ? res.tMax - 1 : 0);
             const dtEnd = res && res.c4 ? res.c4.t : (res ? res.tMax + 1 : 2);
 
@@ -3968,10 +4098,13 @@
 
             const dtHours = (ec.dt || 0) / 3600;
 
-            const buildCircHtml = (lat, lon, titleName, isGEPoint = false) => {
-                const res = calculateLocalSolarCircumstances(ec, lat, lon);
+            const buildCircHtml = (lat, lon, titleName, isGEPoint = false, elevMeters = 0) => {
+                const res = calculateLocalSolarCircumstances(ec, lat, lon, elevMeters);
                 let html = `<b>${escapeXml(titleName)}</b><br/>`;
                 html += `<b>Coordenadas:</b> ${lat.toFixed(4)}°, ${lon.toFixed(4)}°<br/>`;
+                if (elevMeters) {
+                    html += `<b>Elevación:</b> ${Math.round(elevMeters)} m<br/>`;
+                }
                 if (isGEPoint) {
                     html += `<b>Catálogo:</b> #${ec.cat_no || ec.year} Saros ${ec.saros}<br/>`;
                     if (ec.central_duration) html += `<b>Duración en GE:</b> ${ec.central_duration}<br/>`;
@@ -4024,9 +4157,9 @@
                     kmlParts.push('      <Placemark>');
                     kmlParts.push(`        <name>${escapeXml(obsName)}</name>`);
                     kmlParts.push('        <styleUrl>#styleObserverPin</styleUrl>');
-                    kmlParts.push(`        <description><![CDATA[${buildCircHtml(currentObserver.lat, currentObserver.lon, obsName, false)}]]></description>`);
+                    kmlParts.push(`        <description><![CDATA[${buildCircHtml(currentObserver.lat, currentObserver.lon, obsName, false, currentObserver.elev || 0)}]]></description>`);
                     kmlParts.push('        <Point>');
-                    kmlParts.push(`          <coordinates>${normalizeLon(currentObserver.lon).toFixed(5)},${currentObserver.lat.toFixed(5)},0</coordinates>`);
+                    kmlParts.push(`          <coordinates>${normalizeLon(currentObserver.lon).toFixed(5)},${currentObserver.lat.toFixed(5)},${Math.round(currentObserver.elev || 0)}</coordinates>`);
                     kmlParts.push('        </Point>');
                     kmlParts.push('      </Placemark>');
                 }
@@ -4176,9 +4309,12 @@
                 return Math.asin(Math.max(-1, Math.min(1, sinH))) * DEG;
             };
 
-            const buildCircText = (lat, lon, isGEPoint = false) => {
-                const res = calculateLocalSolarCircumstances(ec, lat, lon);
+            const buildCircText = (lat, lon, isGEPoint = false, elevMeters = 0) => {
+                const res = calculateLocalSolarCircumstances(ec, lat, lon, elevMeters);
                 const lines = [];
+                if (elevMeters) {
+                    lines.push(`Elevación: ${Math.round(elevMeters)} m`);
+                }
                 if (isGEPoint) {
                     lines.push(`Mayor Eclipse (GE) - Catálogo #${ec.cat_no || ec.year} Saros ${ec.saros}`);
                     if (ec.central_duration) lines.push(`Duración máx: ${ec.central_duration}`);
@@ -4227,14 +4363,14 @@
                 // Caso 2: El observador ha elegido otra ubicación -> Punto del observador Y punto de GE
                 if (hasObserver) {
                     const obsName = currentObserver.name || 'Ubicación Observador';
-                    const obsCirc = calculateLocalSolarCircumstances(ec, currentObserver.lat, currentObserver.lon);
+                    const obsElev = Math.round(currentObserver.elev || 0);
+                    const obsCirc = calculateLocalSolarCircumstances(ec, currentObserver.lat, currentObserver.lon, obsElev);
                     const obsUtHours = (ec.t0 || 0) + (obsCirc && obsCirc.tMax != null ? obsCirc.tMax : 0) - dtHours;
-                    const obsAlt = (obsCirc && obsCirc.maxParams) ? obsCirc.maxParams.alt : 0;
                     gpxParts.push(`  <wpt lat="${currentObserver.lat.toFixed(5)}" lon="${normalizeLon(currentObserver.lon).toFixed(5)}">`);
-                    gpxParts.push(`    <ele>${obsAlt.toFixed(1)}</ele>`);
+                    gpxParts.push(`    <ele>${obsElev}</ele>`);
                     gpxParts.push(`    <time>${toIsoUtc(obsUtHours)}</time>`);
                     gpxParts.push(`    <name>${escapeXml(obsName)}</name>`);
-                    gpxParts.push(`    <desc>${escapeXml(buildCircText(currentObserver.lat, currentObserver.lon, false))}</desc>`);
+                    gpxParts.push(`    <desc>${escapeXml(buildCircText(currentObserver.lat, currentObserver.lon, false, obsElev))}</desc>`);
                     gpxParts.push('    <sym>Waypoint</sym>');
                     gpxParts.push('  </wpt>');
                 }
@@ -4301,6 +4437,9 @@
         let eclipseData = (typeof NASA_SOLAR_ECLIPSES !== 'undefined' && NASA_SOLAR_ECLIPSES.length > 0)
             ? NASA_SOLAR_ECLIPSES
             : [...PRESET_ECLIPSES];
+        if (typeof applyModernDeltaTToEclipse === 'function') {
+            eclipseData.forEach(applyModernDeltaTToEclipse);
+        }
         let currentEclipse = eclipseData.find(e => e.cat_no === 9568) || PRESET_ECLIPSES[1] || eclipseData[0];
         window.currentEclipse = currentEclipse;
         if (typeof EclipseMap2D !== 'undefined' && typeof EclipseMap2D.setEclipse === 'function') {
@@ -4551,14 +4690,14 @@
             }
 
             const { start, end } = getCenturyYears(centuryVal);
-            const cacheKey = `${currentObserver.lat.toFixed(4)},${currentObserver.lon.toFixed(4)},${centuryVal}`;
+            const cacheKey = `${currentObserver.lat.toFixed(4)},${currentObserver.lon.toFixed(4)},${Math.round(currentObserver.elev || 0)},${centuryVal}`;
             let visibleList = locationEclipsesCache.get(cacheKey);
 
             if (!visibleList) {
                 const candidates = eclipseData.filter(e => e.year >= start && e.year <= end);
                 visibleList = [];
                 for (const e of candidates) {
-                    const circ = calculateLocalSolarCircumstances(e, currentObserver.lat, currentObserver.lon);
+                    const circ = calculateLocalSolarCircumstances(e, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
                     if (circ && circ.isEclipsed) {
                         visibleList.push({ eclipse: e, circ });
                     }
@@ -4885,14 +5024,18 @@
                 const val = parseFloat(dtInputEl.value);
                 if (!isNaN(val)) {
                     currentEclipse.dt = val;
+                    const defaultDt = currentEclipse.default_dt != null ? currentEclipse.default_dt : currentEclipse.catalog_dt;
                     if (dtResetBtnEl) {
-                        dtResetBtnEl.style.display = (currentEclipse.catalog_dt != null && Math.abs(currentEclipse.dt - currentEclipse.catalog_dt) > 0.01) ? 'inline-block' : 'none';
+                        dtResetBtnEl.style.display = (defaultDt != null && Math.abs(currentEclipse.dt - defaultDt) > 0.01) ? 'inline-block' : 'none';
                     }
                     updateEclipseCardDynamicValues(currentEclipse);
                     if (activeExtremeMode) {
                         switchObserverExtreme(activeExtremeMode, true);
                     }
                     drawShadowPath(currentEclipse);
+                    if (typeof EclipseMap2D !== 'undefined' && EclipseMap2D.isLoaded && typeof EclipseMap2D.setEclipse === 'function') {
+                        EclipseMap2D.setEclipse(currentEclipse);
+                    }
                     updateShadowAtTime(simCurrentT);
                     renderLocalSolarCircumstances();
                     if (typeof currentActiveView !== 'undefined' && currentActiveView === 'telescopic') {
@@ -4906,10 +5049,11 @@
             dtInputEl.addEventListener('blur', () => {
                 if (!currentEclipse) return;
                 const val = parseFloat(dtInputEl.value);
+                const defaultDt = currentEclipse.default_dt != null ? currentEclipse.default_dt : currentEclipse.catalog_dt;
                 if (!isNaN(val)) {
                     dtInputEl.value = val.toFixed(1);
-                } else if (currentEclipse.catalog_dt != null) {
-                    currentEclipse.dt = currentEclipse.catalog_dt;
+                } else if (defaultDt != null) {
+                    currentEclipse.dt = defaultDt;
                     dtInputEl.value = Number(currentEclipse.dt).toFixed(1);
                 }
                 updateDtInputWidth(dtInputEl.value);
@@ -4923,8 +5067,10 @@
             dtResetBtnEl.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (!currentEclipse || currentEclipse.catalog_dt == null) return;
-                currentEclipse.dt = currentEclipse.catalog_dt;
+                if (!currentEclipse) return;
+                const defaultDt = currentEclipse.default_dt != null ? currentEclipse.default_dt : currentEclipse.catalog_dt;
+                if (defaultDt == null) return;
+                currentEclipse.dt = defaultDt;
                 if (dtInputEl) {
                     dtInputEl.value = Number(currentEclipse.dt).toFixed(1);
                     updateDtInputWidth(dtInputEl.value);
@@ -4935,6 +5081,9 @@
                     switchObserverExtreme(activeExtremeMode, true);
                 }
                 drawShadowPath(currentEclipse);
+                if (typeof EclipseMap2D !== 'undefined' && EclipseMap2D.isLoaded && typeof EclipseMap2D.setEclipse === 'function') {
+                    EclipseMap2D.setEclipse(currentEclipse);
+                }
                 updateShadowAtTime(simCurrentT);
                 renderLocalSolarCircumstances();
                 if (typeof currentActiveView !== 'undefined' && currentActiveView === 'telescopic') {
@@ -4970,6 +5119,9 @@
         // [getEclipseTimeBounds] Extraído a besselian_engine.js
 
         function selectEclipse(eclipse, autoRecenter = false) {
+            if (eclipse && typeof applyModernDeltaTToEclipse === 'function') {
+                applyModernDeltaTToEclipse(eclipse);
+            }
             currentEclipse = eclipse;
             window.currentEclipse = eclipse;
             if (typeof EclipseMap2D !== 'undefined' && typeof EclipseMap2D.setEclipse === 'function') {
@@ -5064,12 +5216,21 @@
 
             const dtInput = getDOM('input-custom-dt');
             const dtResetBtn = getDOM('btn-reset-dt');
+            const defaultDt = eclipse.default_dt != null ? eclipse.default_dt : eclipse.catalog_dt;
             if (dtInput) {
                 dtInput.value = (eclipse.dt != null) ? Number(eclipse.dt).toFixed(1) : '';
                 updateDtInputWidth(dtInput.value);
+                if (eclipse.dt_source === 'iers' && eclipse.catalog_dt != null) {
+                    dtInput.title = `TT - UT1 (IERS: ${Number(defaultDt).toFixed(1)} s · Catálogo NASA: ${Number(eclipse.catalog_dt).toFixed(1)} s)`;
+                } else {
+                    dtInput.title = 'Diferencia de tiempo TT - UT1 (haz clic para editar)';
+                }
             }
             if (dtResetBtn) {
-                dtResetBtn.style.display = (eclipse.catalog_dt != null && Math.abs(eclipse.dt - eclipse.catalog_dt) > 0.01) ? 'inline-block' : 'none';
+                dtResetBtn.style.display = (defaultDt != null && Math.abs(eclipse.dt - defaultDt) > 0.01) ? 'inline-block' : 'none';
+                dtResetBtn.title = (eclipse.dt_source === 'iers')
+                    ? 'Restablecer al valor recomendado'
+                    : 'Restablecer al valor oficial del catálogo';
             }
 
             const catElem = getDOM('card-cat-no');

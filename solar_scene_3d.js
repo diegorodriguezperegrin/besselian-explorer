@@ -3029,7 +3029,7 @@ var cloudsMesh = null;
             // Actualizar etiqueta de fase dinámica en la cabecera del reproductor con dirty checking
             if (!_elPhaseLabel) _elPhaseLabel = getDOM('player-phase-label');
             if (_elPhaseLabel) {
-                const circ = localCircumstancesCache || (currentObserver && calculateLocalSolarCircumstances(e, currentObserver.lat, currentObserver.lon));
+                const circ = localCircumstancesCache || (currentObserver && calculateLocalSolarCircumstances(e, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0));
                 let targetPhaseHtml = '';
 
                 if (window.isLiveMode) {

@@ -102,6 +102,11 @@
     'Datos:': 'Dades:',
     'Altimetría:': 'Altimetria:',
     'Restablecer al valor oficial del catálogo': 'Restablir al valor oficial del catàleg',
+    'Restablecer al valor recomendado': 'Restablir al valor recomanat',
+    'Elevación': 'Elevació',
+    'Altitud del observador sobre el nivel del mar / elipsoide WGS84 (afecta paralaje y contactos con Sol bajo)': 'Altitud de l\'observador sobre el nivell del mar / el·lipsoide WGS84 (afecta paral·laxi i contactes amb Sol baix)',
+    'Altitud del observador en metros (haz clic para editar)': 'Altitud de l\'observador en metres (fes clic per editar)',
+    'Restablecer elevación del terreno (DEM)': 'Restablir elevació del terreny (DEM)',
     'Diferencia de tiempo TT - UT1 (Tiempo Terrestre - Tiempo Universal)': 'Diferència de temps TT - UT1 (Temps Terrestre - Temps Universal)',
     'Diferencia de tiempo TT - UT1 (haz clic para editar)': 'Diferència de temps TT - UT1 (fes clic per editar)',
 
@@ -358,6 +363,11 @@
     'Datos:': 'Data:',
     'Altimetría:': 'Altimetry:',
     'Restablecer al valor oficial del catálogo': 'Reset to official catalog value',
+    'Restablecer al valor recomendado': 'Reset to recommended value',
+    'Elevación': 'Elevation',
+    'Altitud del observador sobre el nivel del mar / elipsoide WGS84 (afecta paralaje y contactos con Sol bajo)': 'Observer altitude above sea level / WGS84 ellipsoid (affects parallax and low-Sun contacts)',
+    'Altitud del observador en metros (haz clic para editar)': 'Observer altitude in meters (click to edit)',
+    'Restablecer elevación del terreno (DEM)': 'Reset to terrain elevation (DEM)',
     'Diferencia de tiempo TT - UT1 (Tiempo Terrestre - Tiempo Universal)': 'Time difference TT - UT1 (Terrestrial Time - Universal Time)',
     'Diferencia de tiempo TT - UT1 (haz clic para editar)': 'Time difference TT - UT1 (click to edit)',
 

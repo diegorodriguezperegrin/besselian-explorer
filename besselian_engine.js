@@ -12,6 +12,56 @@ function getEarthRotationAngleDeg(dtSec) {
     return dtSec ? 1.0027379 * (dtSec / 240.0) : 0;
 }
 
+// Tabla moderna IERS / USNO de Delta T (TT - UT1 en segundos) para 2006-2031
+var MODERN_DELTA_T_TABLE = [
+    [2006, 64.85], [2007, 65.15], [2008, 65.46], [2009, 65.78], [2010, 66.07],
+    [2011, 66.32], [2012, 66.60], [2013, 66.91], [2014, 67.28], [2015, 67.64],
+    [2016, 68.10], [2017, 68.59], [2018, 68.97], [2019, 69.22], [2020, 69.36],
+    [2021, 69.36], [2022, 69.29], [2023, 69.20], [2024, 69.18], [2025, 69.14],
+    [2026, 69.11], [2027, 69.10], [2028, 69.08], [2029, 69.07], [2030, 69.08],
+    [2031, 69.09]
+];
+
+function getModernDeltaT(year, month = 1, day = 1, catalogDt = null) {
+    const y = year + ((month || 1) - 1) / 12 + ((day || 1) - 1) / 365.25;
+    if (y < 2006.0 || y >= 2350.0) return null;
+
+    if (y <= 2031.0) {
+        for (let i = 0; i < MODERN_DELTA_T_TABLE.length - 1; i++) {
+            const [y0, dt0] = MODERN_DELTA_T_TABLE[i];
+            const [y1, dt1] = MODERN_DELTA_T_TABLE[i + 1];
+            if (y >= y0 && y <= y1) {
+                const frac = (y - y0) / (y1 - y0);
+                return dt0 + frac * (dt1 - dt0);
+            }
+        }
+        return MODERN_DELTA_T_TABLE[MODERN_DELTA_T_TABLE.length - 1][1];
+    }
+
+    const dy = y - 2029.0;
+    const modernVal = 69.07 + 0.00525 * dy * dy + 0.007 * dy;
+    if (y <= 2150.0) return modernVal;
+
+    if (catalogDt != null && isFinite(catalogDt)) {
+        const w = 0.5 * (1.0 + Math.cos(Math.PI * (y - 2150.0) / 200.0));
+        return w * modernVal + (1.0 - w) * catalogDt;
+    }
+    return modernVal;
+}
+
+function applyModernDeltaTToEclipse(eclipse) {
+    if (!eclipse || eclipse._modernDtApplied) return eclipse;
+    if (eclipse.catalog_dt == null) {
+        eclipse.catalog_dt = eclipse.dt;
+    }
+    const modern = getModernDeltaT(eclipse.year, eclipse.month, eclipse.day, eclipse.catalog_dt);
+    eclipse.default_dt = (modern != null) ? Number(modern.toFixed(1)) : eclipse.catalog_dt;
+    eclipse.dt_source = (modern != null) ? 'iers' : 'catalog';
+    eclipse.dt = eclipse.default_dt;
+    eclipse._modernDtApplied = true;
+    return eclipse;
+}
+
 function getJulianDay(year, month, day, hour = 0) {
     let Y = year;
     let M = month;
@@ -122,7 +172,7 @@ function calculatePhysicalObscuration(d, rS, rM) {
     return Math.max(0.0, Math.min(1.0, area / (Math.PI * r1sq)));
 }
 
-function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg) {
+function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg, elevMeters = 0) {
     if (!eclipse) return null;
     const phi = latDeg * RAD;
     
@@ -131,8 +181,12 @@ function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg) {
     const cosPhi = Math.cos(phi);
     const C = 1 / Math.sqrt(1 - e2 * sinPhi * sinPhi);
     const S = (1 - e2) * C;
-    const rhoCosPhi = C * cosPhi;
-    const rhoSinPhi = S * sinPhi;
+    const h = (elevMeters != null && isFinite(elevMeters)) ? Number(elevMeters) : 0;
+    const aEarthMeters = 6378137.0; // Radio ecuatorial WGS84 (m)
+    const hOverA = h / aEarthMeters;
+    const rhoCosPhi = (C + hOverA) * cosPhi;
+    const rhoSinPhi = (S + hOverA) * sinPhi;
+    const horizonDipDeg = h > 0 ? 0.0321 * Math.sqrt(h) : 0;
     
     const t0 = eclipse.t0 || 0;
     const dt = eclipse.dt || 0;
@@ -194,7 +248,7 @@ function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg) {
             minDelta = p.delta;
             tMaxEclipse = t;
         }
-        if (p.delta < p.L1 && (p.alt > -1.0 || p.zeta > 0)) {
+        if (p.delta < p.L1 && (p.alt > -(1.0 + horizonDipDeg) || p.zeta > 0)) {
             hasVisibleDaylightEclipse = true;
         }
     }
@@ -209,7 +263,7 @@ function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg) {
     tMaxEclipse = (left + right) / 2;
     const maxP = getParamsAtT(tMaxEclipse);
     
-    const isEclipsed = (maxP.delta < maxP.L1) && (hasVisibleDaylightEclipse || maxP.alt > -1.0 || maxP.zeta > 0);
+    const isEclipsed = (maxP.delta < maxP.L1) && (hasVisibleDaylightEclipse || maxP.alt > -(1.0 + horizonDipDeg) || maxP.zeta > 0);
     const maxMag = isEclipsed ? Math.max(0, (maxP.L1 - maxP.delta) / (maxP.L1 + maxP.L2)) : 0;
     const isTotal = isEclipsed && (maxP.delta < Math.abs(maxP.L2)) && (maxP.L2 < 0);
     const isAnnular = isEclipsed && (maxP.delta < Math.abs(maxP.L2)) && (maxP.L2 > 0);
@@ -301,6 +355,7 @@ function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg) {
         p2Deg,
         p3Deg,
         p4Deg,
+        elevMeters: h,
         getParamsAtT
     };
 }

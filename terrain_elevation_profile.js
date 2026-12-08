@@ -34,6 +34,7 @@
     // Cachés en memoria
     const tileCache = new Map(); // key -> Uint8ClampedArray (256x256x4)
     const profileCache = new Map(); // key -> profileResult
+    const pointElevCache = new Map(); // key -> elevationMeters
 
     // Estado activo
     let activeDistanceKm = 10; // 10 km por defecto (igual que visualizadores IGN)
@@ -166,6 +167,50 @@
         if (!resp.ok) throw new Error(`Open-Meteo HTTP ${resp.status}`);
         const data = await resp.json();
         return data.elevation || [];
+    }
+
+    /**
+     * Obtiene la elevación puntual del terreno (en metros) para una coordenada (lat, lon)
+     * usando teselas AWS Terrarium con fallback a Open-Meteo y caché en memoria.
+     */
+    async function fetchPointElevation(lat, lon) {
+        if (lat == null || lon == null || !isFinite(lat) || !isFinite(lon)) return 0;
+        const key = `${Number(lat).toFixed(4)},${Number(lon).toFixed(4)}`;
+        if (pointElevCache.has(key)) {
+            return pointElevCache.get(key);
+        }
+
+        let elev = null;
+        try {
+            const t = latLonToTile(lat, lon, DEFAULT_ZOOM);
+            const tileData = await fetchTerrariumTile(t.z, t.x, t.y);
+            if (tileData) {
+                elev = getElevationFromTileData(tileData, lat, lon, t.z, t.x, t.y);
+            }
+        } catch (err) {
+            // Silencioso; pasamos a Open-Meteo
+        }
+
+        if (elev == null || !isFinite(elev)) {
+            try {
+                const om = await fetchElevationsOpenMeteo([{ lat: Number(lat), lon: Number(lon) }]);
+                if (om && om[0] != null && isFinite(om[0])) {
+                    elev = Number(om[0]);
+                }
+            } catch (err) {
+                elev = 0;
+            }
+        }
+
+        if (elev == null || !isFinite(elev)) elev = 0;
+        // Evitar pequeñas profundidades costeras/oceánicas negativas (-1 m .. 0 m)
+        const normalized = (elev > -2 && elev < 0) ? 0 : Math.round(elev);
+        if (pointElevCache.size >= 200) {
+            const firstKey = pointElevCache.keys().next().value;
+            pointElevCache.delete(firstKey);
+        }
+        pointElevCache.set(key, normalized);
+        return normalized;
     }
 
     /**
@@ -1086,8 +1131,11 @@
         modal.style.display = 'flex';
 
         // Calcular circunstancias para este punto
+        const obsElev = (typeof currentObserver !== 'undefined' && currentObserver &&
+            Math.abs(currentObserver.lat - lat) < 0.001 && Math.abs(currentObserver.lon - lon) < 0.001)
+            ? (currentObserver.elev || 0) : 0;
         const circ = (typeof calculateLocalSolarCircumstances === 'function' && typeof currentEclipse !== 'undefined')
-            ? calculateLocalSolarCircumstances(currentEclipse, lat, lon)
+            ? calculateLocalSolarCircumstances(currentEclipse, lat, lon, obsElev)
             : null;
 
         const modalCanvas = document.getElementById('modal-canvas-profile');
@@ -1166,6 +1214,7 @@
     // Exponer API global
     window.TerrainElevationProfile = {
         computeProfileData,
+        fetchPointElevation,
         renderProfileChart,
         updateForCircumstances,
         setDistance,

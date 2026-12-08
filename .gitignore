@@ -6,3 +6,6 @@ scratch/
 *.backup.*
 audit_report.json
 revisar_modo_envivo_con_modelo_local.py
+ephemeris_cache/
+*.bsp
+__pycache__/
