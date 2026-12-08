@@ -1559,42 +1559,72 @@ function computeUmbraPolygon(eclipse, t) {
     const l2 = (eclipse.l20 || 0.008) + (eclipse.l21 || 0)*t + (eclipse.l22 || 0)*t*t;
 
     const d = ((eclipse.d0 || 0) + (eclipse.d1 || 0)*t + (eclipse.d2 || 0)*t*t) * Math.PI / 180;
-    const cosD = Math.cos(d);
-    const rho1_sq = 1.0 - 0.006694385 * cosD * cosD;
+    const sinD = Math.sin(d), cosD = Math.cos(d);
+    const e2 = 0.006694385;
+    const rho1_sq = 1.0 - e2 * cosD * cosD;
+    const A = rho1_sq;
     const rho1 = Math.sqrt(rho1_sq);
 
     const y1 = y / rho1;
     const r_center_sq = x*x + y1*y1;
 
-    if (r_center_sq > (1.0 + Math.abs(l2) * 1.5) * (1.0 + Math.abs(l2) * 1.5)) return null;
-
     const tanF2 = eclipse.tan_f2 || 0.00457;
+    const l2Bound = Math.abs(l2) + tanF2;
+    if (r_center_sq > (1.0 + l2Bound * 1.5) * (1.0 + l2Bound * 1.5)) return null;
+
     const zetaCenter = Math.sqrt(Math.max(0.0, 1.0 - r_center_sq));
     const typeCode = (eclipse.eclipse_type || '').toUpperCase();
     const isHybrid = typeCode.startsWith('H');
     const isTotal = typeCode.startsWith('T');
 
-    let L2_eff = 0;
-    if (isHybrid) {
-        const L2_local = l2 - zetaCenter * tanF2;
-        if (L2_local >= 0) return null;
-        L2_eff = -L2_local;
-    } else if (isTotal) {
-        L2_eff = Math.abs(l2) + zetaCenter * tanF2;
-    } else {
-        L2_eff = Math.max(0.0001, l2 - zetaCenter * tanF2);
-    }
+    const computeLocalZeta = (px, py) => {
+        const B = e2 * py * sinD * cosD;
+        const py1 = py / rho1;
+        if (px * px + py1 * py1 >= 1.0) {
+            return Math.max(0.0, -B / A);
+        }
+        const K = (1.0 - e2) * px * px + py * py * (1.0 - e2 * sinD * sinD);
+        const C_term = K - (1.0 - e2);
+        const discr = Math.max(0.0, B * B - A * C_term);
+        return Math.max(0.0, (-B + Math.sqrt(discr)) / A);
+    };
 
-    if (L2_eff <= 0.00001) return null;
+    const evalL2Eff = (zeta) => {
+        if (isHybrid) {
+            const L2_local = l2 - zeta * tanF2;
+            return L2_local < 0 ? -L2_local : 0;
+        }
+        if (isTotal) {
+            return Math.abs(l2) + zeta * tanF2;
+        }
+        return Math.max(0.0001, l2 - zeta * tanF2);
+    };
+
+    if (isHybrid && evalL2Eff(1.0) <= 0.00001) return null;
+    const L2_init = isHybrid
+        ? Math.max(0.0001, evalL2Eff(Math.max(zetaCenter, 0.5)))
+        : evalL2Eff(zetaCenter);
+    if (!isHybrid && L2_init <= 0.00001) return null;
 
     const N = 64;
     const getPointAtAngle = (ang) => {
         const cosA = Math.cos(ang), sinA = Math.sin(ang);
-        const px = x + L2_eff * cosA;
-        const py = y + L2_eff * sinA;
+        let r = L2_init;
+        for (let iter = 0; iter < 4; iter++) {
+            const pxIter = x + r * cosA;
+            const pyIter = y + r * sinA;
+            const nextR = evalL2Eff(computeLocalZeta(pxIter, pyIter));
+            if (Math.abs(nextR - r) < 1e-8) {
+                r = nextR;
+                break;
+            }
+            r = nextR;
+        }
+        const px = x + r * cosA;
+        const py = y + r * sinA;
         const py1 = py / rho1;
         const r1_sq = px * px + py1 * py1;
-        return { ang, px, py, py1, r1_sq, inside: r1_sq <= 1.0 };
+        return { ang, px, py, py1, r1_sq, inside: (r > 0.00001 && r1_sq <= 1.0) };
     };
 
     const circlePts = [];
