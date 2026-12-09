@@ -59,7 +59,7 @@
     <link rel="stylesheet" href="shared.css?v=20261209_v1">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_eclipses.js?v=20261208_v2" defer></script>
+    <script src="i18n_eclipses.js?v=20261209_v1" defer></script>
     <!-- Precarga de textura terrestre 2K y nubes -->
     <link rel="preload" as="image" href="earth_topo_2048.jpg" crossorigin="anonymous">
     <link rel="preload" as="image" href="earth_clouds_1024.png" crossorigin="anonymous">
@@ -906,6 +906,7 @@
                 <div style="display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;">
                     <input type="number" id="input-observer-elev" class="stat-input-dt" min="-500" max="20000" step="10" value="0" title="Altitud del observador en metros (haz clic para editar)" aria-label="Elevación del observador en metros">
                     <span style="color: #f8fafc; font-weight: 400; font-size: 0.73rem; font-family: var(--font-body);">m</span>
+                    <span style="color: var(--text-secondary); font-size: 0.67rem; font-family: var(--font-body); opacity: 0.85; margin-left: 3px; white-space: nowrap;">(-500 a 20000)</span>
                     <button id="btn-auto-elev" style="display: none; background: transparent; border: none; color: #38bdf8; cursor: pointer; padding: 0; margin-left: 2px; font-size: 0.65rem; opacity: 0.85;" title="Restablecer elevación del terreno (DEM)" aria-label="Restablecer elevación del terreno">
                         <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                     </button>

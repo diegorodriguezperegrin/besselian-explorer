@@ -368,6 +368,7 @@
     'Altitud del observador sobre el nivel del mar / elipsoide WGS84 (afecta paralaje y contactos con Sol bajo)': 'Observer altitude above sea level / WGS84 ellipsoid (affects parallax and low-Sun contacts)',
     'Altitud del observador en metros (haz clic para editar)': 'Observer altitude in meters (click to edit)',
     'Restablecer elevación del terreno (DEM)': 'Reset to terrain elevation (DEM)',
+    '(-500 a 20000)': '(-500 to 20000)',
     'Diferencia de tiempo TT - UT1 (Tiempo Terrestre - Tiempo Universal)': 'Time difference TT - UT1 (Terrestrial Time - Universal Time)',
     'Diferencia de tiempo TT - UT1 (haz clic para editar)': 'Time difference TT - UT1 (click to edit)',
 
