@@ -697,6 +697,133 @@
             color: var(--text-dim);
         }
 
+        .focus-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem 0.85rem;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 0.7rem;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            font-size: 0.78rem;
+        }
+
+        .focus-banner-main {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem 0.7rem;
+            min-width: 0;
+        }
+
+        .focus-banner-title {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .focus-banner-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.16rem 0.5rem;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.71rem;
+            font-weight: 600;
+        }
+
+        .focus-banner-status.is-visible {
+            background: rgba(52, 211, 153, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            color: #6ee7b7;
+        }
+
+        .focus-banner-status.is-daytime {
+            background: rgba(251, 191, 36, 0.15);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fcd34d;
+        }
+
+        .focus-banner-status.is-below {
+            background: rgba(248, 113, 113, 0.14);
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            color: #fca5a5;
+        }
+
+        .focus-banner-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-shrink: 0;
+        }
+
+        .focus-banner-btn {
+            padding: 0.22rem 0.55rem;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: rgba(56, 189, 248, 0.12);
+            color: #7dd3fc;
+            font-family: var(--font-heading);
+            font-size: 0.71rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .focus-banner-btn:hover {
+            background: rgba(56, 189, 248, 0.24);
+            color: #ffffff;
+        }
+
+        .focus-banner-btn.focus-clear {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-subtle);
+            color: var(--text-muted);
+            padding: 0.22rem 0.45rem;
+        }
+
+        .focus-banner-btn.focus-clear:hover {
+            color: var(--text-main);
+            border-color: rgba(248, 113, 113, 0.5);
+        }
+
+        :root[data-theme="light"] .focus-banner {
+            background: rgba(91, 40, 156, 0.06);
+            border-color: rgba(91, 40, 156, 0.26);
+        }
+
+        :root[data-theme="light"] .focus-banner-status.is-visible {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: #047857;
+        }
+
+        :root[data-theme="light"] .focus-banner-status.is-daytime {
+            background: rgba(217, 119, 6, 0.14);
+            border-color: rgba(217, 119, 6, 0.4);
+            color: #b45309;
+        }
+
+        :root[data-theme="light"] .focus-banner-status.is-below {
+            background: rgba(220, 38, 38, 0.12);
+            border-color: rgba(220, 38, 38, 0.35);
+            color: #b91c1c;
+        }
+
+        :root[data-theme="light"] .focus-banner-btn {
+            background: rgba(91, 40, 156, 0.1);
+            border-color: rgba(91, 40, 156, 0.35);
+            color: #5b289c;
+        }
+
+        :root[data-theme="light"] .focus-banner-btn:hover {
+            background: rgba(91, 40, 156, 0.2);
+            color: #3b1768;
+        }
+
         /* Modo claro Cosmos Mataró (reglas base compartidas en cosmos_theme.css) */
         @media (max-width: 980px) {
             .weather-side-stack {
@@ -743,7 +870,7 @@
                 <p>COSMOS MATARÓ</p>
             </div>
             <div class="header-nav-links">
-                <a class="nav-pill-link" href="skycal.html" data-i18n="navSkycal">Efemérides</a>
+                <a class="nav-pill-link" id="nav-link-skycal" href="skycal.html" target="_blank" rel="noopener" onclick="updateSkycalHeaderLink(this)" data-i18n="navSkycal">Efemérides</a>
                 <a class="nav-pill-link" href="calculadora.html" data-i18n="navCalc">Calculadora</a>
                 <div id="loc-pill-container" class="loc-pill-container">
                     <div class="loc-pill-box">
@@ -803,6 +930,16 @@
                     <button type="button" class="ctrl-btn" onclick="shiftTime(3600000)">+1 h</button>
                     <button type="button" class="ctrl-btn" onclick="shiftTime(86400000)">+1 d</button>
                     <input type="datetime-local" id="dt-picker" class="dt-input" step="1" onchange="onDatetimePicked(this.value)">
+                </div>
+            </div>
+            <div id="focus-banner" class="focus-banner" style="display: none;" role="status" aria-live="polite">
+                <div class="focus-banner-main">
+                    <span class="focus-banner-title" id="focus-banner-title"></span>
+                    <span class="focus-banner-status" id="focus-banner-status"></span>
+                </div>
+                <div class="focus-banner-actions">
+                    <button type="button" class="focus-banner-btn" id="btn-focus-center" onclick="centerOnFocusTargets(true)" data-i18n="focusCenter">Centrar</button>
+                    <button type="button" class="focus-banner-btn focus-clear" id="btn-focus-clear" onclick="clearFocusTargets()" data-i18n-title="focusClearTitle" title="Quitar resaltado" aria-label="Quitar resaltado">✕</button>
                 </div>
             </div>
 
@@ -897,6 +1034,16 @@
                 moonName: "Luna",
                 illumLbl: "Ilum.",
                 planets: { Mercury: "Mercurio", Venus: "Venus", Mars: "Marte", Jupiter: "Júpiter", Saturn: "Saturno", Uranus: "Urano", Neptune: "Neptuno" },
+                focusCenter: "Centrar",
+                focusClearTitle: "Quitar resaltado",
+                focusVisible: "Visible",
+                focusAboveHorizon: "Sobre el horizonte",
+                focusDaytime: "De día / crepúsculo (sobre el horizonte)",
+                focusBelowHorizon: "Bajo el horizonte a esa hora",
+                focusAltLabel: "Alt",
+                focusAzLabel: "Az",
+                focusSunLabel: "Sol",
+                focusStars: { Aldebaran: "Aldebarán", Pollux: "Pólux", Regulus: "Régulo", Spica: "Espiga", Antares: "Antares" },
                 footerText: "Cosmos Mataró — Planisferio celeste interactivo con efemérides propias (Meeus / JPL). Previsión meteorológica y geocodificación mediante <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>."
             },
             ca: {
@@ -954,6 +1101,16 @@
                 moonName: "Lluna",
                 illumLbl: "Il·lum.",
                 planets: { Mercury: "Mercuri", Venus: "Venus", Mars: "Mart", Jupiter: "Júpiter", Saturn: "Saturn", Uranus: "Urà", Neptune: "Neptú" },
+                focusCenter: "Centrar",
+                focusClearTitle: "Treure ressaltat",
+                focusVisible: "Visible",
+                focusAboveHorizon: "Sobre l'horitzó",
+                focusDaytime: "De dia / crepuscle (sobre l'horitzó)",
+                focusBelowHorizon: "Sota l'horitzó a aquesta hora",
+                focusAltLabel: "Alt",
+                focusAzLabel: "Az",
+                focusSunLabel: "Sol",
+                focusStars: { Aldebaran: "Aldebaran", Pollux: "Pòl·lux", Regulus: "Règul", Spica: "Espiga", Antares: "Antares" },
                 footerText: "Cosmos Mataró — Planisferi celest interactiu amb efemèrides pròpies (Meeus / JPL). Previsió meteorològica i geocodificació mitjançant <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>."
             },
             en: {
@@ -1011,6 +1168,16 @@
                 moonName: "Moon",
                 illumLbl: "Illum.",
                 planets: { Mercury: "Mercury", Venus: "Venus", Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus", Neptune: "Neptune" },
+                focusCenter: "Center",
+                focusClearTitle: "Clear highlight",
+                focusVisible: "Visible",
+                focusAboveHorizon: "Above horizon",
+                focusDaytime: "Daytime / twilight (above horizon)",
+                focusBelowHorizon: "Below horizon at this time",
+                focusAltLabel: "Alt",
+                focusAzLabel: "Az",
+                focusSunLabel: "Sun",
+                focusStars: { Aldebaran: "Aldebaran", Pollux: "Pollux", Regulus: "Regulus", Spica: "Spica", Antares: "Antares" },
                 footerText: "Cosmos Mataró — Interactive celestial planisphere powered by custom ephemerides (Meeus / JPL). Weather forecast & geocoding by <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>."
             }
         };
@@ -1108,6 +1275,8 @@
         };
 
         let renderedObjects = [];
+        let activeFocusTokens = [];
+        let activeFocusLabel = '';
 
         function t(k) {
             return (I18N[currentLang] && I18N[currentLang][k] !== undefined)
@@ -1195,13 +1364,17 @@
 
         // Radiantes de lluvias de meteoros (mes 1-12, día pico, RA°, Dec°, nombre)
         const METEOR_RADIANTS = [
-            { m: 1,  d: 3,  ra: 230, dec: 49,  name: { es: "Cuadrántidas", ca: "Quadràntids", en: "Quadrantids" } },
-            { m: 4,  d: 22, ra: 271, dec: 34,  name: { es: "Líridas", ca: "Lírids", en: "Lyrids" } },
-            { m: 5,  d: 6,  ra: 338, dec: -1,  name: { es: "Eta Acuáridas", ca: "Eta Aquàrids", en: "Eta Aquariids" } },
-            { m: 8,  d: 12, ra: 48,  dec: 58,  name: { es: "Perseidas", ca: "Perseids", en: "Perseids" } },
-            { m: 10, d: 21, ra: 95,  dec: 16,  name: { es: "Oriónidas", ca: "Oriònids", en: "Orionids" } },
-            { m: 11, d: 17, ra: 152, dec: 22,  name: { es: "Leónidas", ca: "Leònids", en: "Leonids" } },
-            { m: 12, d: 14, ra: 112, dec: 33,  name: { es: "Gemínidas", ca: "Gemínids", en: "Geminids" } }
+            { id: "Quadrantids",     m: 1,  d: 3,  ra: 230, dec: 49,  name: { es: "Cuadrántidas", ca: "Quadràntids", en: "Quadrantids" } },
+            { id: "Lyrids",          m: 4,  d: 22, ra: 271, dec: 34,  name: { es: "Líridas", ca: "Lírids", en: "Lyrids" } },
+            { id: "EtaAquariids",    m: 5,  d: 6,  ra: 338, dec: -1,  name: { es: "Eta Acuáridas", ca: "Eta Aquàrids", en: "Eta Aquariids" } },
+            { id: "DeltaAquariids",  m: 7,  d: 30, ra: 340, dec: -16, name: { es: "Delta Acuáridas", ca: "Delta Aquàrids", en: "Delta Aquariids" } },
+            { id: "Perseids",        m: 8,  d: 12, ra: 48,  dec: 58,  name: { es: "Perseidas", ca: "Perseids", en: "Perseids" } },
+            { id: "Orionids",        m: 10, d: 21, ra: 95,  dec: 16,  name: { es: "Oriónidas", ca: "Oriònids", en: "Orionids" } },
+            { id: "SouthernTaurids", m: 11, d: 5,  ra: 52,  dec: 14,  name: { es: "Táuridas del Sur", ca: "Tàurids del Sud", en: "Southern Taurids" } },
+            { id: "NorthernTaurids", m: 11, d: 12, ra: 58,  dec: 22,  name: { es: "Táuridas del Norte", ca: "Tàurids del Nord", en: "Northern Taurids" } },
+            { id: "Leonids",         m: 11, d: 17, ra: 152, dec: 22,  name: { es: "Leónidas", ca: "Leònids", en: "Leonids" } },
+            { id: "Geminids",        m: 12, d: 14, ra: 112, dec: 33,  name: { es: "Gemínidas", ca: "Gemínids", en: "Geminids" } },
+            { id: "Ursids",          m: 12, d: 22, ra: 217, dec: 76,  name: { es: "Úrsidas", ca: "Úrsids", en: "Ursids" } }
         ];
 
         // Objetos de cielo profundo destacados (J2000: id, ra°, dec°, mag, tipo, nombre)
@@ -1407,6 +1580,56 @@
                     ctx.fill();
                 }
             }
+            // Resaltado de astros enfocados (desde Efemérides)
+            if (activeFocusTokens.length > 0) {
+                const resolvedTargets = activeFocusTokens
+                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
+                    .filter(Boolean);
+                const visiblePts = [];
+                resolvedTargets.forEach(item => {
+                    if (item.alt >= 0) {
+                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
+                        if (p) visiblePts.push({ item, p });
+                    }
+                });
+                if (visiblePts.length === 2) {
+                    ctx.save();
+                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
+                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                visiblePts.forEach(({ item, p }) => {
+                    ctx.save();
+                    ctx.strokeStyle = item.color || "#38bdf8";
+                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
+                    ctx.shadowBlur = 8;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
+                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
+                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
+                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                updateFocusBanner(resolvedTargets, sunAltAz.alt);
+            } else {
+                const bannerEl = document.getElementById('focus-banner');
+                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
+                if (activeFocusLabel) {
+                    updateFocusBanner([], sunAltAz.alt);
+                }
+            }
+
             ctx.restore();
             ctx.beginPath();
             ctx.strokeStyle = '#94a3b8';
@@ -1591,7 +1814,57 @@
                         ctx.textBaseline = "middle";
                         ctx.fillText(name, p.x + radius + 3, p.y);
                     }
+                    // Resaltado de astros enfocados (desde Efemérides)
+            if (activeFocusTokens.length > 0) {
+                const resolvedTargets = activeFocusTokens
+                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
+                    .filter(Boolean);
+                const visiblePts = [];
+                resolvedTargets.forEach(item => {
+                    if (item.alt >= 0) {
+                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
+                        if (p) visiblePts.push({ item, p });
+                    }
+                });
+                if (visiblePts.length === 2) {
+                    ctx.save();
+                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
+                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
+                    ctx.stroke();
                     ctx.restore();
+                }
+                visiblePts.forEach(({ item, p }) => {
+                    ctx.save();
+                    ctx.strokeStyle = item.color || "#38bdf8";
+                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
+                    ctx.shadowBlur = 8;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
+                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
+                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
+                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                updateFocusBanner(resolvedTargets, sunAltAz.alt);
+            } else {
+                const bannerEl = document.getElementById('focus-banner');
+                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
+                if (activeFocusLabel) {
+                    updateFocusBanner([], sunAltAz.alt);
+                }
+            }
+
+            ctx.restore();
                     if (name) {
                         renderedObjects.push({ x: p.x, y: p.y, r: Math.max(8, radius + 5), name, info: `mag ${mag.toFixed(2)}`, alt: aa.alt, az: aa.az, ra, dec });
                     }
@@ -1649,7 +1922,57 @@
                         ctx.textBaseline = "middle";
                         ctx.fillText(dso.id, p.x + 6.5, p.y);
                     }
+                    // Resaltado de astros enfocados (desde Efemérides)
+            if (activeFocusTokens.length > 0) {
+                const resolvedTargets = activeFocusTokens
+                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
+                    .filter(Boolean);
+                const visiblePts = [];
+                resolvedTargets.forEach(item => {
+                    if (item.alt >= 0) {
+                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
+                        if (p) visiblePts.push({ item, p });
+                    }
+                });
+                if (visiblePts.length === 2) {
+                    ctx.save();
+                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
+                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
+                    ctx.stroke();
                     ctx.restore();
+                }
+                visiblePts.forEach(({ item, p }) => {
+                    ctx.save();
+                    ctx.strokeStyle = item.color || "#38bdf8";
+                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
+                    ctx.shadowBlur = 8;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
+                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
+                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
+                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                updateFocusBanner(resolvedTargets, sunAltAz.alt);
+            } else {
+                const bannerEl = document.getElementById('focus-banner');
+                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
+                if (activeFocusLabel) {
+                    updateFocusBanner([], sunAltAz.alt);
+                }
+            }
+
+            ctx.restore();
                     const fullName = `${dso.id} — ${dso.name[currentLang] || dso.name.es}`;
                     const typeLbl = (dsoTypes && dsoTypes[dso.type]) || dso.type;
                     renderedObjects.push({
@@ -1666,13 +1989,14 @@
                 });
             }
 
-            // Radiantes de lluvias de meteoros activas (±7 días)
+            // Radiantes de lluvias de meteoros activas (±7 días o enfocadas por URL)
             const curMonth = simDate.getUTCMonth() + 1;
             const curDay = simDate.getUTCDate();
             METEOR_RADIANTS.forEach(rad => {
                 const peakDate = new Date(Date.UTC(simDate.getUTCFullYear(), rad.m - 1, rad.d));
                 const diffDays = Math.abs((simDate.getTime() - peakDate.getTime()) / 86400000);
-                if (diffDays <= 7) {
+                const isFocusedRad = activeFocusTokens.includes('rad:' + rad.id);
+                if (diffDays <= 7 || isFocusedRad) {
                     const aa = getAltAz(rad.ra, rad.dec, jd, lat, lon);
                     if (aa.alt >= 0) {
                         const p = projectSky(aa.alt, aa.az, effCx, effCy, effR);
@@ -1756,6 +2080,56 @@
                         ctx.fillText(t('moonName'), pm.x + 9, pm.y);
                     }
                     renderedObjects.push({ x: pm.x, y: pm.y, r: 14, name: t('moonName'), info: `${t('illumLbl')} ${moonPos.illum.toFixed(0)}%`, alt: moonAlt, az: moonAltAzGeo.az, ra: moonPos.ra, dec: moonPos.dec });
+                }
+            }
+
+            // Resaltado de astros enfocados (desde Efemérides)
+            if (activeFocusTokens.length > 0) {
+                const resolvedTargets = activeFocusTokens
+                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
+                    .filter(Boolean);
+                const visiblePts = [];
+                resolvedTargets.forEach(item => {
+                    if (item.alt >= 0) {
+                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
+                        if (p) visiblePts.push({ item, p });
+                    }
+                });
+                if (visiblePts.length === 2) {
+                    ctx.save();
+                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
+                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                visiblePts.forEach(({ item, p }) => {
+                    ctx.save();
+                    ctx.strokeStyle = item.color || "#38bdf8";
+                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
+                    ctx.shadowBlur = 8;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
+                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
+                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
+                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+                updateFocusBanner(resolvedTargets, sunAltAz.alt);
+            } else {
+                const bannerEl = document.getElementById('focus-banner');
+                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
+                if (activeFocusLabel) {
+                    updateFocusBanner([], sunAltAz.alt);
                 }
             }
 
@@ -1960,6 +2334,190 @@
         // =========================================================================
         // CONTROLES DE TIEMPO, CAPAS Y METEOROLOGÍA (OPEN-METEO)
         // =========================================================================
+        const FOCUS_STAR_LOOKUP = {
+            Aldebaran: "Aldebarán",
+            Pollux: "Pólux",
+            Regulus: "Régulo",
+            Spica: "Espiga",
+            Antares: "Antares"
+        };
+
+        function resolveFocusTarget(token, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo) {
+            if (!token) return null;
+            if (token === 'Sun') {
+                return { token, label: t('sunName'), alt: sunAltAz.alt, az: sunAltAz.az, ra: sunPos.ra, dec: sunPos.dec, color: '#facc15', layer: null };
+            }
+            if (token === 'Moon') {
+                return { token, label: t('moonName'), alt: moonAlt, az: moonAltAzGeo.az, ra: moonPos.ra, dec: moonPos.dec, color: '#f8fafc', layer: null };
+            }
+            if (PLANET_ELEMENTS[token]) {
+                const el = PLANET_ELEMENTS[token];
+                const pos = getPlanetRaDec(token, jd);
+                const aa = getAltAz(pos.ra, pos.dec, jd, lat, lon);
+                const pNames = t('planets');
+                return { token, label: (pNames && pNames[token]) || token, alt: aa.alt, az: aa.az, ra: pos.ra, dec: pos.dec, color: el.color || '#38bdf8', layer: 'planets' };
+            }
+            const dso = DSO_CATALOG.find(d => d.id.toLowerCase() === token.toLowerCase());
+            if (dso) {
+                const aa = getAltAz(dso.ra, dso.dec, jd, lat, lon);
+                return { token, label: `${dso.id} — ${dso.name[currentLang] || dso.name.es}`, alt: aa.alt, az: aa.az, ra: dso.ra, dec: dso.dec, color: '#a855f7', layer: 'dso' };
+            }
+            if (token.startsWith('rad:')) {
+                const radId = token.slice(4);
+                const rad = METEOR_RADIANTS.find(r => r.id === radId);
+                if (rad) {
+                    const aa = getAltAz(rad.ra, rad.dec, jd, lat, lon);
+                    return { token, label: rad.name[currentLang] || rad.name.es, alt: aa.alt, az: aa.az, ra: rad.ra, dec: rad.dec, color: '#38bdf8', layer: null };
+                }
+            }
+            const starEsName = FOCUS_STAR_LOOKUP[token] || token;
+            const star = STARS_CATALOG.find(s => s[4] && s[4].toLowerCase() === starEsName.toLowerCase());
+            if (star) {
+                const aa = getAltAz(star[0], star[1], jd, lat, lon);
+                const locStars = t('focusStars');
+                const label = (locStars && locStars[token]) ? locStars[token] : star[4];
+                return { token, label, alt: aa.alt, az: aa.az, ra: star[0], dec: star[1], color: star[3] || '#38bdf8', layer: 'stars' };
+            }
+            return null;
+        }
+
+        function updateFocusBanner(resolved, sunAlt) {
+            const bannerEl = document.getElementById('focus-banner');
+            const titleEl = document.getElementById('focus-banner-title');
+            const statusEl = document.getElementById('focus-banner-status');
+            const centerBtn = document.getElementById('btn-focus-center');
+            if (!bannerEl || !titleEl || !statusEl) return;
+
+            if (activeFocusTokens.length === 0 && !activeFocusLabel) {
+                bannerEl.style.display = 'none';
+                return;
+            }
+            bannerEl.style.display = 'flex';
+            titleEl.textContent = activeFocusLabel || resolved.map(r => r.label).join(' · ');
+
+            if (resolved.length === 0) {
+                statusEl.className = 'focus-banner-status is-visible';
+                statusEl.textContent = `${t('focusSunLabel')}: ${sunAlt.toFixed(0)}°`;
+                if (centerBtn) centerBtn.style.display = 'none';
+                return;
+            }
+
+            const visible = resolved.filter(r => r.alt >= 0);
+            const coordsStr = resolved
+                .map(r => `${resolved.length > 1 ? r.label + ': ' : ''}${t('focusAltLabel')} ${r.alt.toFixed(1)}° · ${t('focusAzLabel')} ${r.az.toFixed(0)}°`)
+                .join(' / ');
+
+            if (visible.length > 0) {
+                const isDaytime = sunAlt > -6 && !resolved.some(r => r.token === 'Sun');
+                statusEl.className = `focus-banner-status ${isDaytime ? 'is-daytime' : 'is-visible'}`;
+                statusEl.textContent = `${isDaytime ? t('focusDaytime') : t('focusVisible')} · ${coordsStr}`;
+                if (centerBtn) centerBtn.style.display = '';
+            } else {
+                statusEl.className = 'focus-banner-status is-below';
+                statusEl.textContent = `${t('focusBelowHorizon')} · ${coordsStr}`;
+                if (centerBtn) centerBtn.style.display = 'none';
+            }
+        }
+
+        function centerOnFocusTargets(applyZoom = true) {
+            if (activeFocusTokens.length === 0) return;
+            const jd = dateToJd(simDate);
+            const lat = ACTIVE_LOC.lat, lon = ACTIVE_LOC.lon;
+            const sunPos = getSunPos(jd);
+            const sunAltAz = getAltAz(sunPos.ra, sunPos.dec, jd, lat, lon);
+            const moonPos = getMoonPos(jd, sunPos.lon);
+            const moonAltAzGeo = getAltAz(moonPos.ra, moonPos.dec, jd, lat, lon);
+            const moonAlt = moonAltAzGeo.alt - moonPos.parallax * Math.cos(moonAltAzGeo.alt * RAD);
+
+            const resolved = activeFocusTokens
+                .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
+                .filter(Boolean);
+
+            resolved.forEach(item => {
+                if (item.layer && !layers[item.layer]) {
+                    layers[item.layer] = true;
+                    const btn = document.querySelector(`.layers-corner-row [data-layer="${item.layer}"]`);
+                    if (btn) btn.classList.add('active');
+                }
+            });
+
+            const visible = resolved.filter(r => r.alt >= 0);
+            if (visible.length === 0) {
+                if (applyZoom) {
+                    zoomLevel = 1;
+                    panX = 0;
+                    panY = 0;
+                }
+                renderSkyDome();
+                return;
+            }
+
+            if (applyZoom) {
+                if (visible.length === 1) {
+                    zoomLevel = 2.5;
+                } else {
+                    const a1 = visible[0].alt * RAD, a2 = visible[1].alt * RAD;
+                    const dAz = (visible[0].az - visible[1].az) * RAD;
+                    const cosSep = Math.sin(a1) * Math.sin(a2) + Math.cos(a1) * Math.cos(a2) * Math.cos(dAz);
+                    const sepDeg = Math.acos(Math.max(-1, Math.min(1, cosSep))) * DEG;
+                    zoomLevel = sepDeg <= 15 ? 2.5 : (sepDeg <= 35 ? 1.8 : 1.2);
+                }
+            }
+
+            const { R } = getDomeMetrics();
+            let sumSin = 0, sumCos = 0;
+            visible.forEach(item => {
+                const r1 = R * Math.tan(((90 - Math.max(0, item.alt)) * RAD) / 2);
+                const theta = (item.az - azOffsetDeg) * RAD;
+                sumSin += r1 * Math.sin(theta);
+                sumCos += r1 * Math.cos(theta);
+            });
+            panX = zoomLevel * (sumSin / visible.length);
+            panY = zoomLevel * (sumCos / visible.length);
+            clampPan(R);
+            renderSkyDome();
+        }
+
+        function clearFocusTargets() {
+            activeFocusTokens = [];
+            activeFocusLabel = '';
+            const bannerEl = document.getElementById('focus-banner');
+            if (bannerEl) bannerEl.style.display = 'none';
+            renderSkyDome();
+        }
+
+        function getLocalYmd(dateObj, tz = ACTIVE_LOC.tz || 'Europe/Madrid') {
+            try {
+                const parts = new Intl.DateTimeFormat('en-US', {
+                    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'
+                }).formatToParts(dateObj);
+                const map = {};
+                parts.forEach(p => { map[p.type] = p.value; });
+                return `${map.year}-${map.month}-${map.day}`;
+            } catch (e) {
+                return dateObj.toISOString().slice(0, 10);
+            }
+        }
+
+        function persistSharedSimDate(dateObj, clear = false) {
+            try {
+                if (clear || !dateObj || isNaN(dateObj.getTime())) {
+                    localStorage.removeItem('cosmos_sim_date');
+                } else {
+                    localStorage.setItem('cosmos_sim_date', dateObj.toISOString());
+                }
+            } catch (e) {}
+        }
+
+        function updateSkycalHeaderLink(linkEl = document.getElementById('nav-link-skycal')) {
+            if (!linkEl) return;
+            if (!isLiveMode && simDate && !isNaN(simDate.getTime())) {
+                linkEl.href = `skycal.html?date=${encodeURIComponent(getLocalYmd(simDate))}`;
+            } else {
+                linkEl.href = 'skycal.html';
+            }
+        }
+
         function updateClockUI() {
             const parts = new Intl.DateTimeFormat('en-US', {
                 timeZone: ACTIVE_LOC.tz,
@@ -1971,6 +2529,7 @@
             if (picker && document.activeElement !== picker) {
                 picker.value = `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}:${map.second}`;
             }
+            updateSkycalHeaderLink();
         }
 
         function updatePlaybackUI() {
@@ -2047,7 +2606,9 @@
             simSpeedMultiplier = SPEED_STEPS[idx];
             isLiveMode = false;
             isPlaying = true;
+            persistSharedSimDate(simDate);
             updatePlaybackUI();
+            updateSkycalHeaderLink();
             startPlaybackLoop();
         }
 
@@ -2056,10 +2617,12 @@
             if (!isPlaying) {
                 isLiveMode = false;
                 stopPlaybackLoop();
+                persistSharedSimDate(simDate);
             } else if (!isLiveMode) {
                 startPlaybackLoop();
             }
             updatePlaybackUI();
+            updateSkycalHeaderLink();
         }
 
         function toggleLiveModeCheckbox(isChecked) {
@@ -2069,13 +2632,16 @@
                 simSpeedMultiplier = 1.0;
                 stopPlaybackLoop();
                 simDate = new Date();
+                persistSharedSimDate(null, true);
                 updatePlaybackUI();
                 renderSkyDome();
             } else {
                 isLiveMode = false;
                 isPlaying = false;
                 stopPlaybackLoop();
+                persistSharedSimDate(simDate);
                 updatePlaybackUI();
+                updateSkycalHeaderLink();
             }
         }
 
@@ -2085,6 +2651,7 @@
             stopPlaybackLoop();
             updatePlaybackUI();
             simDate = new Date(simDate.getTime() + deltaMs);
+            persistSharedSimDate(simDate);
             renderSkyDome();
         }
 
@@ -2097,6 +2664,7 @@
             const parsed = new Date(val);
             if (!isNaN(parsed.getTime())) {
                 simDate = parsed;
+                persistSharedSimDate(simDate);
                 renderSkyDome();
             }
         }
@@ -2302,6 +2870,35 @@
                 if (box && !box.contains(e.target)) collapseLocSearch();
             });
 
+            const urlParams = new URLSearchParams(window.location.search);
+            const tParam = urlParams.get('t');
+            const dateParam = urlParams.get('date');
+            const focusParam = urlParams.get('focus');
+            const eventParam = urlParams.get('event');
+
+            let urlSimDate = null;
+            if (tParam) {
+                const d = new Date(tParam);
+                if (!isNaN(d.getTime())) urlSimDate = d;
+            } else if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+                const [yy, mm, dd] = dateParam.split('-').map(Number);
+                const d = new Date(Date.UTC(yy, mm - 1, dd, 21, 0, 0));
+                if (!isNaN(d.getTime())) urlSimDate = d;
+            }
+            if (urlSimDate) {
+                simDate = urlSimDate;
+                isLiveMode = false;
+                isPlaying = false;
+                stopPlaybackLoop();
+                persistSharedSimDate(simDate);
+            }
+            if (focusParam) {
+                activeFocusTokens = focusParam.split(',').map(s => s.trim()).filter(Boolean);
+            }
+            if (eventParam) {
+                activeFocusLabel = eventParam.trim();
+            }
+
             setupDomeInteraction();
             if (window.CosmosI18n) {
                 CosmosI18n.initDataI18n({
@@ -2316,6 +2913,9 @@
                         fetchWeatherSummary();
                     }
                 });
+            }
+            if (activeFocusTokens.length > 0) {
+                requestAnimationFrame(() => centerOnFocusTargets(true));
             }
 
             let liveTicks = 0;

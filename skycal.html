@@ -152,6 +152,30 @@
             transform: translateY(-1px);
         }
 
+        .nav-pill-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.32rem 0.65rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-family: var(--font-heading, var(--font-main));
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.25;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-pill-link:hover {
+            color: var(--text-main);
+            border-color: var(--primary);
+            background: rgba(56, 189, 248, 0.12);
+        }
+
         /* Banner de Próximos Eventos (Modo Ticker) */
         .ticker-section {
             background: var(--bg-surface);
@@ -778,11 +802,12 @@
         .modal-actions {
             margin-top: 1.5rem;
             display: flex;
+            flex-wrap: wrap;
             gap: 0.75rem;
         }
 
         .btn-action {
-            flex: 1;
+            flex: 1 1 150px;
             padding: 0.65rem 1rem;
             border-radius: var(--radius-sm);
             font-family: var(--font-main);
@@ -805,6 +830,19 @@
 
         .btn-action.primary:hover {
             filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-action.sky {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+        }
+
+        .btn-action.sky:hover {
+            background: rgba(56, 189, 248, 0.24);
+            border-color: var(--primary);
+            color: #ffffff;
             transform: translateY(-1px);
         }
 
@@ -1171,6 +1209,7 @@
         }
 
         html[data-theme="light"] .nav-btn,
+        html[data-theme="light"] .nav-pill-link,
         html[data-theme="light"] .month-nav-btn,
         html[data-theme="light"] .chip-btn,
         html[data-theme="light"] .chart-day-btn,
@@ -1181,6 +1220,7 @@
         }
 
         html[data-theme="light"] .nav-btn:hover,
+        html[data-theme="light"] .nav-pill-link:hover,
         html[data-theme="light"] .month-nav-btn:hover,
         html[data-theme="light"] .chip-btn:hover,
         html[data-theme="light"] .chart-day-btn:hover:not(:disabled),
@@ -1188,6 +1228,18 @@
             background: #ede9fe;
             border-color: #5b289c;
             color: #5b289c;
+        }
+
+        html[data-theme="light"] .btn-action.sky {
+            background: rgba(91, 40, 156, 0.1);
+            border-color: rgba(91, 40, 156, 0.4);
+            color: #5b289c;
+        }
+
+        html[data-theme="light"] .btn-action.sky:hover {
+            background: rgba(91, 40, 156, 0.18);
+            border-color: #5b289c;
+            color: #3b1768;
         }
 
         html[data-theme="light"] .view-btn.active,
@@ -1533,6 +1585,7 @@
                 </div>
             </div>
             <div class="header-nav-links">
+                <a class="nav-pill-link" id="nav-link-planisferio" href="planisferio.html" target="_blank" rel="noopener" onclick="updatePlanisphereHeaderLink(this)" data-i18n="navPlanisphere">Planisferio</a>
                 <div id="loc-pill-container" class="loc-pill-container">
                     <div class="loc-pill-box">
                         <button type="button" class="loc-pill-toggle" id="loc-pill-toggle" onclick="expandLocSearch()" title="Cambiar ubicación o buscar municipio / coordenadas">
@@ -1726,6 +1779,7 @@
                 </div>
                 <p id="modal-description">Descripción detallada del evento astronómico...</p>
                 <div class="modal-actions">
+                    <button type="button" class="btn-action sky" id="btn-open-planisphere" onclick="openEventInPlanisphere()" data-i18n="modalOpenPlanisphere">🔭 Ver en el planisferio</button>
                     <button class="btn-action primary" onclick="exportToICal()" data-i18n="modalExportIcs">📥 Añadir a Calendario (.ics)</button>
                     <button class="btn-action secondary" onclick="closeModal()" data-i18n="modalClose">Cerrar</button>
                 </div>
@@ -1845,6 +1899,8 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
                 modalLocalTime: "Fecha y hora (Mataró)",
                 modalUtcTime: "Tiempo universal (UTC)",
                 modalExportIcs: "Añadir a calendario (.ics)",
+                modalOpenPlanisphere: "🔭 Ver en el planisferio",
+                navPlanisphere: "Planisferio",
                 modalClose: "Cerrar",
                 footerLine1: "Cosmos Mataró — Efemérides astronómicas basadas en el algoritmo <strong>SKYCAL</strong> (NASA Goddard Space Flight Center / Fred Espenak &amp; Sumit Dutta) y <em>Astronomical Algorithms</em> (Jean Meeus). Previsión de nubosidad y geocodificación mediante <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>.",
                 footerLine2: "Huso horario automático: <strong>Europe/Madrid (CET UTC+1 / CEST UTC+2)</strong>.",
@@ -1946,6 +2002,8 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
                 modalLocalTime: "Data i hora (Mataró)",
                 modalUtcTime: "Temps universal (UTC)",
                 modalExportIcs: "Afegir al calendari (.ics)",
+                modalOpenPlanisphere: "🔭 Veure al planisferi",
+                navPlanisphere: "Planisferi",
                 modalClose: "Tancar",
                 footerLine1: "Cosmos Mataró — Efemèrides astronòmiques basades en l'algoritme <strong>SKYCAL</strong> (NASA Goddard Space Flight Center / Fred Espenak &amp; Sumit Dutta) i <em>Astronomical Algorithms</em> (Jean Meeus). Previsió de nuvolositat i geocodificació mitjançant <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>.",
                 footerLine2: "Fus horari automàtic: <strong>Europe/Madrid (CET UTC+1 / CEST UTC+2)</strong>.",
@@ -2047,6 +2105,8 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
                 modalLocalTime: "Date & Time (Mataró)",
                 modalUtcTime: "Universal Time (UTC)",
                 modalExportIcs: "Add to Calendar (.ics)",
+                modalOpenPlanisphere: "🔭 View in Planisphere",
+                navPlanisphere: "Planisphere",
                 modalClose: "Close",
                 footerLine1: "Cosmos Mataró — Astronomical ephemerides powered by the <strong>SKYCAL</strong> algorithm (NASA Goddard Space Flight Center / Fred Espenak &amp; Sumit Dutta) and <em>Astronomical Algorithms</em> (Jean Meeus). Cloud forecast and geocoding by <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--primary); text-decoration: none;\">Open-Meteo</a>.",
                 footerLine2: "Automatic time zone: <strong>Europe/Madrid (CET UTC+1 / CEST UTC+2)</strong>.",
@@ -3175,9 +3235,118 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             } else document.getElementById('chart-hover-overlay').style.display = "none";
         }
 
-        function navigateChartDay(delta) { selectedChartDate = new Date(selectedChartDate.getTime() + delta * 86400000); currentYear = selectedChartDate.getFullYear(); currentMonth = selectedChartDate.getMonth(); renderAltitudeChart(); renderCalendar(); }
-        function navigateChartToday() { selectedChartDate = new Date(); currentYear = selectedChartDate.getFullYear(); currentMonth = selectedChartDate.getMonth(); renderAltitudeChart(); renderCalendar(); }
-        function selectCalendarDay(year, month, day) { selectedChartDate = new Date(getMadridNoonUtcMs(year, month, day)); renderAltitudeChart(); renderCalendar(); if (window.innerWidth < 768) document.getElementById('night-chart-section').scrollIntoView({ behavior: 'smooth' }); }
+        function getEventFocusTargets(typeCode) {
+            if (typeCode >= 131 && typeCode <= 134) return null; // Cambios horarios DST
+            if (typeCode >= 1 && typeCode <= 6) return ['Sun'];
+            if ((typeCode >= 11 && typeCode <= 20) || (typeCode >= 140 && typeCode <= 142)) return ['Moon'];
+            if (typeCode >= 21 && typeCode <= 24) return ['Sun', 'Moon'];
+            if (typeCode >= 26 && typeCode <= 28) return ['Moon'];
+            const elongMap = {
+                31: ['Mercury'], 33: ['Mercury'], 35: ['Mercury'], 36: ['Mercury'], 135: ['Mercury'],
+                32: ['Venus'],   34: ['Venus'],   37: ['Venus'],   38: ['Venus'],   136: ['Venus'],
+                41: ['Mars'],    46: ['Mars'],
+                42: ['Jupiter'], 47: ['Jupiter'],
+                43: ['Saturn'],  48: ['Saturn'],
+                44: ['Uranus'],  49: ['Uranus'],
+                45: ['Neptune'], 50: ['Neptune']
+            };
+            if (elongMap[typeCode]) return elongMap[typeCode];
+
+            const conjPlanets = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+            const conjStars = ['Aldebaran', 'Pollux', 'Regulus', 'Spica', 'Antares', 'M45', 'M44'];
+            if (typeCode >= 51 && typeCode <= 57) {
+                return ['Moon', conjPlanets[typeCode - 51]];
+            }
+            if (typeCode >= 61 && typeCode <= 67) {
+                return ['Moon', conjStars[typeCode - 61]];
+            }
+            if (typeCode >= 68 && typeCode <= 102) {
+                const offset = typeCode - 68;
+                return [conjPlanets[Math.floor(offset / 7)], conjStars[offset % 7]];
+            }
+            const planetPairs = {
+                103: ['Mercury', 'Venus'],
+                104: ['Mercury', 'Mars'],
+                105: ['Mercury', 'Jupiter'],
+                106: ['Mercury', 'Saturn'],
+                107: ['Venus', 'Mars'],
+                108: ['Venus', 'Jupiter'],
+                109: ['Venus', 'Saturn'],
+                110: ['Mars', 'Jupiter'],
+                111: ['Mars', 'Saturn'],
+                112: ['Jupiter', 'Saturn']
+            };
+            if (planetPairs[typeCode]) return planetPairs[typeCode];
+
+            const meteorMap = {
+                120: ['rad:Quadrantids'],
+                121: ['rad:Lyrids'],
+                122: ['rad:EtaAquariids'],
+                123: ['rad:DeltaAquariids'],
+                124: ['rad:Perseids'],
+                125: ['rad:Orionids'],
+                126: ['rad:SouthernTaurids'],
+                127: ['rad:NorthernTaurids'],
+                128: ['rad:Leonids'],
+                129: ['rad:Geminids'],
+                130: ['rad:Ursids']
+            };
+            if (meteorMap[typeCode]) return meteorMap[typeCode];
+            return [];
+        }
+
+        function getLocalYmd(dateObj, tz = ACTIVE_LOC.tz || 'Europe/Madrid') {
+            try {
+                const parts = new Intl.DateTimeFormat('en-US', {
+                    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'
+                }).formatToParts(dateObj);
+                const map = {};
+                parts.forEach(p => { map[p.type] = p.value; });
+                return `${map.year}-${map.month}-${map.day}`;
+            } catch (e) {
+                return dateObj.toISOString().slice(0, 10);
+            }
+        }
+
+        function persistSharedSimDate(dateObj, clear = false) {
+            try {
+                if (clear || !dateObj || isNaN(dateObj.getTime())) {
+                    localStorage.removeItem('cosmos_sim_date');
+                } else {
+                    localStorage.setItem('cosmos_sim_date', dateObj.toISOString());
+                }
+            } catch (e) {}
+        }
+
+        function buildPlanisphereUrl(dateObj, focusTargets = null, eventLabel = null) {
+            const params = new URLSearchParams();
+            if (dateObj && !isNaN(dateObj.getTime())) {
+                params.set('t', dateObj.toISOString());
+            }
+            if (Array.isArray(focusTargets) && focusTargets.length > 0) {
+                params.set('focus', focusTargets.join(','));
+            }
+            if (eventLabel) {
+                params.set('event', eventLabel);
+            }
+            const qs = params.toString();
+            return qs ? `planisferio.html?${qs}` : 'planisferio.html';
+        }
+
+        function updatePlanisphereHeaderLink(linkEl = document.getElementById('nav-link-planisferio')) {
+            if (!linkEl) return;
+            const todayYmd = getLocalYmd(new Date());
+            const selYmd = getLocalYmd(selectedChartDate);
+            if (selYmd !== todayYmd) {
+                linkEl.href = buildPlanisphereUrl(selectedChartDate);
+            } else {
+                linkEl.href = 'planisferio.html';
+            }
+        }
+
+        function navigateChartDay(delta) { selectedChartDate = new Date(selectedChartDate.getTime() + delta * 86400000); currentYear = selectedChartDate.getFullYear(); currentMonth = selectedChartDate.getMonth(); persistSharedSimDate(selectedChartDate); updatePlanisphereHeaderLink(); renderAltitudeChart(); renderCalendar(); }
+        function navigateChartToday() { selectedChartDate = new Date(); currentYear = selectedChartDate.getFullYear(); currentMonth = selectedChartDate.getMonth(); persistSharedSimDate(null, true); updatePlanisphereHeaderLink(); renderAltitudeChart(); renderCalendar(); }
+        function selectCalendarDay(year, month, day) { selectedChartDate = new Date(getMadridNoonUtcMs(year, month, day)); persistSharedSimDate(selectedChartDate); updatePlanisphereHeaderLink(); renderAltitudeChart(); renderCalendar(); if (window.innerWidth < 768) document.getElementById('night-chart-section').scrollIntoView({ behavior: 'smooth' }); }
 
         function setupCanvasHover() {
             const canvas = document.getElementById('sky-altitude-canvas'); if (!canvas) return;
@@ -3475,12 +3644,20 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
         }
 
         function changeMonth(delta) { currentMonth += delta; if (currentMonth < 0) { currentMonth = 11; currentYear--; } else if (currentMonth > 11) { currentMonth = 0; currentYear++; } renderCalendar(); if (currentView === 'list') renderList(); }
-        function goToToday() { currentYear = new Date().getFullYear(); currentMonth = new Date().getMonth(); selectedChartDate = new Date(); renderAltitudeChart(); renderCalendar(); if (currentView === 'list') renderList(); }
+        function goToToday() { currentYear = new Date().getFullYear(); currentMonth = new Date().getMonth(); selectedChartDate = new Date(); persistSharedSimDate(null, true); updatePlanisphereHeaderLink(); renderAltitudeChart(); renderCalendar(); if (currentView === 'list') renderList(); }
         function switchView(view) { currentView = view; document.getElementById('btn-view-calendar').classList.toggle('active', view === 'calendar'); document.getElementById('btn-view-list').classList.toggle('active', view === 'list'); document.getElementById('calendar-view').style.display = view === 'calendar' ? 'block' : 'none'; document.getElementById('list-view').style.display = view === 'list' ? 'block' : 'none'; view === 'calendar' ? renderCalendar() : renderList(); }
         function filterCategory(cat, btnEl) { currentFilter = cat; document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active')); if (btnEl) btnEl.classList.add('active'); renderCalendar(); if (currentView === 'list') renderList(); }
         function openEventModal(jd, typeCode) {
             const ev = getParsedEvents(jd - 0.01, jd + 0.01).find(e => Math.abs(e.jd - jd) < 1e-4 && e.typeCode === typeCode);
-            if (!ev) return; activeSelectedEvent = ev; const modalIcon = document.getElementById('modal-icon'); modalIcon.innerHTML = ev.icon; modalIcon.style.display = ev.icon ? '' : 'none'; document.getElementById('modal-title').textContent = ev.name; const catLabels = CATEGORY_LABELS[currentLang] || CATEGORY_LABELS.es; document.getElementById('modal-category').textContent = (catLabels[ev.category] || ev.category).toUpperCase(); document.getElementById('modal-local-time').textContent = `${ev.local.dateStr} • ${ev.local.timeStr}`; document.getElementById('modal-utc-time').textContent = ev.dateObj.toUTCString().replace('GMT', 'UTC'); document.getElementById('modal-description').textContent = ev.description; selectedChartDate = new Date(ev.dateObj); renderAltitudeChart(); renderCalendar(); document.getElementById('event-modal').classList.add('open');
+            if (!ev) return; activeSelectedEvent = ev; const modalIcon = document.getElementById('modal-icon'); modalIcon.innerHTML = ev.icon; modalIcon.style.display = ev.icon ? '' : 'none'; document.getElementById('modal-title').textContent = ev.name; const catLabels = CATEGORY_LABELS[currentLang] || CATEGORY_LABELS.es; document.getElementById('modal-category').textContent = (catLabels[ev.category] || ev.category).toUpperCase(); document.getElementById('modal-local-time').textContent = `${ev.local.dateStr} • ${ev.local.timeStr}`; document.getElementById('modal-utc-time').textContent = ev.dateObj.toUTCString().replace('GMT', 'UTC'); document.getElementById('modal-description').textContent = ev.description; const planiBtn = document.getElementById('btn-open-planisphere'); if (planiBtn) planiBtn.style.display = (getEventFocusTargets(ev.typeCode) !== null) ? '' : 'none'; selectedChartDate = new Date(ev.dateObj); persistSharedSimDate(ev.dateObj); updatePlanisphereHeaderLink(); renderAltitudeChart(); renderCalendar(); document.getElementById('event-modal').classList.add('open');
+        }
+        function openEventInPlanisphere() {
+            if (!activeSelectedEvent) return;
+            const targets = getEventFocusTargets(activeSelectedEvent.typeCode);
+            if (targets === null) return;
+            persistSharedSimDate(activeSelectedEvent.dateObj);
+            const url = buildPlanisphereUrl(activeSelectedEvent.dateObj, targets, activeSelectedEvent.name);
+            window.open(url, '_blank', 'noopener');
         }
         function closeModal() { document.getElementById('event-modal').classList.remove('open'); activeSelectedEvent = null; }
         function closeModalOnOverlay(e) { if (e.target === document.getElementById('event-modal')) closeModal(); }
@@ -3785,6 +3962,32 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             });
         }
 
+        function applyInitialUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const tParam = params.get('t');
+            const dateParam = params.get('date');
+            const eventParam = params.get('event');
+            let parsedDate = null;
+            if (tParam) {
+                const d = new Date(tParam);
+                if (!isNaN(d.getTime())) parsedDate = d;
+            } else if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+                const [yy, mm, dd] = dateParam.split('-').map(Number);
+                const d = new Date(Date.UTC(yy, mm - 1, dd, 12, 0, 0));
+                if (!isNaN(d.getTime())) parsedDate = d;
+            }
+            if (parsedDate) {
+                selectedChartDate = parsedDate;
+                currentYear = parsedDate.getFullYear();
+                currentMonth = parsedDate.getMonth();
+            }
+            updatePlanisphereHeaderLink();
+            if (eventParam != null && /^\d+$/.test(eventParam.trim())) {
+                return parseInt(eventParam.trim(), 10);
+            }
+            return null;
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             if (new URLSearchParams(window.location.search).get('view') === 'banner') {
                 ['.app-header', '.controls-bar', '#night-chart-section', '#calendar-view', '#list-view', '.app-footer'].forEach(sel => document.querySelector(sel).style.display = 'none');
@@ -3793,8 +3996,17 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             initTheme();
             initLocation();
             setupCanvasHover();
+            const pendingEventCode = applyInitialUrlParams();
             initLanguage();
             updateThemeToggleUI();
+            if (pendingEventCode !== null) {
+                const targetJd = msToJd(selectedChartDate.getTime());
+                const matches = getParsedEvents(targetJd - 1.5, targetJd + 1.5).filter(e => e.typeCode === pendingEventCode);
+                if (matches.length > 0) {
+                    matches.sort((a, b) => Math.abs(a.jd - targetJd) - Math.abs(b.jd - targetJd));
+                    openEventModal(matches[0].jd, matches[0].typeCode);
+                }
+            }
         });
 
         window.addEventListener('resize', () => {
