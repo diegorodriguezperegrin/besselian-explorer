@@ -487,6 +487,9 @@ function _ensureRouteScratchpadPool() {
                 }
                 if (typeof umbraConeMesh3D !== 'undefined' && umbraConeMesh3D) umbraConeMesh3D.visible = window._savedRouteSpaceConesPref;
                 if (typeof penumbraConeMesh3D !== 'undefined' && penumbraConeMesh3D) penumbraConeMesh3D.visible = window._savedRouteSpaceConesPref;
+                if (window._savedRouteSpaceConesPref && typeof updateShadowAtTime === 'function' && typeof currentEclipse !== 'undefined' && currentEclipse) {
+                    updateShadowAtTime(typeof simCurrentT !== 'undefined' ? simCurrentT : 0);
+                }
             }
 
             const dockBadge = (typeof getDOM === 'function' ? getDOM('player-phase-label') : document.getElementById('player-phase-label'));

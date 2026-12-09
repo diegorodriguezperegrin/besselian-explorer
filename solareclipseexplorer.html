@@ -56,7 +56,7 @@
     <!-- FontAwesome icons (CDN con Fallback local offline) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
     <!-- Tokens de diseño compartidos -->
-    <link rel="stylesheet" href="shared.css?v=20260930_v2">
+    <link rel="stylesheet" href="shared.css?v=20261209_v1">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_eclipses.js?v=20261208_v2" defer></script>
@@ -893,23 +893,22 @@
             <!-- Coordenadas del Observador y Zona Horaria (formato idéntico a tarjeta flotante) -->
             <div style="font-size: 0.74rem; font-family: var(--font-mono); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 5px;">
-                    <i class="fa-solid fa-location-crosshairs" style="color: var(--accent-blue, #38bdf8); font-size: 0.70rem;"></i>
+                    <i class="fa-solid fa-location-crosshairs" style="color: var(--accent-blue, #38bdf8); font-size: 0.70rem; width: 13px; text-align: center; flex-shrink: 0;"></i>
                     <span id="observer-header-subtitle" style="color: #f8fafc; font-weight: 400;">--</span>
                 </div>
                 <span id="observer-header-tz" style="color: #f8fafc; font-weight: 600;">--</span>
             </div>
             <!-- Elevación topocéntrica del observador (editable + DEM automático) -->
-            <div style="font-size: 0.73rem; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary); display: inline-flex; align-items: center; gap: 5px;" title="Altitud del observador sobre el nivel del mar / elipsoide WGS84 (afecta paralaje y contactos con Sol bajo)">
-                    <i class="fa-solid fa-mountain" style="color: var(--accent-blue, #38bdf8); font-size: 0.66rem;"></i>
-                    <span>Elevación</span>
-                    <button id="btn-auto-elev" style="display: none; background: transparent; border: none; color: #38bdf8; cursor: pointer; padding: 0; font-size: 0.65rem; opacity: 0.85;" title="Restablecer elevación del terreno (DEM)" aria-label="Restablecer elevación del terreno">
-                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    </button>
+            <div style="font-size: 0.73rem; margin-bottom: 5px; display: flex; align-items: center; gap: 5px;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 13px; flex-shrink: 0;" title="Altitud del observador sobre el nivel del mar / elipsoide WGS84 (afecta paralaje y contactos con Sol bajo)">
+                    <i class="fa-solid fa-mountain" style="color: var(--accent-blue, #38bdf8); font-size: 0.66rem;" aria-hidden="true"></i>
                 </span>
                 <div style="display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;">
                     <input type="number" id="input-observer-elev" class="stat-input-dt" min="-500" max="20000" step="10" value="0" title="Altitud del observador en metros (haz clic para editar)" aria-label="Elevación del observador en metros">
                     <span style="color: #f8fafc; font-weight: 400; font-size: 0.73rem; font-family: var(--font-body);">m</span>
+                    <button id="btn-auto-elev" style="display: none; background: transparent; border: none; color: #38bdf8; cursor: pointer; padding: 0; margin-left: 2px; font-size: 0.65rem; opacity: 0.85;" title="Restablecer elevación del terreno (DEM)" aria-label="Restablecer elevación del terreno">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
             <div class="observer-badge-header">
@@ -1287,11 +1286,11 @@
     </aside>
 
     <script src="baily_activity_log.js?v=20260916_v14"></script>
-    <script src="route_director.js?v=20260916_v14"></script>
+    <script src="route_director.js?v=20261209_v1"></script>
     <script src="lunar_limb_engine.js?v=20260916_v14"></script>
     <script src="besselian_engine.js?v=20261208_v7"></script>
     <script src="celestial_sphere_3d.js?v=20260916_v14"></script>
-    <script src="solar_scene_3d.js?v=20261208_v4"></script>
+    <script src="solar_scene_3d.js?v=20261209_v1"></script>
     <script src="eclipse_map_2d.js?v=20261208_v4"></script>
     <script src="shared_ui_panels.js?v=20260929_v1"></script>
     <script src="terrain_elevation_profile.js?v=20261208_v2"></script>
@@ -5533,6 +5532,9 @@
             }
             if (umbraConeMesh3D) umbraConeMesh3D.visible = vis;
             if (penumbraConeMesh3D) penumbraConeMesh3D.visible = vis;
+            if (vis && typeof updateShadowAtTime === 'function' && currentEclipse) {
+                updateShadowAtTime(typeof simCurrentT !== 'undefined' ? simCurrentT : 0);
+            }
             requestRender();
         });
 
@@ -5544,6 +5546,9 @@
                 if (typeof setRouteSpaceConesUserPref === 'function') setRouteSpaceConesUserPref(true);
                 if (typeof umbraConeMesh3D !== 'undefined' && umbraConeMesh3D) umbraConeMesh3D.visible = true;
                 if (typeof penumbraConeMesh3D !== 'undefined' && penumbraConeMesh3D) penumbraConeMesh3D.visible = true;
+                if (typeof updateShadowAtTime === 'function' && currentEclipse) {
+                    updateShadowAtTime(typeof simCurrentT !== 'undefined' ? simCurrentT : 0);
+                }
             }
             if (typeof updateSpaceConesIntensity === 'function') {
                 updateSpaceConesIntensity(val);

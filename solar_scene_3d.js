@@ -523,6 +523,7 @@ var cloudsMesh = null;
         });
         umbraConeMesh3D = new THREE.Mesh(umbraConeGeo, umbraConeMat);
         umbraConeMesh3D.renderOrder = 2;
+        umbraConeMesh3D.visible = false;
         scene.add(umbraConeMesh3D);
 
         const penumbraConeGeo = new THREE.CylinderGeometry(MOON_RADIUS, 26.0, MOON_DIST, 64, 1, true);
@@ -539,6 +540,7 @@ var cloudsMesh = null;
         });
         penumbraConeMesh3D = new THREE.Mesh(penumbraConeGeo, penumbraConeMat);
         penumbraConeMesh3D.renderOrder = 1;
+        penumbraConeMesh3D.visible = false;
         scene.add(penumbraConeMesh3D);
 
         function updateSpaceConesIntensity(factor) {
@@ -2867,7 +2869,7 @@ var cloudsMesh = null;
                 umbraConeMesh3D.visible = showSpaceCones;
                 penumbraConeMesh3D.visible = showSpaceCones;
 
-                if (showSpaceCones) {
+                if (showSpaceCones || _lastConeHeight < 0) {
                     // Posición exacta del centro de la sombra sobre la superficie esférica de la Tierra (z = zeta * R_E)
                     const r2 = x * x + y * y;
                     const zeta = r2 < 1.0 ? Math.sqrt(1.0 - r2) : 0.0;
