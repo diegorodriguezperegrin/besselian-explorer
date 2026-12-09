@@ -24,6 +24,7 @@ var observerMarkerGroup3D = null;
 var celestialSphereGroup3D = null;
 var constellationsGroup3D = null;
 var celestialGraticuleGroup3D = null;
+var starLabelsGroup3D = null;
 var cloudsMesh = null;
 
         // -------------------------------------------------------------
@@ -975,10 +976,12 @@ var cloudsMesh = null;
                 celestialSphereGroup3D = createCelestialSphere3D(3000000);
                 constellationsGroup3D = celestialSphereGroup3D ? (celestialSphereGroup3D.constellationsGroup || null) : null;
                 celestialGraticuleGroup3D = celestialSphereGroup3D ? (celestialSphereGroup3D.graticuleGroup || null) : null;
+                starLabelsGroup3D = celestialSphereGroup3D ? (celestialSphereGroup3D.starLabelsGroup || null) : null;
 
                 const chkStars = (typeof getDOM === 'function' ? getDOM('chk-show-stars') : document.getElementById('chk-show-stars'));
                 const chkGraticule = (typeof getDOM === 'function' ? getDOM('chk-show-celestial-graticule') : document.getElementById('chk-show-celestial-graticule'));
                 const chkConst = (typeof getDOM === 'function' ? getDOM('chk-show-constellations') : document.getElementById('chk-show-constellations'));
+                const chkStarLabels = (typeof getDOM === 'function' ? getDOM('chk-show-star-labels') : document.getElementById('chk-show-star-labels'));
 
                 if (celestialSphereGroup3D) {
                     const starsOn = chkStars ? chkStars.checked : true;
@@ -987,6 +990,7 @@ var cloudsMesh = null;
                     if (celestialSphereGroup3D.refStarsGroup) celestialSphereGroup3D.refStarsGroup.visible = starsOn;
                     if (celestialGraticuleGroup3D) celestialGraticuleGroup3D.visible = starsOn && (chkGraticule ? chkGraticule.checked : true);
                     if (constellationsGroup3D) constellationsGroup3D.visible = starsOn && (chkConst ? chkConst.checked : true);
+                    if (starLabelsGroup3D) starLabelsGroup3D.visible = starsOn && (chkStarLabels ? chkStarLabels.checked : false);
                     scene.add(celestialSphereGroup3D);
                 }
             }
@@ -2646,6 +2650,9 @@ var cloudsMesh = null;
             const alphaSunDeg = ((alphaSunRad * 180 / Math.PI) % 360 + 360) % 360;
 
             const muAries = mu0Deg + alphaSunDeg;
+            if (celestialSphereGroup3D) {
+                celestialSphereGroup3D.rotation.y = -muAries * (Math.PI / 180);
+            }
             const muEclPole = (muAries - 270) % 360;
             const latEclPole = 90 - epsDeg;
 
@@ -3284,6 +3291,7 @@ if (typeof window !== 'undefined') {
     window.celestialSphereGroup3D = celestialSphereGroup3D;
     window.constellationsGroup3D = constellationsGroup3D;
     window.celestialGraticuleGroup3D = celestialGraticuleGroup3D;
+    window.starLabelsGroup3D = starLabelsGroup3D;
     window.observerMarkerGroup3D = observerMarkerGroup3D;
     window.subsolarMarkerGroup = subsolarMarkerGroup;
     window.sublunarMarkerGroup = sublunarMarkerGroup;

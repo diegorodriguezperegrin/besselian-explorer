@@ -197,6 +197,7 @@
     'Plano eclíptico': 'Pla eclíptic',
     'Orientación eclíptica': 'Orientació eclíptica',
     'Estrellas': 'Estrelles',
+    'Nombres de estrellas': "Noms d'estrelles",
     'Red astronómica': 'Xarxa astronòmica',
     'Constelaciones': 'Constel·lacions',
     'Nodos de la órbita': "Nodes de l'òrbita",
@@ -459,6 +460,7 @@
     'Plano eclíptico': 'Ecliptic plane',
     'Orientación eclíptica': 'Ecliptic orientation',
     'Estrellas': 'Stars',
+    'Nombres de estrellas': 'Star names',
     'Red astronómica': 'Celestial grid',
     'Constelaciones': 'Constellations',
     'Nodos de la órbita': 'Orbital nodes',
@@ -630,7 +632,12 @@
             en: 'Solar Eclipse Explorer - Cosmos Mataró'
           },
       exact: { ca: EXACT_CA, en: EXACT_EN },
-      patterns: { ca: PATTERNS_CA, en: PATTERNS_EN }
+      patterns: { ca: PATTERNS_CA, en: PATTERNS_EN },
+      onApply: (lang) => {
+        if (typeof window.updateCelestialStarLabelsLanguage === 'function') {
+          window.updateCelestialStarLabelsLanguage(lang);
+        }
+      }
     });
   }
 })();

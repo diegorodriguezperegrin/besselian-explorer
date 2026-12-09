@@ -44,6 +44,7 @@
     let mapSightlineLayer = null;
     let lastQueryParams = null;
     let isFetching = false;
+    let _profileUpdateSeq = 0;
 
     /**
      * Calcula la refracción atmosférica astronómica en minutos de arco (Fórmula de Bennett 1982 / Meeus)
@@ -216,8 +217,9 @@
     /**
      * Genera el conjunto de puntos y resuelve las altitudes del perfil
      */
-    async function computeProfileData(lat, lon, azimuth, altitude, distanceKm = 10, numSamples = 80) {
-        const cacheKey = `${lat.toFixed(4)},${lon.toFixed(4)},${azimuth.toFixed(2)},${altitude.toFixed(2)},${distanceKm}`;
+    async function computeProfileData(lat, lon, azimuth, altitude, distanceKm = 10, numSamples = 80, observerElev = null) {
+        const elevKey = (observerElev != null && isFinite(observerElev)) ? Math.round(Number(observerElev)) : 'dem';
+        const cacheKey = `${lat.toFixed(4)},${lon.toFixed(4)},${azimuth.toFixed(2)},${altitude.toFixed(2)},${distanceKm},${elevKey}`;
         if (profileCache.has(cacheKey)) {
             return profileCache.get(cacheKey);
         }
@@ -290,9 +292,12 @@
             }
         }
 
-        // Altura del observador (cota del terreno + altura de ojos/trípode)
+        // Altura del observador: respeta elevación manual si supera la cota del suelo + altura de ojos/trípode
         const observerGroundAlt = Math.max(0, points[0].terrainAlt);
-        const observerEyeAlt = observerGroundAlt + EYE_HEIGHT;
+        const baseEyeAlt = observerGroundAlt + EYE_HEIGHT;
+        const manualAlt = (observerElev != null && isFinite(observerElev)) ? Number(observerElev) : null;
+        const isElevatedAboveGround = (manualAlt != null && manualAlt > baseEyeAlt);
+        const observerEyeAlt = isElevatedAboveGround ? manualAlt : baseEyeAlt;
 
         // Refracción atmosférica astronómica:
         // Eleva ópticamente la posición aparente del Sol sobre el horizonte geométrico
@@ -359,7 +364,8 @@
         const allTerrainAlts = points.map(p => p.terrainAlt);
         const minTerrainAlt = Math.min(...allTerrainAlts, observerGroundAlt);
         const rayEndAlt = points[points.length - 1].rayAlt;
-        const scale = computeVerticalScale(minTerrainAlt, maxTerrainAlt, rayEndAlt);
+        const effectivePeakAlt = Math.max(maxTerrainAlt, observerEyeAlt);
+        const scale = computeVerticalScale(minTerrainAlt, effectivePeakAlt, rayEndAlt);
 
         const result = {
             observerLat: lat,
@@ -372,6 +378,7 @@
             distanceKm,
             observerGroundAlt,
             observerEyeAlt,
+            isElevatedAboveGround,
             minTerrainAlt,
             maxTerrainAlt,
             minY: scale.minY,
@@ -417,7 +424,8 @@
             const rawMax = peakVal + Math.max(120, span * 0.12);
 
             let step = 100;
-            if (rawMax - minY > 5000) step = 1000;
+            if (rawMax - minY > 10000) step = 2000;
+            else if (rawMax - minY > 5000) step = 1000;
             else if (rawMax - minY > 2500) step = 500;
             else if (rawMax - minY > 800) step = 250;
 
@@ -425,8 +433,11 @@
             if (maxY - minY < 200) maxY = minY + 200;
         } else {
             const rawMax = Math.max(minY + 350, maxTerrainAlt + Math.max(250, localReliefSpan * 0.35));
-            let step = (rawMax - minY > 2000) ? 500 : 250;
-            if (rawMax - minY <= 800) step = 100;
+            let step = 100;
+            if (rawMax - minY > 10000) step = 2000;
+            else if (rawMax - minY > 5000) step = 1000;
+            else if (rawMax - minY > 2000) step = 500;
+            else if (rawMax - minY > 800) step = 250;
             maxY = Math.ceil(rawMax / step) * step;
         }
 
@@ -744,6 +755,18 @@
         ctx.restore();
 
         // 4. Marcador del Observador (Punto azul en x=0 sobre su cota, estilo IGN)
+        if (profileData.isElevatedAboveGround) {
+            const groundSy = toScreenY(Math.max(minY, profileData.observerGroundAlt));
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([2, 3]);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(obsSx, groundSy);
+            ctx.lineTo(obsSx, obsSy);
+            ctx.stroke();
+            ctx.restore();
+        }
         ctx.beginPath();
         ctx.arc(obsSx, obsSy, 5, 0, Math.PI * 2);
         ctx.fillStyle = '#38bdf8'; // Azul cian observador
@@ -1021,17 +1044,21 @@
         const solarAlt = targetParam ? targetParam.alt : 0;
         const solarAz = targetParam ? (targetParam.az != null ? targetParam.az : 0) : 0;
 
+        const reqSeq = ++_profileUpdateSeq;
+        const obsElev = (observer.elev != null && isFinite(observer.elev)) ? Number(observer.elev) : null;
         isFetching = true;
         try {
             // 1. Obtener siempre el perfil de referencia a 30 km en dirección al Sol para la fase seleccionada
-            const profile30 = await computeProfileData(observer.lat, observer.lon, solarAz, solarAlt, 30, 80);
+            const profile30 = await computeProfileData(observer.lat, observer.lon, solarAz, solarAlt, 30, 80, obsElev);
+            if (reqSeq !== _profileUpdateSeq) return;
 
             // 2. Obtener el perfil para la distancia activa (10, 20 o 30 km)
             let profile;
             if (activeDistanceKm === 30) {
                 profile = profile30;
             } else {
-                profile = await computeProfileData(observer.lat, observer.lon, solarAz, solarAlt, activeDistanceKm, 80);
+                profile = await computeProfileData(observer.lat, observer.lon, solarAz, solarAlt, activeDistanceKm, 80, obsElev);
+                if (reqSeq !== _profileUpdateSeq) return;
             }
 
             // 3. Aplicar como escala vertical la mayor altura a 30 km y mantenerla constante en 10, 20 y 30 km
@@ -1132,10 +1159,11 @@
 
         // Calcular circunstancias para este punto
         const obsElev = (typeof currentObserver !== 'undefined' && currentObserver &&
-            Math.abs(currentObserver.lat - lat) < 0.001 && Math.abs(currentObserver.lon - lon) < 0.001)
-            ? (currentObserver.elev || 0) : 0;
+            Math.abs(currentObserver.lat - lat) < 0.001 && Math.abs(currentObserver.lon - lon) < 0.001 &&
+            currentObserver.elev != null && isFinite(currentObserver.elev))
+            ? Number(currentObserver.elev) : null;
         const circ = (typeof calculateLocalSolarCircumstances === 'function' && typeof currentEclipse !== 'undefined')
-            ? calculateLocalSolarCircumstances(currentEclipse, lat, lon, obsElev)
+            ? calculateLocalSolarCircumstances(currentEclipse, lat, lon, obsElev || 0)
             : null;
 
         const modalCanvas = document.getElementById('modal-canvas-profile');
@@ -1149,12 +1177,12 @@
         const solarAz = circ.maxParams.az;
 
         try {
-            const profile30 = await computeProfileData(lat, lon, solarAz, solarAlt, 30, 80);
+            const profile30 = await computeProfileData(lat, lon, solarAz, solarAlt, 30, 80, obsElev);
             let profile;
             if (activeDistanceKm === 30) {
                 profile = profile30;
             } else {
-                profile = await computeProfileData(lat, lon, solarAz, solarAlt, activeDistanceKm, 80);
+                profile = await computeProfileData(lat, lon, solarAz, solarAlt, activeDistanceKm, 80, obsElev);
             }
             profile.referenceMinY = profile30.minY;
             profile.referenceMaxY = profile30.maxY;

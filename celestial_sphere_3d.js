@@ -20,21 +20,21 @@
     const REFERENCE_STARS = [
         // Hemisferio Norte y Ecuador
         { name: "Polaris",        constellation: "UMi", ra:  37.95, dec:  89.26, mag: 1.98, color: "#fff9ea", prominent: true },
-        { name: "Sirio",          constellation: "CMa", ra: 101.29, dec: -16.72, mag:-1.46, color: "#99d1ff", prominent: true },
+        { name: "Sirio",          names: { es: "Sirio", ca: "Sírius", en: "Sirius" }, constellation: "CMa", ra: 101.29, dec: -16.72, mag:-1.46, color: "#99d1ff", prominent: true },
         { name: "Vega",           constellation: "Lyr", ra: 279.23, dec:  38.78, mag: 0.03, color: "#cce8ff", prominent: true },
-        { name: "Arturo",         constellation: "Boo", ra: 213.91, dec:  19.18, mag:-0.05, color: "#ffb469", prominent: true },
+        { name: "Arturo",         names: { es: "Arturo", ca: "Arcturus", en: "Arcturus" }, constellation: "Boo", ra: 213.91, dec:  19.18, mag:-0.05, color: "#ffb469", prominent: true },
         { name: "Capella",        constellation: "Aur", ra:  79.17, dec:  45.99, mag: 0.08, color: "#ffe082", prominent: true },
-        { name: "Rígel",          constellation: "Ori", ra:  78.63, dec:  -8.20, mag: 0.13, color: "#bcdcff", prominent: true },
-        { name: "Proción",        constellation: "CMi", ra: 114.82, dec:   5.22, mag: 0.34, color: "#fff0d4", prominent: true },
+        { name: "Rígel",          names: { es: "Rígel", ca: "Rigel", en: "Rigel" }, constellation: "Ori", ra:  78.63, dec:  -8.20, mag: 0.13, color: "#bcdcff", prominent: true },
+        { name: "Proción",        names: { es: "Proción", ca: "Proció", en: "Procyon" }, constellation: "CMi", ra: 114.82, dec:   5.22, mag: 0.34, color: "#fff0d4", prominent: true },
         { name: "Betelgeuse",     constellation: "Ori", ra:  88.79, dec:   7.41, mag: 0.50, color: "#ff7043", prominent: true },
         { name: "Altair",         constellation: "Aql", ra: 297.69, dec:   8.87, mag: 0.77, color: "#eef6ff", prominent: true },
-        { name: "Aldebarán",      constellation: "Tau", ra:  68.98, dec:  16.51, mag: 0.85, color: "#ffa257", prominent: true },
+        { name: "Aldebarán",      names: { es: "Aldebarán", ca: "Aldebaran", en: "Aldebaran" }, constellation: "Tau", ra:  68.98, dec:  16.51, mag: 0.85, color: "#ffa257", prominent: true },
         { name: "Antares",        constellation: "Sco", ra: 247.35, dec: -26.43, mag: 1.06, color: "#ff5232", prominent: true },
-        { name: "Espiga",         constellation: "Vir", ra: 201.30, dec: -11.16, mag: 0.98, color: "#a8d4ff", prominent: true },
-        { name: "Pólux",          constellation: "Gem", ra: 116.33, dec:  28.03, mag: 1.14, color: "#ffc272", prominent: true },
-        { name: "Cástor",         constellation: "Gem", ra: 113.65, dec:  31.89, mag: 1.58, color: "#e3f0ff", prominent: false },
+        { name: "Espiga",         names: { es: "Espiga", ca: "Espiga", en: "Spica" }, constellation: "Vir", ra: 201.30, dec: -11.16, mag: 0.98, color: "#a8d4ff", prominent: true },
+        { name: "Pólux",          names: { es: "Pólux", ca: "Pòl·lux", en: "Pollux" }, constellation: "Gem", ra: 116.33, dec:  28.03, mag: 1.14, color: "#ffc272", prominent: true },
+        { name: "Cástor",         names: { es: "Cástor", ca: "Càstor", en: "Castor" }, constellation: "Gem", ra: 113.65, dec:  31.89, mag: 1.58, color: "#e3f0ff", prominent: false },
         { name: "Deneb",          constellation: "Cyg", ra: 310.36, dec:  45.28, mag: 1.25, color: "#d9e8ff", prominent: true },
-        { name: "Regulus",        constellation: "Leo", ra: 152.09, dec:  11.97, mag: 1.36, color: "#bfe0ff", prominent: true },
+        { name: "Régulo",         names: { es: "Régulo", ca: "Règul", en: "Regulus" }, constellation: "Leo", ra: 152.09, dec:  11.97, mag: 1.36, color: "#bfe0ff", prominent: true },
         { name: "Bellatrix",      constellation: "Ori", ra:  81.28, dec:   6.35, mag: 1.64, color: "#b8dbff", prominent: false },
         { name: "Alnilam",        constellation: "Ori", ra:  84.05, dec:  -1.20, mag: 1.69, color: "#b8dbff", prominent: false },
         { name: "Dubhe",          constellation: "UMa", ra: 165.93, dec:  61.75, mag: 1.79, color: "#ffcc66", prominent: true },
@@ -44,8 +44,8 @@
         { name: "Schedar",        constellation: "Cas", ra:  10.13, dec:  56.54, mag: 2.24, color: "#ffba66", prominent: true },
 
         // Hemisferio Sur
-        { name: "Canopo",         constellation: "Car", ra:  95.99, dec: -52.70, mag:-0.74, color: "#eef4ff", prominent: true },
-        { name: "Alfa Centauri",  constellation: "Cen", ra: 219.90, dec: -60.83, mag:-0.27, color: "#ffe699", prominent: true },
+        { name: "Canopo",         names: { es: "Canopo", ca: "Canopus", en: "Canopus" }, constellation: "Car", ra:  95.99, dec: -52.70, mag:-0.74, color: "#eef4ff", prominent: true },
+        { name: "Alfa Centauri",  names: { es: "Alfa Centauri", ca: "Alfa Centauri", en: "Alpha Centauri" }, constellation: "Cen", ra: 219.90, dec: -60.83, mag:-0.27, color: "#ffe699", prominent: true },
         { name: "Hadar",          constellation: "Cen", ra: 210.95, dec: -60.37, mag: 0.61, color: "#bcdcff", prominent: true },
         { name: "Acrux",          constellation: "Cru", ra: 186.65, dec: -63.10, mag: 0.77, color: "#bcdcff", prominent: true },
         { name: "Fomalhaut",      constellation: "PsA", ra: 344.41, dec: -29.62, mag: 1.17, color: "#d9e8ff", prominent: true },
@@ -333,6 +333,91 @@
         return starsGroup;
     }
 
+    function getActiveLang() {
+        if (typeof window !== 'undefined' && window.CosmosI18n && typeof window.CosmosI18n.getLang === 'function') {
+            return window.CosmosI18n.getLang() || 'es';
+        }
+        if (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) {
+            return document.documentElement.lang.slice(0, 2).toLowerCase() || 'es';
+        }
+        return 'es';
+    }
+
+    function getStarLabelText(star, lang) {
+        const norm = (lang === 'ca' || lang === 'en' || lang === 'es') ? lang : 'es';
+        if (star && star.names && star.names[norm]) {
+            return star.names[norm];
+        }
+        return star ? star.name : '';
+    }
+
+    function drawStarLabelCanvas(canvas, star, lang) {
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = star.prominent
+            ? "600 25px 'Plus Jakarta Sans', system-ui, sans-serif"
+            : "500 22px 'Plus Jakarta Sans', system-ui, sans-serif";
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.95)';
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = star.prominent ? '#e2e8f0' : '#cbd5e1';
+        ctx.fillText(getStarLabelText(star, lang), 18, 24);
+        ctx.restore();
+    }
+
+    // Crea rótulos con los nombres de las estrellas de referencia catalogadas
+    function buildReferenceStarLabels(sphereRadius) {
+        const labelsGroup = new THREE.Group();
+        labelsGroup.name = "ReferenceStarLabelsGroup";
+        labelsGroup.visible = false;
+
+        const initLang = getActiveLang();
+        const labelEntries = [];
+
+        REFERENCE_STARS.forEach(star => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 48;
+            drawStarLabelCanvas(canvas, star, initLang);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({
+                map: tex,
+                transparent: true,
+                opacity: star.prominent ? 0.92 : 0.78,
+                depthTest: true,
+                depthWrite: false
+            });
+            const sprite = new THREE.Sprite(mat);
+            sprite.center.set(0, 0.5);
+            sprite.position.copy(radecToVector3(star.ra, star.dec, sphereRadius * 0.994));
+            const spriteH = sphereRadius * 0.026;
+            const spriteW = spriteH * (canvas.width / canvas.height);
+            sprite.scale.set(spriteW, spriteH, 1);
+            sprite.frustumCulled = false;
+            sprite.renderOrder = 2;
+            labelsGroup.add(sprite);
+            labelEntries.push({ canvas, tex, star });
+        });
+
+        labelsGroup._labelEntries = labelEntries;
+        labelsGroup._lang = initLang;
+        labelsGroup.updateLanguage = function(lang) {
+            const norm = (lang === 'ca' || lang === 'en' || lang === 'es') ? lang : getActiveLang();
+            if (labelsGroup._lang === norm) return;
+            labelsGroup._lang = norm;
+            labelEntries.forEach(entry => {
+                drawStarLabelCanvas(entry.canvas, entry.star, norm);
+                entry.tex.needsUpdate = true;
+            });
+        };
+
+        return labelsGroup;
+    }
+
     // Genera un campo estelar cósmico de fondo con ~1.500 estrellas nítidas
     function buildBackgroundStarfield(sphereRadius, count = 1600) {
         const geom = new THREE.BufferGeometry();
@@ -423,11 +508,16 @@
         const refStars = buildReferenceStars(radius * 0.98);
         sphereGroup.add(refStars);
 
+        // 5. Nombres de estrellas de referencia catalogadas
+        const starLabels = buildReferenceStarLabels(radius * 0.98);
+        sphereGroup.add(starLabels);
+
         // Exponer referencias directamente en el grupo raíz
         sphereGroup.starfieldGroup = starfield;
         sphereGroup.graticuleGroup = graticule;
         sphereGroup.constellationsGroup = constellations;
         sphereGroup.refStarsGroup = refStars;
+        sphereGroup.starLabelsGroup = starLabels;
         sphereGroup.sphereGroup = sphereGroup;
 
         return sphereGroup;
@@ -436,5 +526,14 @@
     // Exposición en el entorno global
     window.createCelestialSphere3D = createCelestialSphere3D;
     window.REFERENCE_STARS = REFERENCE_STARS;
+    window.updateCelestialStarLabelsLanguage = function(lang) {
+        if (typeof window !== 'undefined' && window.celestialSphereGroup3D && window.celestialSphereGroup3D.starLabelsGroup &&
+            typeof window.celestialSphereGroup3D.starLabelsGroup.updateLanguage === 'function') {
+            window.celestialSphereGroup3D.starLabelsGroup.updateLanguage(lang);
+            if (typeof window.requestRender === 'function') {
+                window.requestRender();
+            }
+        }
+    };
 
 })(typeof window !== 'undefined' ? window : this);

@@ -59,7 +59,7 @@
     <link rel="stylesheet" href="shared.css?v=20261209_v1">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_eclipses.js?v=20261209_v1" defer></script>
+    <script src="i18n_eclipses.js?v=20261209_v3" defer></script>
     <!-- Precarga de textura terrestre 2K y nubes -->
     <link rel="preload" as="image" href="earth_topo_2048.jpg" crossorigin="anonymous">
     <link rel="preload" as="image" href="earth_clouds_1024.png" crossorigin="anonymous">
@@ -1071,6 +1071,10 @@
                         <input type="checkbox" id="chk-show-stars" checked>
                         <span>Estrellas</span>
                     </label>
+                    <label class="checkbox-row" id="lbl-show-star-labels" style="padding-left: 24px; transition: var(--transition-smooth);">
+                        <input type="checkbox" id="chk-show-star-labels">
+                        <span>Nombres de estrellas</span>
+                    </label>
                     <label class="checkbox-row" id="lbl-show-celestial-graticule" style="padding-left: 24px; transition: var(--transition-smooth);">
                         <input type="checkbox" id="chk-show-celestial-graticule" checked>
                         <span>Red astronómica</span>
@@ -1290,11 +1294,11 @@
     <script src="route_director.js?v=20261209_v1"></script>
     <script src="lunar_limb_engine.js?v=20260916_v14"></script>
     <script src="besselian_engine.js?v=20261208_v7"></script>
-    <script src="celestial_sphere_3d.js?v=20260916_v14"></script>
-    <script src="solar_scene_3d.js?v=20261209_v1"></script>
+    <script src="celestial_sphere_3d.js?v=20261209_v2"></script>
+    <script src="solar_scene_3d.js?v=20261209_v2"></script>
     <script src="eclipse_map_2d.js?v=20261208_v4"></script>
     <script src="shared_ui_panels.js?v=20260929_v1"></script>
-    <script src="terrain_elevation_profile.js?v=20261208_v2"></script>
+    <script src="terrain_elevation_profile.js?v=20261209_v1"></script>
     <script>
         // RAD y DEG definidos en besselian_engine.js
 
@@ -1568,7 +1572,7 @@
                 tz = getTimeZoneFromLon(targetLon);
             }
 
-            updateObserverPosition(targetLat, targetLon, targetName, tz, 0);
+            updateObserverPosition(targetLat, targetLon, targetName, tz, null);
 
             if (targetT !== null && !isNaN(targetT)) {
                 const slider = getDOM('time-slider');
@@ -1672,7 +1676,7 @@
                 currentObserver.elev = 0;
                 currentObserver.autoElev = 0;
                 currentObserver.manualElev = false;
-                if (!activeExtremeMode && typeof TerrainElevationProfile !== 'undefined' && typeof TerrainElevationProfile.fetchPointElevation === 'function') {
+                if (typeof TerrainElevationProfile !== 'undefined' && typeof TerrainElevationProfile.fetchPointElevation === 'function') {
                     TerrainElevationProfile.fetchPointElevation(lat, lon).then((demElev) => {
                         if (lookupSeq !== _elevLookupSeq || currentObserver.manualElev) return;
                         const cleanElev = (demElev != null && isFinite(demElev)) ? Math.round(demElev) : 0;
@@ -5614,6 +5618,8 @@
         });
         function updateStarsSubordinatesState() {
             const chkStars = getDOM('chk-show-stars');
+            const chkStarLabels = getDOM('chk-show-star-labels');
+            const lblStarLabels = getDOM('lbl-show-star-labels');
             const chkGraticule = getDOM('chk-show-celestial-graticule');
             const lblGraticule = getDOM('lbl-show-celestial-graticule');
             const chkConst = getDOM('chk-show-constellations');
@@ -5621,6 +5627,13 @@
             if (!chkStars) return;
 
             const isStarsActive = chkStars.checked;
+
+            if (chkStarLabels) chkStarLabels.disabled = !isStarsActive;
+            if (lblStarLabels) {
+                lblStarLabels.classList.toggle('disabled', !isStarsActive);
+                lblStarLabels.style.opacity = isStarsActive ? '1' : '0.4';
+                lblStarLabels.style.pointerEvents = isStarsActive ? 'auto' : 'none';
+            }
 
             if (chkGraticule) chkGraticule.disabled = !isStarsActive;
             if (lblGraticule) {
@@ -5639,6 +5652,9 @@
             if (typeof celestialSphereGroup3D !== 'undefined' && celestialSphereGroup3D) {
                 if (celestialSphereGroup3D.starfieldGroup) celestialSphereGroup3D.starfieldGroup.visible = isStarsActive;
                 if (celestialSphereGroup3D.refStarsGroup) celestialSphereGroup3D.refStarsGroup.visible = isStarsActive;
+                if (celestialSphereGroup3D.starLabelsGroup) {
+                    celestialSphereGroup3D.starLabelsGroup.visible = isStarsActive && (chkStarLabels ? chkStarLabels.checked : false);
+                }
                 if (celestialSphereGroup3D.graticuleGroup) {
                     celestialSphereGroup3D.graticuleGroup.visible = isStarsActive && (chkGraticule ? chkGraticule.checked : true);
                 }
@@ -5652,6 +5668,14 @@
 
         getDOM('chk-show-stars')?.addEventListener('change', () => {
             updateStarsSubordinatesState();
+            requestRender();
+        });
+
+        getDOM('chk-show-star-labels')?.addEventListener('change', (e) => {
+            const isStarsActive = getDOM('chk-show-stars')?.checked ?? true;
+            if (typeof celestialSphereGroup3D !== 'undefined' && celestialSphereGroup3D && celestialSphereGroup3D.starLabelsGroup) {
+                celestialSphereGroup3D.starLabelsGroup.visible = isStarsActive && e.target.checked;
+            }
             requestRender();
         });
 
