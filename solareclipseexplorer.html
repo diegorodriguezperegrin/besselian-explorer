@@ -46,8 +46,8 @@
     <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
-    <!-- Catálogo de Eclipses Solares de la NASA (5 Milenios: -1999 a 3000) -->
-    <script src="solar_eclipses_data.js"></script>
+    <!-- Catálogo de Eclipses Solares de la NASA (Carga inicial S.XXI; 5 milenios en segundo plano) -->
+    <script src="solar_eclipses_c21.js?v=20261210_v1"></script>
     <!-- Matriz Altimétrica Discreta LOLA LRO (720 puntos / 0.5°) -->
     <script src="lunar_limb_lola_data.js"></script>
     <script src="observer_locations.js?v=20261208_v3"></script>
@@ -4542,9 +4542,16 @@
         // -------------------------------------------------------------
         // 3. CARGA Y SELECCIÓN DE DATOS
         // -------------------------------------------------------------
-        let eclipseData = (typeof NASA_SOLAR_ECLIPSES !== 'undefined' && NASA_SOLAR_ECLIPSES.length > 0)
+        let isFullCatalogLoaded = (typeof NASA_SOLAR_ECLIPSES !== 'undefined' && NASA_SOLAR_ECLIPSES.length > 0);
+        let isFullCatalogLoading = false;
+        let fullCatalogLoadFailed = false;
+        let pendingFullCatalogAction = null;
+
+        let eclipseData = isFullCatalogLoaded
             ? NASA_SOLAR_ECLIPSES
-            : [...PRESET_ECLIPSES];
+            : ((typeof NASA_SOLAR_C21_ECLIPSES !== 'undefined' && NASA_SOLAR_C21_ECLIPSES.length > 0)
+                ? NASA_SOLAR_C21_ECLIPSES
+                : [...PRESET_ECLIPSES]);
         if (typeof applyModernDeltaTToEclipse === 'function') {
             eclipseData.forEach(applyModernDeltaTToEclipse);
         }
@@ -4557,14 +4564,86 @@
 
         function updateCatalogBadge() {
             const badge = getDOM('csv-status-badge');
-            if (badge) {
+            if (!badge) return;
+            if (isFullCatalogLoaded) {
                 badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${eclipseData.length.toLocaleString()} eclipses (-1999 a 3000)`;
                 badge.style.color = 'var(--accent-green)';
                 badge.title = 'Five Millennium Catalog of Solar Eclipses (-1999 a +3000) · Fred Espenak & Jean Meeus (NASA GSFC)';
-                badge.style.cursor = 'help';
+            } else if (fullCatalogLoadFailed) {
+                badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${eclipseData.length.toLocaleString()} eclipses (S.XXI)`;
+                badge.style.color = 'var(--accent-green)';
+                badge.title = 'Catálogo siglo XXI cargado (error al descargar los 5 milenios)';
+            } else {
+                badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${eclipseData.length.toLocaleString()} eclipses (S.XXI · cargando 5 milenios...)`;
+                badge.style.color = 'var(--accent-blue)';
+                badge.title = 'Cargando el catálogo completo de 5 milenios (-1999 a +3000) en segundo plano...';
             }
+            badge.style.cursor = 'help';
         }
         updateCatalogBadge();
+
+        function loadFullSolarCatalog() {
+            if (isFullCatalogLoaded || isFullCatalogLoading) return;
+            isFullCatalogLoading = true;
+            fullCatalogLoadFailed = false;
+            updateCatalogBadge();
+
+            const script = document.createElement('script');
+            script.src = 'solar_eclipses_data.js';
+            script.async = true;
+            script.onload = () => {
+                if (typeof NASA_SOLAR_ECLIPSES !== 'undefined' && NASA_SOLAR_ECLIPSES.length > 0) {
+                    if (typeof applyModernDeltaTToEclipse === 'function') {
+                        NASA_SOLAR_ECLIPSES.forEach(applyModernDeltaTToEclipse);
+                    }
+                    eclipseData = NASA_SOLAR_ECLIPSES;
+                    isFullCatalogLoaded = true;
+                    isFullCatalogLoading = false;
+
+                    if (currentEclipse && currentEclipse.cat_no != null) {
+                        const matched = eclipseData.find(e => e.cat_no === currentEclipse.cat_no);
+                        if (matched) {
+                            currentEclipse = matched;
+                            window.currentEclipse = currentEclipse;
+                        }
+                    }
+
+                    locationEclipsesCache.clear();
+                    updateCatalogBadge();
+                    updateSarosStepper();
+
+                    if (pendingFullCatalogAction) {
+                        const fn = pendingFullCatalogAction;
+                        pendingFullCatalogAction = null;
+                        fn();
+                    } else if (searchMode === 'saros') {
+                        filterEclipsesBySaros(parseInt(yearInput?.value, 10) || currentEclipse?.saros || 136);
+                    }
+                } else {
+                    isFullCatalogLoading = false;
+                    fullCatalogLoadFailed = true;
+                    updateCatalogBadge();
+                }
+            };
+            script.onerror = () => {
+                isFullCatalogLoading = false;
+                fullCatalogLoadFailed = true;
+                updateCatalogBadge();
+            };
+            document.head.appendChild(script);
+        }
+
+        window.addEventListener('load', () => {
+            if (isFullCatalogLoaded) return;
+            setTimeout(() => {
+                if (isFullCatalogLoaded) return;
+                if (typeof requestIdleCallback === 'function') {
+                    requestIdleCallback(() => loadFullSolarCatalog(), { timeout: 2500 });
+                } else {
+                    loadFullSolarCatalog();
+                }
+            }, 1500);
+        });
 
         const yearInput = getDOM('year-input');
         const eclipseSelect = getDOM('eclipse-select');
@@ -4668,6 +4747,9 @@
         }
 
         function openCenturyDropdown() {
+            if (!isFullCatalogLoaded) {
+                loadFullSolarCatalog();
+            }
             const menu = getDOM('century-dropdown-menu');
             if (!menu) return;
             renderCenturyDropdownItems();
@@ -4797,6 +4879,16 @@
                 return;
             }
 
+            if (!isFullCatalogLoaded && centuryVal !== 21) {
+                loadFullSolarCatalog();
+                if (eclipseSelect) {
+                    eclipseSelect.innerHTML = '<option value="">Cargando catálogo histórico...</option>';
+                }
+                pendingFullCatalogAction = () => filterEclipsesByLocation(centuryVal);
+                return;
+            }
+            pendingFullCatalogAction = null;
+
             const { start, end } = getCenturyYears(centuryVal);
             const cacheKey = `${currentObserver.lat.toFixed(4)},${currentObserver.lon.toFixed(4)},${Math.round(currentObserver.elev || 0)},${centuryVal}`;
             let visibleList = locationEclipsesCache.get(cacheKey);
@@ -4888,6 +4980,16 @@
         }
 
         function filterEclipsesByYear(targetYear, defaultCatNo = null, autoRecenter = true) {
+            if (!isFullCatalogLoaded && (targetYear < 2001 || targetYear > 2100)) {
+                loadFullSolarCatalog();
+                if (eclipseSelect) {
+                    eclipseSelect.innerHTML = '<option value="">Cargando catálogo histórico...</option>';
+                }
+                pendingFullCatalogAction = () => filterEclipsesByYear(targetYear, defaultCatNo, autoRecenter);
+                return;
+            }
+            pendingFullCatalogAction = null;
+
             const matches = eclipseData.filter(e => e.year === targetYear);
             if (matches.length > 0) {
                 populateSelect(matches);
@@ -4900,6 +5002,13 @@
         }
 
         function filterEclipsesBySaros(sarosNum) {
+            if (!isFullCatalogLoaded) {
+                loadFullSolarCatalog();
+                pendingFullCatalogAction = () => filterEclipsesBySaros(sarosNum);
+            } else {
+                pendingFullCatalogAction = null;
+            }
+
             const matches = eclipseData.filter(e => e.saros === sarosNum).sort((a, b) => (a.nSeq || a.year) - (b.nSeq || b.year));
             if (matches.length > 0) {
                 populateSelect(matches);
@@ -4910,6 +5019,8 @@
                     selectEclipse(matches[0], false);
                     eclipseSelect.value = matches[0].cat_no;
                 }
+            } else if (!isFullCatalogLoaded) {
+                eclipseSelect.innerHTML = '<option value="">Cargando catálogo histórico...</option>';
             } else {
                 eclipseSelect.innerHTML = `<option value="">Sin eclipses en Saros ${sarosNum}</option>`;
             }
