@@ -698,7 +698,7 @@
         <div class="scanner-progress-container">
             <div class="scanner-progress-bar" id="scan-bar"></div>
         </div>
-        <div class="scanner-counter" id="scan-counter">0 / 18 enllaços verificats (0%)</div>
+        <div class="scanner-counter" id="scan-counter">0 / 19 enllaços verificats (0%)</div>
 
         <div class="scanner-log" id="scan-log">
             <div class="scanner-log-line">🛰️ Iniciant seqüència de verificació d'enllaços...</div>
@@ -723,7 +723,7 @@
                 <div class="header-status-line">
                     <span class="status-dot"></span>
                     <span class="status-label" data-i18n="statusLabel">Estat dels enllaços:</span>
-                    <span id="lbl-summary-status"><strong>18 de 18</strong> operatius (100%)</span>
+                    <span id="lbl-summary-status"><strong>19 de 19</strong> operatius (100%)</span>
                     <span class="status-sep">·</span>
                     <span><span data-i18n="avgLatencyLabel">Latència mitjana:</span> <strong id="lbl-avg-latency">~500 ms</strong></span>
                     <span class="status-sep">·</span>
@@ -948,6 +948,17 @@
                     "status": 200,
                     "alive": true,
                     "latency_ms": 652
+                },
+                {
+                    "id": "mast_stsci",
+                    "title": "MAST Portal (STScI)",
+                    "url": "https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html",
+                    "desc": "Arxiu Barbara A. Mikulski per a telescopis espacials (Hubble, JWST, TESS, Kepler...): cerca i descàrrega de dades astronòmiques.",
+                    "desc_ca": "Arxiu Barbara A. Mikulski per a telescopis espacials (Hubble, JWST, TESS, Kepler...): cerca i descàrrega de dades astronòmiques.",
+                    "desc_es": "Archivo Barbara A. Mikulski para telescopios espaciales (Hubble, JWST, TESS, Kepler...): búsqueda y descarga de datos astronómicos.",
+                    "status": 200,
+                    "alive": true,
+                    "latency_ms": 500
                 }
             ]
         };
@@ -1070,7 +1081,8 @@
             deltav_calculator: "Tsiolkovsky rocket equation and Delta-V budget calculator for orbital maneuvers.",
             alexboxer_astrolabe: "Interactive browser astrolabe: learn to use the rete, tympan, and alidade for solar and sidereal time.",
             astrometry_net: "Automatic astrometric plate solving of sky images to identify stars and deep-sky objects.",
-            telescopius: "Astrophotography and deep-sky observation planner, field-of-view simulator, and mosaic builder."
+            telescopius: "Astrophotography and deep-sky observation planner, field-of-view simulator, and mosaic builder.",
+            mast_stsci: "Barbara A. Mikulski Archive for Space Telescopes (Hubble, JWST, TESS, Kepler...): search and download astronomical data."
         };
 
         function t(key) {

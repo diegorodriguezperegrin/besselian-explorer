@@ -440,7 +440,7 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
 
             renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer3D.setSize(w, h);
-            renderer3D.setPixelRatio(window.devicePixelRatio || 1);
+            renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer3D.shadowMap.enabled = true;
             renderer3D.domElement.style.opacity = '0';
             renderer3D.domElement.style.transition = 'opacity 0.18s ease-out';
@@ -1177,6 +1177,7 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
             const w = window.innerWidth, h = window.innerHeight;
             camera3D.aspect = w / h;
             camera3D.updateProjectionMatrix();
+            renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer3D.setSize(w, h);
             if (typeof updateGlobe3DPopupPosition === 'function') {
                 updateGlobe3DPopupPosition();

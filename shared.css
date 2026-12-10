@@ -1827,11 +1827,33 @@ body.view-route .floating-top-search-container {
     display: none !important;
 }
 
+.mobile-panel-backdrop {
+    display: none;
+}
+
 /* =========================================================================
    RESPONSIVE BASE (MOVIL Y TABLET <= 900PX)
    ========================================================================= */
 
 @media (max-width: 900px) {
+    .mobile-panel-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.45);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        z-index: 1190;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+
+    body.panel-open-mobile .mobile-panel-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
     .top-nav-bar {
         top: 12px;
         left: 12px;
@@ -1848,9 +1870,9 @@ body.view-route .floating-top-search-container {
     }
 
     .reopen-btn {
-        padding: 0 10px;
-        font-size: 0.74rem;
-        height: 32px;
+        padding: 0 11px;
+        font-size: 0.76rem;
+        height: 36px;
         border-radius: 12px;
     }
 
@@ -1903,7 +1925,7 @@ body.view-route .floating-top-search-container {
     }
 
     .floating-top-search-container {
-        top: 50px !important;
+        top: 56px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
     }
@@ -1922,11 +1944,33 @@ body.view-route .floating-top-search-container {
         max-width: 360px !important;
     }
 
-    .playback-dock {
-        width: min(calc(100vw - 20px), calc(100dvw - 20px), 350px) !important;
-        max-width: 350px !important;
-        padding: 6px 10px;
+    .telescope-hud {
+        top: 56px;
+        max-width: calc(100vw - 20px);
+        width: calc(100vw - 20px);
         gap: 4px;
+    }
+
+    .hud-pill {
+        white-space: normal;
+        font-size: 0.68rem;
+        padding: 3px 8px;
+        max-width: 100%;
+        line-height: 1.3;
+        flex-wrap: wrap;
+    }
+
+    #hud-pill-coords {
+        white-space: normal !important;
+        font-size: 0.66rem;
+        word-break: break-word;
+    }
+
+    .playback-dock {
+        width: min(calc(100vw - 16px), calc(100dvw - 16px), 380px) !important;
+        max-width: 380px !important;
+        padding: 8px 10px;
+        gap: 6px;
         z-index: var(--z-nav) !important;
     }
 
@@ -1953,8 +1997,92 @@ body.view-route .floating-top-search-container {
         gap: 6px;
     }
 
+    .playback-dock-top .panel-toggle {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+        font-size: 0.85rem !important;
+    }
+
+    .player-slider-container {
+        height: 28px;
+    }
+
+    .player-slider {
+        height: 6px;
+        touch-action: none;
+    }
+
+    .player-slider::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
+    }
+
+    .player-slider::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+    }
+
+    .contact-marker {
+        height: 22px;
+        top: 3px;
+    }
+
+    .contact-marker.tot {
+        height: 24px;
+        top: 2px;
+    }
+
     .playback-dock-bottom {
-        gap: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 36px;
+    }
+
+    .player-segmented-group {
+        position: static;
+        left: auto;
+        transform: none;
+        height: 36px;
+        border-radius: 8px;
+    }
+
+    .player-segment-btn {
+        width: 32px;
+        height: 36px;
+        font-size: 0.78rem;
+    }
+
+    .player-segment-btn.play-main {
+        width: 42px;
+        font-size: 0.96rem;
+    }
+
+    .player-dock-live-control {
+        position: static;
+        left: auto;
+        font-size: 0.72rem !important;
+        gap: 4px !important;
+    }
+
+    .player-dock-live-control input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+    }
+
+    .playback-dock-bottom-right {
+        width: 34px;
+        height: 34px;
+        margin-left: 0;
+    }
+
+    .playback-dock-bottom-right .ctrl-btn {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 0.82rem !important;
     }
 
     .panel-toggle,
@@ -1968,6 +2096,69 @@ body.view-route .floating-top-search-container {
     .playback-dock .player-segment-btn {
         min-width: unset !important;
         min-height: unset !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .playback-dock-bottom {
+        gap: 4px;
+    }
+
+    .player-segment-btn {
+        width: 28px;
+    }
+
+    .player-segment-btn.play-main {
+        width: 36px;
+    }
+
+    .playback-dock-bottom-right {
+        width: 30px;
+        height: 30px;
+    }
+
+    .playback-dock-bottom-right .ctrl-btn {
+        width: 30px !important;
+        height: 30px !important;
+    }
+}
+
+@media (max-height: 500px) and (max-width: 950px) {
+    .sidebar-panel,
+    .settings-panel,
+    #lunar-limb-panel {
+        top: 10px !important;
+        max-height: calc(100vh - 20px) !important;
+        max-height: calc(100dvh - 20px) !important;
+    }
+
+    .playback-dock:not(.is-user-dragged) {
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: 5px 10px;
+        gap: 3px;
+    }
+
+    .player-slider-container {
+        height: 22px;
+    }
+
+    .player-segmented-group {
+        height: 32px;
+    }
+
+    .player-segment-btn {
+        height: 32px;
+    }
+
+    .telescope-hud {
+        top: 10px;
+        left: auto;
+        right: 12px;
+        transform: none;
+        width: auto;
+        max-width: calc(100vw - 230px);
+        align-items: flex-end;
+        text-align: right;
     }
 }
 

@@ -139,7 +139,36 @@ function updateTopNavButtonsState() {
             });
         }
 
+        function closeActiveMobilePanels() {
+            smallScreenPanelStack.length = 0;
+            const side = getDOM('sidebar-panel');
+            if (side && !side.classList.contains('collapsed')) {
+                toggleSidebar(false);
+            }
+            const set = getDOM('settings-panel');
+            if (set && !set.classList.contains('collapsed')) {
+                toggleSettingsPanel(false);
+            }
+            const limb = getDOM('lunar-limb-panel');
+            if (limb && !limb.classList.contains('collapsed')) {
+                if (typeof toggleLunarLimbPanel === 'function') {
+                    toggleLunarLimbPanel(false);
+                }
+            }
+        }
+
         function initDraggablePanels() {
+            if (!document.getElementById('mobile-panel-backdrop') && document.body) {
+                const backdrop = document.createElement('div');
+                backdrop.id = 'mobile-panel-backdrop';
+                backdrop.className = 'mobile-panel-backdrop';
+                backdrop.setAttribute('aria-hidden', 'true');
+                backdrop.addEventListener('click', () => {
+                    closeActiveMobilePanels();
+                });
+                document.body.appendChild(backdrop);
+            }
+
             const panels = [
                 getDOM('sidebar-panel'),
                 getDOM('settings-panel'),
@@ -489,6 +518,7 @@ if (typeof window !== 'undefined') {
     window.toggleSidebar = toggleSidebar;
     window.toggleSettingsPanel = toggleSettingsPanel;
     window.togglePlaybackDock = togglePlaybackDock;
+    window.closeActiveMobilePanels = closeActiveMobilePanels;
     if (typeof toggleLunarLimbPanel === 'function') {
         window.toggleLunarLimbPanel = toggleLunarLimbPanel;
     }

@@ -168,6 +168,15 @@ links_meta = [
         "desc_es": "Planificador de astrofotografía y observación de cielo profundo, simulador de campo visual y mosaicos.",
         "category": "observacio",
         "icon": "fa-camera"
+    },
+    {
+        "id": "mast_stsci",
+        "title": "MAST Portal (STScI)",
+        "url": "https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html",
+        "desc_ca": "Arxiu Barbara A. Mikulski per a telescopis espacials (Hubble, JWST, TESS, Kepler...): cerca i descàrrega de dades astronòmiques.",
+        "desc_es": "Archivo Barbara A. Mikulski para telescopios espaciales (Hubble, JWST, TESS, Kepler...): búsqueda y descarga de datos astronómicos.",
+        "category": "observacio",
+        "icon": "fa-database"
     }
 ]
 

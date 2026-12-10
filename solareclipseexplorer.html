@@ -56,7 +56,7 @@
     <!-- FontAwesome icons (CDN con Fallback local offline) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
     <!-- Tokens de diseño compartidos -->
-    <link rel="stylesheet" href="shared.css?v=20261209_v1">
+    <link rel="stylesheet" href="shared.css?v=20261210_v1">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_eclipses.js?v=20261209_v3" defer></script>
@@ -76,17 +76,10 @@
             height: 100%;
             display: block;
             cursor: grab;
+            touch-action: none;
         }
         #canvas-telescopic:active {
             cursor: grabbing;
-        }
-
-        /* Rótulo de telemetría numérica en HUD Telescópico con cifras tabulares fijas */
-        #hud-pill-coords {
-            font-family: var(--font-mono, monospace);
-            font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum" 1;
-            white-space: pre;
         }
 
         /* Píldora de Baily Beads en HUD Telescópico */
@@ -1297,7 +1290,7 @@
     <script src="celestial_sphere_3d.js?v=20261209_v2"></script>
     <script src="solar_scene_3d.js?v=20261209_v2"></script>
     <script src="eclipse_map_2d.js?v=20261208_v4"></script>
-    <script src="shared_ui_panels.js?v=20260929_v1"></script>
+    <script src="shared_ui_panels.js?v=20261210_v1"></script>
     <script src="terrain_elevation_profile.js?v=20261209_v1"></script>
     <script>
         // RAD y DEG definidos en besselian_engine.js
@@ -2929,25 +2922,86 @@
                 requestTelescopicRender();
             }, { passive: false });
 
+            const activePointers = new Map();
+            let pinchStartDist = 0;
+            let pinchStartZoom = 1.0;
+            let pinchStartMidX = 0;
+            let pinchStartMidY = 0;
+            let pinchStartPanX = 0;
+            let pinchStartPanY = 0;
+
+            const seedPinchBaseline = () => {
+                const pts = Array.from(activePointers.values());
+                if (pts.length < 2) return;
+                pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+                pinchStartZoom = teleZoom;
+                pinchStartMidX = (pts[0].x + pts[1].x) * 0.5;
+                pinchStartMidY = (pts[0].y + pts[1].y) * 0.5;
+                pinchStartPanX = telePanX;
+                pinchStartPanY = telePanY;
+            };
+
             canvas.addEventListener('pointerdown', (e) => {
-                isTeleDragging = true;
-                teleDragStartX = e.clientX - telePanX;
-                teleDragStartY = e.clientY - telePanY;
-                canvas.setPointerCapture(e.pointerId);
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
+
+                if (activePointers.size === 1) {
+                    isTeleDragging = true;
+                    teleDragStartX = e.clientX - telePanX;
+                    teleDragStartY = e.clientY - telePanY;
+                } else if (activePointers.size === 2) {
+                    isTeleDragging = false;
+                    seedPinchBaseline();
+                }
             });
 
             canvas.addEventListener('pointermove', (e) => {
-                if (!isTeleDragging) return;
-                const maxPan = Math.max(window.innerWidth, window.innerHeight) * 1.5 * teleZoom;
-                telePanX = Math.max(-maxPan, Math.min(maxPan, e.clientX - teleDragStartX));
-                telePanY = Math.max(-maxPan, Math.min(maxPan, e.clientY - teleDragStartY));
-                requestTelescopicRender();
+                if (!activePointers.has(e.pointerId)) return;
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                if (activePointers.size >= 2 && pinchStartDist > 0) {
+                    const pts = Array.from(activePointers.values());
+                    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    const midX = (pts[0].x + pts[1].x) * 0.5;
+                    const midY = (pts[0].y + pts[1].y) * 0.5;
+                    const newZoom = Math.max(0.4, Math.min(8.0, pinchStartZoom * (dist / pinchStartDist)));
+                    const ratio = newZoom / pinchStartZoom;
+                    const relStartX = pinchStartMidX - window.innerWidth / 2;
+                    const relStartY = pinchStartMidY - window.innerHeight / 2;
+                    const relCurX = midX - window.innerWidth / 2;
+                    const relCurY = midY - window.innerHeight / 2;
+
+                    teleZoom = newZoom;
+                    const maxPan = Math.max(window.innerWidth, window.innerHeight) * 1.5 * teleZoom;
+                    telePanX = Math.max(-maxPan, Math.min(maxPan, relCurX - (relStartX - pinchStartPanX) * ratio));
+                    telePanY = Math.max(-maxPan, Math.min(maxPan, relCurY - (relStartY - pinchStartPanY) * ratio));
+                    requestTelescopicRender();
+                } else if (activePointers.size === 1 && isTeleDragging) {
+                    const maxPan = Math.max(window.innerWidth, window.innerHeight) * 1.5 * teleZoom;
+                    telePanX = Math.max(-maxPan, Math.min(maxPan, e.clientX - teleDragStartX));
+                    telePanY = Math.max(-maxPan, Math.min(maxPan, e.clientY - teleDragStartY));
+                    requestTelescopicRender();
+                }
             });
 
             const endTeleDrag = (e) => {
-                if (!isTeleDragging) return;
-                isTeleDragging = false;
+                activePointers.delete(e.pointerId);
                 try { canvas.releasePointerCapture(e.pointerId); } catch(_) {}
+
+                if (activePointers.size === 1) {
+                    const rem = activePointers.values().next().value;
+                    isTeleDragging = true;
+                    teleDragStartX = rem.x - telePanX;
+                    teleDragStartY = rem.y - telePanY;
+                    pinchStartDist = 0;
+                } else if (activePointers.size === 2) {
+                    isTeleDragging = false;
+                    seedPinchBaseline();
+                } else if (activePointers.size === 0) {
+                    isTeleDragging = false;
+                    pinchStartDist = 0;
+                }
             };
 
             canvas.addEventListener('pointerup', endTeleDrag);
@@ -2957,7 +3011,7 @@
         function resizeTelescopicCanvas() {
             const canvas = getDOM('canvas-telescopic');
             if (!canvas) return;
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             canvas.width = window.innerWidth * dpr;
             canvas.height = window.innerHeight * dpr;
             if (currentActiveView === 'telescopic') {
@@ -3019,7 +3073,7 @@
             if (!canvas || !currentEclipse) return;
 
             const ctx = canvas.getContext('2d');
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const w = canvas.width / dpr, h = canvas.height / dpr;
 
             // Garantizar reinicio riguroso de la matriz de transformación a la identidad en cada frame
@@ -3708,11 +3762,15 @@
         let isFloatingTelescopeActive = false;
         window.isFloatingTelescopeActive = isFloatingTelescopeActive;
 
+        function getFloatingTelescopeMobileSize() {
+            return Math.round(Math.max(136, Math.min(176, window.innerWidth * 0.42, window.innerHeight * 0.38)));
+        }
+
         function resizeFloatingTelescopeCanvas() {
             const win = getDOM('floating-telescope-window');
             const canvas = getDOM('canvas-floating-telescope');
             if (!win || !canvas) return;
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             let w = win.clientWidth;
             let h = win.clientHeight;
             if (!w || !h) {
@@ -3730,6 +3788,16 @@
         function positionFloatingTelescopeWindow() {
             const win = getDOM('floating-telescope-window');
             if (!win) return;
+            if (window.innerWidth <= 900) {
+                const size = getFloatingTelescopeMobileSize();
+                win.style.width = `${size}px`;
+                win.style.height = `${size}px`;
+                win.style.left = `${Math.max(10, window.innerWidth - size - 12)}px`;
+                win.style.top = `${window.innerHeight <= 500 ? 12 : 56}px`;
+                win.style.right = 'auto';
+                win.style.bottom = 'auto';
+                return;
+            }
             const obsCard = document.querySelector('.observer-card');
             const settingsPanel = getDOM('settings-panel');
             let targetRect = null;
@@ -3784,7 +3852,7 @@
             let clickTimer = null;
 
             win.addEventListener('pointerdown', (e) => {
-                if (e.button !== 0) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 isDragging = true;
                 hasMoved = false;
                 startX = e.clientX;
@@ -6436,6 +6504,14 @@
             if (typeof isFloatingTelescopeActive !== 'undefined' && isFloatingTelescopeActive) {
                 const win = getDOM('floating-telescope-window');
                 if (win && win.style.display !== 'none') {
+                    if (window.innerWidth <= 900) {
+                        const size = getFloatingTelescopeMobileSize();
+                        win.style.width = `${size}px`;
+                        win.style.height = `${size}px`;
+                    } else if ((parseFloat(win.style.width) || 320) < 300) {
+                        win.style.width = '320px';
+                        win.style.height = '320px';
+                    }
                     const winW = win.offsetWidth || 320;
                     const winH = win.offsetHeight || 320;
                     const curLeft = parseFloat(win.style.left) || 0;
@@ -6577,7 +6653,7 @@
         switchMainView('3d');
 
         if (window.innerWidth <= 900) {
-            toggleSidebar(true);
+            toggleSidebar(false);
             toggleSettingsPanel(false);
         }
         initDraggablePanels();
