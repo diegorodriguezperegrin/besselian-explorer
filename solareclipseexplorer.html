@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Solar Eclipse Explorer - Cosmos Mataró</title>
+    <title>Solar Eclipse Explorer — Simulador de Eclipses Solares 3D | Cosmos Mataró</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050811'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23f97316' opacity='0.35'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23facc15'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23050811'/%3E%3C/svg%3E">
     <script>
         (function() {
@@ -19,7 +19,8 @@
             }
         })();
     </script>
-    <meta name="description" content="Explorador interactivo de elementos besselianos y trayectorias de eclipses solares históricos y futuros (del -1999 al +3000) por Cosmos Mataró.">
+    <meta name="description" content="Simulador 3D e interactivo de eclipses solares (2026, 2027, 2028 y catálogo NASA de 5 milenios: -1999 a +3000) con elementos besselianos y vista telescópica.">
+    <link rel="canonical" href="https://diegorodriguezperegrin.github.io/besselian-explorer/solareclipseexplorer.html">
     <meta name="theme-color" content="#060911">
     <meta name="author" content="Cosmos Mataró">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -28,14 +29,52 @@
     
     <!-- Open Graph / Facebook / WhatsApp -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Solar Eclipse Explorer - Cosmos Mataró">
-    <meta property="og:description" content="Simulación interactiva de eclipses solares con elementos besselianos de la NASA (Espenak & Meeus).">
-    <meta property="og:image" content="https://raw.githubusercontent.com/diegorodriguezperegrin/besselian-explorer/main/preview.png">
+    <meta property="og:site_name" content="Cosmos Mataró">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:locale:alternate" content="ca_ES">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:url" content="https://diegorodriguezperegrin.github.io/besselian-explorer/solareclipseexplorer.html">
+    <meta property="og:title" content="Solar Eclipse Explorer — Simulador de Eclipses Solares 3D | Cosmos Mataró">
+    <meta property="og:description" content="Simulador 3D e interactivo de eclipses solares (2026, 2027, 2028 y catálogo NASA de 5 milenios) con elementos besselianos y vista telescópica.">
+    <meta property="og:image" content="https://diegorodriguezperegrin.github.io/besselian-explorer/og-solar.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Simulación 3D de eclipse solar en Solar Eclipse Explorer de Cosmos Mataró">
     
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Solar Eclipse Explorer - Cosmos Mataró">
-    <meta name="twitter:description" content="Simulación 3D interactiva de eclipses solares con elementos besselianos de la NASA (Espenak & Meeus).">
+    <meta name="twitter:title" content="Solar Eclipse Explorer — Simulador de Eclipses Solares 3D | Cosmos Mataró">
+    <meta name="twitter:description" content="Simulador 3D e interactivo de eclipses solares con elementos besselianos de la NASA (Espenak & Meeus) y vista telescópica.">
+    <meta name="twitter:image" content="https://diegorodriguezperegrin.github.io/besselian-explorer/og-solar.jpg">
+    <meta name="twitter:image:alt" content="Simulación 3D de eclipse solar en Solar Eclipse Explorer de Cosmos Mataró">
+
+    <!-- Datos estructurados JSON-LD -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Solar Eclipse Explorer",
+      "alternateName": "Simulador de Eclipses Solares 3D — Cosmos Mataró",
+      "url": "https://diegorodriguezperegrin.github.io/besselian-explorer/solareclipseexplorer.html",
+      "description": "Simulador 3D e interactivo de eclipses solares (2026, 2027, 2028 y catálogo NASA de 5 milenios: -1999 a +3000) con elementos besselianos, mapa 2D y vista telescópica con relieve lunar LOLA.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires WebGL and JavaScript",
+      "inLanguage": ["es", "ca", "en"],
+      "isAccessibleForFree": true,
+      "image": "https://diegorodriguezperegrin.github.io/besselian-explorer/og-solar.jpg",
+      "author": {
+        "@type": "Organization",
+        "name": "Cosmos, Grup d'Astronomia de Mataró",
+        "url": "https://www.cosmosmataro.org"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cosmos, Grup d'Astronomia de Mataró",
+        "url": "https://www.cosmosmataro.org"
+      }
+    }
+    </script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

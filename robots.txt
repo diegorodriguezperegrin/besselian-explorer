@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://diegorodriguezperegrin.github.io/besselian-explorer/sitemap.xml
