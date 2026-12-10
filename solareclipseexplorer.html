@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Solar Eclipse Explorer - Cosmos Mataró</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050811'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23f97316' opacity='0.35'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23facc15'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23050811'/%3E%3C/svg%3E">
     <script>
         (function() {
             try {
@@ -56,7 +57,8 @@
     <!-- FontAwesome icons (CDN con Fallback local offline) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
     <!-- Tokens de diseño compartidos -->
-    <link rel="stylesheet" href="shared.css?v=20261210_v1">
+    <link rel="stylesheet" href="shared.css?v=20261210_v2">
+    <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_eclipses.js?v=20261209_v3" defer></script>
@@ -652,8 +654,8 @@
                 <!-- Botonera de acciones rápidas (GPS, GE, GD): accesible siempre -->
                 <div class="search-actions-segmented-group" role="group" aria-label="Acciones rápidas de ubicación">
                     <button type="button" class="search-action-segment-btn btn-observer-gps" id="btn-space-gps" onclick="detectUserLocation()" title="Detectar mi ubicación actual (GPS)" aria-label="Usar GPS"><i class="fa-solid fa-location-crosshairs"></i></button>
-                    <button type="button" class="search-action-segment-btn btn-obs-ge" id="btn-space-ge" onclick="switchObserverExtreme('GE')" title="Mayor Eclipse (GE): Mínima distancia del eje de sombra al centro de la Tierra" aria-label="Mayor Eclipse">GE</button>
-                    <button type="button" class="search-action-segment-btn btn-obs-gd" id="btn-space-gd" onclick="switchObserverExtreme('GD')" title="Máxima Duración (GD): Punto de mayor duración de la fase central" aria-label="Máxima Duración">GD</button>
+                    <button type="button" class="search-action-segment-btn btn-obs-ge" id="btn-space-ge" onclick="switchObserverExtreme('GE')" title="Mayor Eclipse (GE): Mínima distancia del eje de sombra al centro de la Tierra" aria-label="GE: Mayor Eclipse">GE</button>
+                    <button type="button" class="search-action-segment-btn btn-obs-gd" id="btn-space-gd" onclick="switchObserverExtreme('GD')" title="Máxima Duración (GD): Punto de mayor duración de la fase central" aria-label="GD: Máxima Duración">GD</button>
                 </div>
 
                 <!-- Botón de cierre para plegar a la píldora -->
@@ -689,19 +691,19 @@
     </div>
     <!-- Barra Flotante de Paneles Minimizados (Apilados a la izquierda) -->
     <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
-        <button class="reopen-btn" id="btn-reopen-left" onclick="toggleSidebar(null)" title="Abrir/Cerrar panel de Eclipses" aria-label="Abrir o cerrar panel de Eclipses">
+        <button class="reopen-btn" id="btn-reopen-left" onclick="toggleSidebar(null)" title="Abrir/Cerrar panel de Eclipses">
             <i class="fa-solid fa-moon" aria-hidden="true"></i>
             <span>Eclipses</span>
         </button>
-        <button class="reopen-btn" id="btn-reopen-right" onclick="toggleSettingsPanel(null)" title="Abrir/Cerrar panel de Visualización" aria-label="Abrir o cerrar panel de Visualización">
+        <button class="reopen-btn" id="btn-reopen-right" onclick="toggleSettingsPanel(null)" title="Abrir/Cerrar panel de Visualización">
             <i class="fa-solid fa-sliders" aria-hidden="true"></i>
             <span>Visualización</span>
         </button>
-        <button class="reopen-btn" id="btn-reopen-dock" onclick="togglePlaybackDock(null)" title="Abrir/Cerrar Reproductor" aria-label="Abrir o cerrar reproductor temporal">
+        <button class="reopen-btn" id="btn-reopen-dock" onclick="togglePlaybackDock(null)" title="Abrir/Cerrar Reproductor">
             <i class="fa-solid fa-play" aria-hidden="true"></i>
             <span>Reproducción</span>
         </button>
-        <button class="reopen-btn" id="btn-reopen-limb" onclick="toggleLunarLimbPanel(null)" title="Abrir/Cerrar Perfil del limbo" style="display: none;" aria-label="Abrir o cerrar perfil del limbo lunar">
+        <button class="reopen-btn" id="btn-reopen-limb" onclick="toggleLunarLimbPanel(null)" title="Abrir/Cerrar Perfil del limbo" style="display: none;">
             <i class="fa-solid fa-mountain-sun" aria-hidden="true"></i>
             <span>Perfil del limbo</span>
         </button>
@@ -760,7 +762,7 @@
                 </div>
             </div>
             <div style="flex: 1; min-width: 0;">
-                <select class="search-select" id="eclipse-select" style="width: 100%; height: 32px; box-sizing: border-box; padding: 0 30px 0 12px; font-size: 0.84rem; font-weight: 400; background-color: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; color: #f8fafc;">
+                <select class="search-select" id="eclipse-select" aria-label="Seleccionar eclipse solar" style="width: 100%; height: 32px; box-sizing: border-box; padding: 0 30px 0 12px; font-size: 0.84rem; font-weight: 400; background-color: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; color: #f8fafc;">
                     <option value="">Selecciona fecha...</option>
                 </select>
             </div>
@@ -1289,7 +1291,7 @@
     <script src="besselian_engine.js?v=20261208_v7"></script>
     <script src="celestial_sphere_3d.js?v=20261209_v2"></script>
     <script src="solar_scene_3d.js?v=20261209_v2"></script>
-    <script src="eclipse_map_2d.js?v=20261208_v4"></script>
+    <script src="eclipse_map_2d.js?v=20261210_v1"></script>
     <script src="shared_ui_panels.js?v=20261210_v1"></script>
     <script src="terrain_elevation_profile.js?v=20261209_v1"></script>
     <script>
@@ -6658,6 +6660,7 @@
         }
         initDraggablePanels();
         updateTopNavButtonsState();
+        document.documentElement.classList.remove('mobile-preload');
 
         // -------------------------------------------------------------
         // 7. TELEMETRÍA Y PRUEBA DE ESTRÉS DE MEMORIA VRAM

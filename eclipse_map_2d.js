@@ -1266,8 +1266,8 @@ const EclipseMap2D = (() => {
                         <button type="button" id="map-search-clear" style="display: none; background: none; border: none; color: #94a3b8; cursor: pointer; padding: 0 4px; font-size: 0.78rem; flex-shrink: 0;" title="Limpiar"><i class="fa-solid fa-xmark"></i></button>
                         <div class="search-actions-segmented-group" role="group" aria-label="Acciones rápidas de ubicación">
                             <button type="button" class="search-action-segment-btn btn-observer-gps" id="btn-map-gps" onclick="detectUserLocation()" title="Detectar mi ubicación actual (GPS)" aria-label="Usar GPS"><i class="fa-solid fa-location-crosshairs"></i></button>
-                            <button type="button" class="search-action-segment-btn btn-obs-ge" id="btn-map-ge" onclick="switchObserverExtreme('GE')" title="Mayor Eclipse (GE): Mínima distancia del eje de sombra al centro de la Tierra" aria-label="Mayor Eclipse">GE</button>
-                            <button type="button" class="search-action-segment-btn btn-obs-gd" id="btn-map-gd" onclick="switchObserverExtreme('GD')" title="Máxima Duración (GD): Punto de mayor duración de la fase central" aria-label="Máxima Duración">GD</button>
+                            <button type="button" class="search-action-segment-btn btn-obs-ge" id="btn-map-ge" onclick="switchObserverExtreme('GE')" title="Mayor Eclipse (GE): Mínima distancia del eje de sombra al centro de la Tierra" aria-label="GE: Mayor Eclipse">GE</button>
+                            <button type="button" class="search-action-segment-btn btn-obs-gd" id="btn-map-gd" onclick="switchObserverExtreme('GD')" title="Máxima Duración (GD): Punto de mayor duración de la fase central" aria-label="GD: Máxima Duración">GD</button>
                         </div>
                     </div>
                     <!-- Dropdown de resultados de autocompletado -->

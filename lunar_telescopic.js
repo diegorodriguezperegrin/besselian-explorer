@@ -16,10 +16,18 @@ var SUN_DIST = window.SUN_DIST || 149598.0;
 // Textura Fotográfica de la Luna (Vista Telescópica 2D)
         const moonImg = new Image();
         let moonImageLoaded = false;
+        let moonImageRequested = false;
         let cachedMoonDiskCanvas = null;
+
+        function ensureMoonImageLoaded() {
+            if (moonImageRequested) return;
+            moonImageRequested = true;
+            moonImg.src = 'realistic_moon.png';
+        }
 
         function getPreRenderedMoonDisk() {
             if (cachedMoonDiskCanvas) return cachedMoonDiskCanvas;
+            ensureMoonImageLoaded();
             if (!moonImageLoaded || !moonImg.complete || moonImg.naturalWidth === 0) return null;
             
             const size = 1024;
@@ -42,7 +50,6 @@ var SUN_DIST = window.SUN_DIST || 149598.0;
             getPreRenderedMoonDisk();
             if (typeof currentActiveView !== 'undefined' && currentActiveView === 'telescopic') renderTelescopicView();
         };
-        moonImg.src = 'realistic_moon.png';
 
         // Variables de Vista Telescópica 2D (Fijada en Posición Local Altacimutal)
         const telescopicOrientation = 'altaz'; // Siempre local desde Mataró (Cenit arriba)
@@ -305,6 +312,7 @@ function toggleTelescopeHUD(show) {
         function renderTelescopicView() {
             const canvas = document.getElementById('canvas-telescopic');
             if (!canvas || currentActiveView !== 'telescopic' || !currentEclipse) return;
+            ensureMoonImageLoaded();
 
             const ctx = canvas.getContext('2d');
             const dpr = Math.min(window.devicePixelRatio || 1, 2);

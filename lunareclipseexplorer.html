@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Lunar Eclipse Explorer - Cosmos Mataró</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050811'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23e11d48'/%3E%3Ccircle cx='38' cy='28' r='14' fill='%23991b1b' opacity='0.55'/%3E%3C/svg%3E">
     <script>
         (function() {
             try {
@@ -49,7 +50,8 @@
     <script src="observer_locations.js?v=20261208_v3"></script>
 
     <!-- Tokens de diseño compartidos -->
-    <link rel="stylesheet" href="shared.css?v=20261210_v1">
+    <link rel="stylesheet" href="shared.css?v=20261210_v2">
+    <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_eclipses.js" defer></script>
@@ -314,15 +316,15 @@
 
     <!-- Barra Flotante de Paneles Minimizados (Apilados a la izquierda) -->
     <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
-        <button class="reopen-btn" id="btn-reopen-left" onclick="toggleSidebar(null)" title="Abrir/Cerrar panel de Eclipses" aria-label="Abrir o cerrar panel de Eclipses">
+        <button class="reopen-btn" id="btn-reopen-left" onclick="toggleSidebar(null)" title="Abrir/Cerrar panel de Eclipses">
             <i class="fa-solid fa-moon" aria-hidden="true"></i>
             <span>Eclipses</span>
         </button>
-        <button class="reopen-btn" id="btn-reopen-right" onclick="toggleSettingsPanel(null)" title="Abrir/Cerrar panel de Visualización" aria-label="Abrir o cerrar panel de Visualización">
+        <button class="reopen-btn" id="btn-reopen-right" onclick="toggleSettingsPanel(null)" title="Abrir/Cerrar panel de Visualización">
             <i class="fa-solid fa-sliders" aria-hidden="true"></i>
             <span>Visualización</span>
         </button>
-        <button class="reopen-btn" id="btn-reopen-dock" onclick="togglePlaybackDock(null)" title="Abrir/Cerrar Reproductor" aria-label="Abrir o cerrar reproductor temporal">
+        <button class="reopen-btn" id="btn-reopen-dock" onclick="togglePlaybackDock(null)" title="Abrir/Cerrar Reproductor">
             <i class="fa-solid fa-play" aria-hidden="true"></i>
             <span>Reproducción</span>
         </button>
@@ -608,7 +610,7 @@
 
         <!-- Línea de Tiempo / Scrubber con Marcadores -->
         <div class="player-slider-container">
-            <input type="range" class="player-slider" id="time-scrubber" min="0" max="1000" value="500" oninput="onScrubTimeline(this.value)">
+            <input type="range" class="player-slider" id="time-scrubber" min="0" max="1000" value="500" oninput="onScrubTimeline(this.value)" aria-label="Control deslizante de tiempo del eclipse">
             <div class="contact-marker" id="marker-p1" title="P1: Inicio Penumbra"></div>
             <div class="contact-marker" id="marker-u1" title="U1: Inicio Umbra (Parcial)"></div>
             <div class="contact-marker tot" id="marker-u2" title="U2: Inicio Totalidad"></div>
@@ -647,7 +649,7 @@
     <script src="shared_ui_panels.js?v=20261210_v1"></script>
     <script src="celestial_sphere_3d.js?v=20260929_v1"></script>
     <script src="lunar_scene_3d.js?v=20261210_v1"></script>
-    <script src="lunar_telescopic.js?v=20261210_v1"></script>
+    <script src="lunar_telescopic.js?v=20261210_v2"></script>
     <script>
         var RAD = Math.PI / 180, DEG = 180 / Math.PI;
 
@@ -761,6 +763,7 @@ END:VCALENDAR`;
             }
             initDraggablePanels();
             updateTopNavButtonsState();
+            document.documentElement.classList.remove('mobile-preload');
 
             requestAnimationFrame(mainAnimationLoop);
         });

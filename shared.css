@@ -477,7 +477,7 @@ body.is-dragging-panel #lunar-limb-panel {
 .search-actions-segmented-group {
     display: inline-flex;
     align-items: center;
-    height: 22px;
+    height: 26px;
     background: rgba(56, 189, 248, 0.06);
     border: 1px solid rgba(56, 189, 248, 0.28);
     border-radius: 6px;
@@ -491,7 +491,8 @@ body.is-dragging-panel #lunar-limb-panel {
     align-items: center;
     justify-content: center;
     height: 100%;
-    padding: 0 6px;
+    min-width: 26px;
+    padding: 0 7px;
     background: transparent;
     border: none;
     border-right: 1px solid rgba(56, 189, 248, 0.20);
@@ -1672,7 +1673,7 @@ input:focus, select:focus {
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(56, 189, 248, 0.38);
     border-radius: 20px;
-    height: 33px;
+    height: 34px;
     padding: 0 4px 0 8px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
     gap: 5px;
@@ -1831,6 +1832,15 @@ body.view-route .floating-top-search-container {
     display: none;
 }
 
+html.mobile-preload .sidebar-panel,
+html.mobile-preload .settings-panel,
+html.mobile-preload #lunar-limb-panel {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateX(calc(-100% - 30px)) !important;
+}
+
 /* =========================================================================
    RESPONSIVE BASE (MOVIL Y TABLET <= 900PX)
    ========================================================================= */
@@ -1942,6 +1952,20 @@ body.view-route .floating-top-search-container {
     .floating-top-search-container:not(.is-collapsed) {
         width: calc(100vw - 20px) !important;
         max-width: 360px !important;
+    }
+
+    .search-box-unified {
+        height: 38px;
+    }
+
+    .search-actions-segmented-group {
+        height: 30px;
+    }
+
+    .search-action-segment-btn {
+        min-width: 30px;
+        padding: 0 8px;
+        font-size: 0.72rem;
     }
 
     .telescope-hud {
