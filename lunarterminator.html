@@ -145,14 +145,15 @@
             background: #fef08a;
         }
 
-        /* Panel lateral izquierdo */
-        #sidebar {
+        /* Paneles laterales (izquierdo y derecho Visualización) */
+        #sidebar,
+        #viz-panel {
             position: fixed;
             top: 14px;
-            left: 14px;
-            bottom: 14px;
-            width: 372px;
+            width: var(--cosmos-sidebar-width, 350px);
             max-width: calc(100vw - 28px);
+            max-height: calc(100vh - 28px);
+            max-height: calc(100dvh - 28px);
             background: var(--cosmos-bg-panel);
             border: 1px solid var(--cosmos-border-strong);
             border-radius: var(--cosmos-radius-panel);
@@ -165,16 +166,23 @@
             overflow: hidden;
             transition: transform 0.25s ease, opacity 0.25s ease;
         }
+        #sidebar { left: 14px; }
+        #viz-panel { right: 14px; }
         #sidebar.collapsed {
             transform: translateX(calc(-100% - 24px));
+            opacity: 0;
+            pointer-events: none;
+        }
+        #viz-panel.collapsed {
+            transform: translateX(calc(100% + 24px));
             opacity: 0;
             pointer-events: none;
         }
 
         #reopen-sidebar-btn {
             position: fixed;
-            top: 16px;
-            left: 16px;
+            top: 14px;
+            left: 14px;
             z-index: 19;
             display: none;
         }
@@ -182,7 +190,19 @@
             display: inline-flex;
         }
 
+        #reopen-viz-btn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 19;
+            display: none;
+        }
+        #viz-panel.collapsed + #reopen-viz-btn {
+            display: inline-flex;
+        }
+
         .sidebar-header {
+            flex-shrink: 0;
             padding: 9px 14px 10px;
             border-bottom: 1px solid var(--cosmos-border);
             background: var(--cosmos-bg-panel-header);
@@ -196,7 +216,8 @@
             justify-content: space-between;
             gap: 8px;
         }
-        .sidebar-title-wrap h1 {
+        .sidebar-title-wrap h1,
+        .sidebar-title-wrap h2 {
             margin: 0;
             font-family: var(--cosmos-font-heading), sans-serif;
             font-size: 0.96rem;
@@ -225,8 +246,10 @@
         }
 
         .sidebar-body {
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow-y: auto;
+            overscroll-behavior: contain;
             padding: 11px 13px 14px;
             display: flex;
             flex-direction: column;
@@ -787,25 +810,22 @@
             gap: 8px;
         }
 
-        /* Barra superior derecha */
+        /* Barra superior central */
         #top-right-bar {
             position: fixed;
             top: 14px;
-            left: 400px;
-            right: 14px;
+            left: var(--top-bar-left, 378px);
+            right: var(--top-bar-right, 378px);
             z-index: 18;
             display: flex;
             align-items: center;
             gap: 7px;
             flex-wrap: wrap;
-            justify-content: flex-end;
+            justify-content: center;
             pointer-events: none;
-            transition: left 0.25s ease;
+            transition: left 0.25s ease, right 0.25s ease;
         }
         #top-right-bar > * { pointer-events: auto; }
-        #sidebar.collapsed ~ #top-right-bar {
-            left: 155px;
-        }
         .hud-pill {
             display: inline-flex;
             align-items: center;
@@ -866,7 +886,7 @@
         /* Pila inferior derecha: Brújula + Inspector */
         #bottom-right-stack {
             position: fixed;
-            right: 14px;
+            right: var(--bottom-stack-right, 378px);
             bottom: 14px;
             z-index: 18;
             display: flex;
@@ -874,6 +894,7 @@
             align-items: flex-end;
             gap: 8px;
             pointer-events: none;
+            transition: right 0.25s ease;
         }
         #bottom-right-stack > * { pointer-events: auto; }
 
@@ -898,16 +919,13 @@
 
         #feature-hud {
             width: 348px;
-            max-width: calc(100vw - 414px);
+            max-width: var(--hud-max-width, calc(100vw - 756px));
             background: var(--cosmos-bg-panel);
             border: 1px solid var(--cosmos-border-strong);
             border-radius: 12px;
             padding: 10px 12px;
             backdrop-filter: blur(14px);
             box-shadow: var(--cosmos-shadow-panel);
-        }
-        #sidebar.collapsed ~ #bottom-right-stack #feature-hud {
-            max-width: calc(100vw - 28px);
         }
         #feature-hud h3 {
             margin: 0 0 3px;
@@ -1018,14 +1036,31 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        @media (max-width: 768px) {
-            #top-right-bar { left: 14px; }
-            #sidebar {
+        @media (max-width: 900px) {
+            #top-right-bar {
+                top: 56px;
+                left: 12px;
+                right: 12px;
+                justify-content: center;
+            }
+            #sidebar,
+            #viz-panel {
                 width: calc(100vw - 24px);
+                max-width: calc(100vw - 24px);
+                left: 12px;
+                right: 12px;
                 top: auto;
                 bottom: 12px;
-                height: 50vh;
+                height: 52vh;
+                height: 52dvh;
+                max-height: calc(100dvh - 76px);
             }
+            #sidebar.collapsed,
+            #viz-panel.collapsed {
+                transform: translateY(calc(100% + 24px));
+            }
+            #reopen-sidebar-btn { top: 12px; left: 12px; }
+            #reopen-viz-btn { top: 12px; right: 12px; }
             #bottom-right-stack { display: none; }
         }
     </style>
@@ -1059,6 +1094,60 @@
                 </div>
                 <button id="btn-hide-panel" class="icon-btn" style="width:26px;height:26px;border-radius:6px;" title="Ocultar panel">
                     <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="sidebar-body cosmos-scroll">
+            <!-- Telemetría instantánea -->
+            <div class="card">
+                <div class="telemetry-grid">
+                    <div class="tele-box">
+                        <div class="tele-label">Luna en tu cielo</div>
+                        <div class="tele-value" id="val-altaz">--° · Az --°</div>
+                        <div class="tele-sub" id="val-sky-state">--</div>
+                    </div>
+                    <div class="tele-box">
+                        <div class="tele-label">Colongitud · Fase</div>
+                        <div class="tele-value" id="val-colong-phase">--° · --%</div>
+                        <div class="tele-sub" id="val-age">Edad -- d</div>
+                    </div>
+                    <div class="tele-box">
+                        <div class="tele-label">Libración Topocéntrica</div>
+                        <div class="tele-value" id="val-libration">--° / --°</div>
+                        <div class="tele-sub" id="val-diurnal-lib">Diurna Δ --°</div>
+                    </div>
+                    <div class="tele-box">
+                        <div class="tele-label">Inclinación Cenit (P−q)</div>
+                        <div class="tele-value" id="val-zenith-tilt">--°</div>
+                        <div class="tele-sub" id="val-pq">P --° · q --°</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agenda Observable -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-calendar-check"></i> <span id="agenda-title">Agenda Observable</span></span>
+                    <span style="font-size:0.64rem;color:#34d399;">Hora local</span>
+                </div>
+                <div id="agenda-list" class="agenda-list"></div>
+            </div>
+        </div>
+    </aside>
+
+    <button id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
+        <i class="fas fa-moon" style="color:#facc15;"></i> <span>Terminador</span>
+    </button>
+
+    <aside id="viz-panel" class="cosmos-scroll" role="region" aria-label="Panel de Visualización">
+        <div class="sidebar-header">
+            <div class="sidebar-header-main">
+                <div class="sidebar-title-wrap">
+                    <h2><i class="fas fa-sliders" style="color: var(--cosmos-accent-blue);"></i> <span>Visualización</span></h2>
+                </div>
+                <button id="btn-hide-viz-panel" class="icon-btn" style="width:26px;height:26px;border-radius:6px;" title="Ocultar panel" aria-label="Minimizar panel de visualización">
+                    <i class="fas fa-chevron-right"></i>
                 </button>
             </div>
         </div>
@@ -1105,32 +1194,6 @@
                 </div>
             </div>
 
-            <!-- Telemetría instantánea -->
-            <div class="card">
-                <div class="telemetry-grid">
-                    <div class="tele-box">
-                        <div class="tele-label">Luna en tu cielo</div>
-                        <div class="tele-value" id="val-altaz">--° · Az --°</div>
-                        <div class="tele-sub" id="val-sky-state">--</div>
-                    </div>
-                    <div class="tele-box">
-                        <div class="tele-label">Colongitud · Fase</div>
-                        <div class="tele-value" id="val-colong-phase">--° · --%</div>
-                        <div class="tele-sub" id="val-age">Edad -- d</div>
-                    </div>
-                    <div class="tele-box">
-                        <div class="tele-label">Libración Topocéntrica</div>
-                        <div class="tele-value" id="val-libration">--° / --°</div>
-                        <div class="tele-sub" id="val-diurnal-lib">Diurna Δ --°</div>
-                    </div>
-                    <div class="tele-box">
-                        <div class="tele-label">Inclinación Cenit (P−q)</div>
-                        <div class="tele-value" id="val-zenith-tilt">--°</div>
-                        <div class="tele-sub" id="val-pq">P --° · q --°</div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Presets de claroscuro -->
             <div class="card">
                 <div class="card-title">
@@ -1142,15 +1205,6 @@
                 </label>
                 <div class="preset-grid" id="preset-grid"></div>
                 <div id="preset-notice" class="preset-notice"></div>
-            </div>
-
-            <!-- Agenda Observable -->
-            <div class="card">
-                <div class="card-title">
-                    <span><i class="fas fa-calendar-check"></i> <span id="agenda-title">Agenda Observable</span></span>
-                    <span style="font-size:0.64rem;color:#34d399;">Hora local</span>
-                </div>
-                <div id="agenda-list" class="agenda-list"></div>
             </div>
 
             <!-- Control temporal -->
@@ -1276,8 +1330,8 @@
         </div>
     </aside>
 
-    <button id="reopen-sidebar-btn" class="cosmos-pill-btn">
-        <i class="fas fa-sliders" style="color:#38bdf8;"></i> Controles
+    <button id="reopen-viz-btn" class="cosmos-pill-btn" title="Abrir panel de visualización">
+        <i class="fas fa-sliders" style="color:#38bdf8;"></i> <span>Visualización</span>
     </button>
 
     <div id="top-right-bar">
@@ -1453,9 +1507,14 @@
                 const w = window.innerWidth;
                 const h = window.innerHeight;
                 const sidebar = document.getElementById('sidebar');
-                const isCollapsed = sidebar && sidebar.classList.contains('collapsed');
-                if (w > 768 && !isCollapsed) {
-                    camera.setViewOffset(w, h, -188, 0, w, h);
+                const vizPanel = document.getElementById('viz-panel');
+                const leftOpen = w > 900 && sidebar && !sidebar.classList.contains('collapsed');
+                const rightOpen = w > 900 && vizPanel && !vizPanel.classList.contains('collapsed');
+                const leftW = leftOpen ? ((sidebar.offsetWidth || 350) + 14) : 0;
+                const rightW = rightOpen ? ((vizPanel.offsetWidth || 350) + 14) : 0;
+                const shiftX = Math.round((rightW - leftW) / 2);
+                if (shiftX !== 0) {
+                    camera.setViewOffset(w, h, shiftX, 0, w, h);
                 } else {
                     camera.clearViewOffset();
                 }
@@ -3009,17 +3068,70 @@
                 alignCameraToEarth(false);
             });
 
-            document.getElementById('btn-hide-panel').addEventListener('click', () => {
-                document.getElementById('sidebar').classList.add('collapsed');
+            function syncPanelLayout() {
+                const w = window.innerWidth;
+                const sidebar = document.getElementById('sidebar');
+                const vizPanel = document.getElementById('viz-panel');
+                const reopenLeft = document.getElementById('reopen-sidebar-btn');
+                const reopenRight = document.getElementById('reopen-viz-btn');
+                const rootStyle = document.documentElement.style;
+
+                if (w > 900) {
+                    const leftOpen = sidebar && !sidebar.classList.contains('collapsed');
+                    const rightOpen = vizPanel && !vizPanel.classList.contains('collapsed');
+                    const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 28) : 14;
+                    const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 28) : 14;
+                    const topBarLeft = leftOpen ? leftInset : Math.max(155, (reopenLeft ? reopenLeft.offsetWidth : 0) + 28);
+                    const topBarRight = rightOpen ? rightInset : Math.max(165, (reopenRight ? reopenRight.offsetWidth : 0) + 28);
+                    rootStyle.setProperty('--top-bar-left', `${topBarLeft}px`);
+                    rootStyle.setProperty('--top-bar-right', `${topBarRight}px`);
+                    rootStyle.setProperty('--bottom-stack-right', `${rightInset}px`);
+                    rootStyle.setProperty('--hud-max-width', `${Math.max(220, w - leftInset - rightInset)}px`);
+                } else {
+                    rootStyle.removeProperty('--top-bar-left');
+                    rootStyle.removeProperty('--top-bar-right');
+                    rootStyle.removeProperty('--bottom-stack-right');
+                    rootStyle.removeProperty('--hud-max-width');
+                }
                 applyCameraViewOffset();
-            });
-            document.getElementById('reopen-sidebar-btn').addEventListener('click', () => {
-                document.getElementById('sidebar').classList.remove('collapsed');
-                applyCameraViewOffset();
-            });
+            }
+
+            function setLeftPanelOpen(open) {
+                const sidebar = document.getElementById('sidebar');
+                const vizPanel = document.getElementById('viz-panel');
+                if (!sidebar) return;
+                sidebar.classList.toggle('collapsed', !open);
+                if (open && window.innerWidth <= 900 && vizPanel) {
+                    vizPanel.classList.add('collapsed');
+                }
+                syncPanelLayout();
+            }
+
+            function setVizPanelOpen(open) {
+                const sidebar = document.getElementById('sidebar');
+                const vizPanel = document.getElementById('viz-panel');
+                if (!vizPanel) return;
+                vizPanel.classList.toggle('collapsed', !open);
+                if (open && window.innerWidth <= 900 && sidebar) {
+                    sidebar.classList.add('collapsed');
+                }
+                syncPanelLayout();
+            }
+
+            document.getElementById('btn-hide-panel').addEventListener('click', () => setLeftPanelOpen(false));
+            document.getElementById('reopen-sidebar-btn').addEventListener('click', () => setLeftPanelOpen(true));
+            document.getElementById('btn-hide-viz-panel').addEventListener('click', () => setVizPanelOpen(false));
+            document.getElementById('reopen-viz-btn').addEventListener('click', () => setVizPanelOpen(true));
 
             window.addEventListener('resize', () => {
-                applyCameraViewOffset();
+                if (window.innerWidth <= 900) {
+                    const sidebar = document.getElementById('sidebar');
+                    const vizPanel = document.getElementById('viz-panel');
+                    if (sidebar && !sidebar.classList.contains('collapsed') && vizPanel && !vizPanel.classList.contains('collapsed')) {
+                        vizPanel.classList.add('collapsed');
+                    }
+                }
+                syncPanelLayout();
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
 
@@ -3169,6 +3281,11 @@
                 }
             }
 
+            if (window.innerWidth <= 900) {
+                document.getElementById('sidebar').classList.add('collapsed');
+                document.getElementById('viz-panel').classList.add('collapsed');
+            }
+            syncPanelLayout();
             syncObserverUI();
             updateLunar100Progress();
             syncTimeControls();

@@ -103,7 +103,12 @@
             'En crepúsculo': 'Al crepuscle',
             'Mi ubicación (GPS)': 'La meva ubicació (GPS)',
             'Marcar como observado': 'Marcar com a observat',
-            'Exportar lista Lunar 100 en CSV': 'Exportar llista Lunar 100 en CSV'
+            'Exportar lista Lunar 100 en CSV': 'Exportar llista Lunar 100 en CSV',
+            'Visualización': 'Visualització',
+            'Terminador': 'Terminador',
+            'Minimizar panel de visualización': 'Minimitzar panell de visualització',
+            'Abrir panel de visualización': 'Obrir panell de visualització',
+            'Abrir panel principal': 'Obrir panell principal'
         },
         en: {
             'Portal': 'Portal',
@@ -203,7 +208,12 @@
             'En crepúsculo': 'In twilight',
             'Mi ubicación (GPS)': 'My location (GPS)',
             'Marcar como observado': 'Mark as observed',
-            'Exportar lista Lunar 100 en CSV': 'Export Lunar 100 as CSV'
+            'Exportar lista Lunar 100 en CSV': 'Export Lunar 100 as CSV',
+            'Visualización': 'Visualization',
+            'Terminador': 'Terminator',
+            'Minimizar panel de visualización': 'Minimize visualization panel',
+            'Abrir panel de visualización': 'Open visualization panel',
+            'Abrir panel principal': 'Open main panel'
         }
     };
 
