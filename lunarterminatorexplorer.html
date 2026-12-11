@@ -173,7 +173,8 @@
             opacity: 0;
             pointer-events: none;
         }
-        #viz-panel.collapsed {
+        #viz-panel.collapsed,
+        #lunar100-floating-panel.collapsed {
             transform: translateX(-60px);
             opacity: 0;
             pointer-events: none;
@@ -194,8 +195,136 @@
         .top-nav-bar > * { pointer-events: auto; }
 
         #reopen-sidebar-btn,
-        #reopen-viz-btn {
+        #reopen-viz-btn,
+        #reopen-dock-btn,
+        #reopen-l100-btn {
             display: none;
+        }
+
+        /* Panel flotante separable para Catálogo Lunar 100 */
+        #lunar100-floating-panel {
+            position: fixed;
+            top: 100px;
+            left: 380px;
+            width: var(--cosmos-sidebar-width, 350px);
+            max-width: calc(100vw - 30px);
+            height: min(560px, calc(100dvh - 300px));
+            max-height: calc(100vh - 30px);
+            max-height: calc(100dvh - 30px);
+            background: var(--cosmos-bg-panel);
+            border: 1px solid var(--cosmos-border);
+            border-radius: var(--cosmos-radius-panel);
+            backdrop-filter: blur(var(--cosmos-blur));
+            -webkit-backdrop-filter: blur(var(--cosmos-blur));
+            box-shadow: var(--cosmos-shadow-panel);
+            z-index: 26;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+        #lunar100-floating-panel.is-detached {
+            display: flex;
+        }
+        #lunar100-floating-panel .panel-header {
+            cursor: grab;
+            touch-action: none;
+        }
+        #lunar100-floating-panel .panel-header:active,
+        #lunar100-floating-panel .panel-header.is-dragging {
+            cursor: grabbing;
+        }
+        #lunar100-floating-panel .sidebar-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        #lunar100-floating-panel #lunar100-content {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        #lunar100-floating-panel .target-list {
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: none;
+        }
+
+        /* Cápsula flotante de reproducción temporal (centrada abajo, estilo SEE) */
+        .playback-dock {
+            position: fixed;
+            bottom: 15px;
+            bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+            left: var(--dock-center-x, 50%);
+            transform: translateX(-50%);
+            width: min(calc(100vw - 24px), var(--dock-max-width, 360px));
+            max-width: var(--dock-max-width, 360px);
+            z-index: 24;
+            background: var(--cosmos-bg-panel);
+            backdrop-filter: blur(var(--cosmos-blur, 16px));
+            -webkit-backdrop-filter: blur(var(--cosmos-blur, 16px));
+            border: 1px solid var(--cosmos-border);
+            border-radius: var(--cosmos-radius-panel, 16px);
+            padding: 8px 12px 10px;
+            box-shadow: var(--cosmos-shadow-panel);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: opacity 0.25s ease, transform 0.25s ease, left 0.25s ease;
+        }
+        .playback-dock.is-user-dragged {
+            bottom: auto !important;
+            transform: none !important;
+            transition: opacity 0.25s ease;
+        }
+        .playback-dock.collapsed {
+            transform: translate(-50%, calc(100% + 50px)) !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        .playback-dock.is-user-dragged.collapsed {
+            transform: translateY(40px) !important;
+        }
+        .playback-dock-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .playback-dock-top:active,
+        .playback-dock-top.is-dragging {
+            cursor: grabbing;
+        }
+        .dock-title {
+            font-family: var(--cosmos-font-heading), sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--cosmos-text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        body.is-dragging-panel {
+            user-select: none;
+            cursor: grabbing !important;
+        }
+        body.is-dragging-panel * {
+            user-select: none !important;
+            cursor: grabbing !important;
+        }
+        body.is-dragging-panel .playback-dock,
+        body.is-dragging-panel #lunar100-floating-panel {
+            transition: none !important;
         }
 
         .panel-header {
@@ -292,6 +421,28 @@
         .card-title i {
             color: var(--cosmos-accent-blue);
         }
+        .card-action-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--cosmos-text-secondary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            padding: 0;
+            flex-shrink: 0;
+            transition: all 0.16s ease;
+        }
+        .card-action-btn:hover {
+            border-color: var(--cosmos-accent-blue);
+            color: var(--cosmos-accent-blue);
+            background: rgba(56, 189, 248, 0.15);
+        }
+        .card-action-btn i { color: inherit; }
 
         /* Cartucho flotante centrado de ubicación (estilo Solar Eclipse Explorer) */
         .floating-top-search-container {
@@ -1137,7 +1288,7 @@
         /* Pila inferior derecha: Brújula + Inspector */
         #bottom-right-stack {
             position: fixed;
-            right: var(--bottom-stack-right, 380px);
+            right: var(--cosmos-sidebar-offset, 15px);
             bottom: 15px;
             z-index: 18;
             display: flex;
@@ -1145,7 +1296,6 @@
             align-items: flex-end;
             gap: 8px;
             pointer-events: none;
-            transition: right 0.25s ease;
         }
         #bottom-right-stack > * { pointer-events: auto; }
 
@@ -1169,8 +1319,8 @@
         }
 
         #feature-hud {
-            width: 348px;
-            max-width: var(--hud-max-width, calc(100vw - 760px));
+            width: var(--cosmos-sidebar-width, 350px);
+            max-width: calc(100vw - 30px);
             background: var(--cosmos-bg-panel);
             border: 1px solid var(--cosmos-border-strong);
             border-radius: 12px;
@@ -1310,27 +1460,40 @@
                 justify-content: center;
             }
             #sidebar,
-            #viz-panel {
+            #viz-panel,
+            #lunar100-floating-panel {
                 width: calc(100vw - 24px);
                 max-width: calc(100vw - 24px);
-                left: 12px;
+                left: 12px !important;
                 right: 12px;
-                top: auto;
+                top: auto !important;
                 bottom: 12px;
                 height: 52vh;
                 height: 52dvh;
-                max-height: calc(100dvh - 76px);
+                max-height: calc(100dvh - 76px) !important;
             }
             #sidebar.collapsed,
-            #viz-panel.collapsed {
+            #viz-panel.collapsed,
+            #lunar100-floating-panel.collapsed {
                 transform: translateY(calc(100% + 24px));
             }
             .top-nav-bar {
                 top: 12px !important;
                 left: 12px !important;
                 flex-direction: row;
-                flex-wrap: nowrap;
+                flex-wrap: wrap;
+                max-width: calc(100vw - 24px);
                 gap: 8px;
+            }
+            .playback-dock:not(.is-user-dragged) {
+                left: 50%;
+                bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                width: min(calc(100vw - 24px), 360px);
+                max-width: 360px;
+            }
+            body.mobile-panel-open .playback-dock {
+                opacity: 0;
+                pointer-events: none;
             }
             #bottom-right-stack { display: none; }
         }
@@ -1400,10 +1563,16 @@
 
     <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
         <button type="button" id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
-            <i class="fas fa-moon" style="color:#facc15;"></i> <span>Terminador</span>
+            <i class="fas fa-moon" style="color:var(--cosmos-accent-blue);"></i> <span>Terminador</span>
         </button>
         <button type="button" id="reopen-viz-btn" class="cosmos-pill-btn" title="Abrir panel de visualización">
-            <i class="fas fa-sliders" style="color:#38bdf8;"></i> <span>Visualización</span>
+            <i class="fas fa-sliders" style="color:var(--cosmos-accent-blue);"></i> <span>Visualización</span>
+        </button>
+        <button type="button" id="reopen-dock-btn" class="cosmos-pill-btn" title="Abrir/Cerrar Reproductor">
+            <i class="fa-solid fa-play" style="color:var(--cosmos-accent-blue);"></i> <span>Reproducción</span>
+        </button>
+        <button type="button" id="reopen-l100-btn" class="cosmos-pill-btn" title="Abrir Catálogo Lunar 100">
+            <i class="fa-solid fa-binoculars" style="color:var(--cosmos-accent-blue);"></i> <span>Lunar 100</span>
         </button>
     </nav>
 
@@ -1491,7 +1660,66 @@
                 </div>
                 <div id="agenda-list" class="agenda-list"></div>
             </div>
+
+            <!-- Catálogo Lunar 100 (acoplado por defecto; separable a ventana flotante) -->
+            <div class="card" id="lunar100-card">
+                <div class="card-title">
+                    <span><i class="fas fa-binoculars"></i> Catálogo Lunar 100</span>
+                    <button type="button" id="btn-detach-l100" class="card-action-btn" title="Separar en ventana flotante" aria-label="Separar en ventana flotante">
+                        <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div id="lunar100-dock-slot">
+                    <div id="lunar100-content">
+                        <div class="l100-progress-wrap">
+                            <div class="l100-progress-head">
+                                <span id="l100-progress-text">0 / 100 observados (0%)</span>
+                                <span id="visible-count" style="font-size:0.65rem;color:#34d399;margin-left:auto;">-- óptimos</span>
+                                <button id="btn-export-csv" class="csv-btn" title="Exportar lista Lunar 100 en CSV">
+                                    <i class="fas fa-download"></i> CSV
+                                </button>
+                            </div>
+                            <div class="l100-bar-track">
+                                <div id="l100-bar-fill" class="l100-bar-fill"></div>
+                            </div>
+                        </div>
+                        <div class="catalog-controls">
+                            <input type="text" id="catalog-search" class="obs-input" placeholder="Buscar L15, Clavius, domo, rima..." style="font-size:0.72rem;padding:5px 8px;" />
+                            <div class="catalog-selects">
+                                <select id="filter-aperture" class="mini-select">
+                                    <option value="all">Todo el equipo</option>
+                                    <option value="50">Pris. / ≤50 mm</option>
+                                    <option value="80">Telescopio ≤80 mm</option>
+                                    <option value="150">Telescopio ≤150 mm</option>
+                                    <option value="250">Telescopio ≥200 mm</option>
+                                </select>
+                                <select id="filter-mode" class="mini-select">
+                                    <option value="best">Mejores ahora</option>
+                                    <option value="code">Orden L1–L100</option>
+                                    <option value="optimal">Solo óptimos ahora</option>
+                                    <option value="claroscuro">Solo Claroscuro</option>
+                                    <option value="pending">Pendientes</option>
+                                    <option value="observed">Observados</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="target-list cosmos-scroll" id="target-list"></div>
+                    </div>
+                </div>
+            </div>
         </div>
+    </aside>
+
+    <!-- Ventana flotante independiente para Catálogo Lunar 100 -->
+    <aside id="lunar100-floating-panel" class="cosmos-scroll" role="region" aria-label="Catálogo Lunar 100">
+        <div class="panel-header" title="Arrastrar para mover (doble clic para centrar)">
+            <h2>Catálogo Lunar 100</h2>
+            <div class="cosmos-header-actions">
+                <button type="button" class="panel-toggle" id="btn-dock-l100" title="Acoplar al panel izquierdo" aria-label="Acoplar al panel izquierdo"><i class="fa-solid fa-down-left-and-up-right-to-center" aria-hidden="true"></i></button>
+                <button type="button" class="panel-toggle" id="btn-hide-l100" title="Minimizar ventana" aria-label="Minimizar ventana"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        <div class="sidebar-body cosmos-scroll" id="lunar100-float-slot"></div>
     </aside>
 
     <aside id="viz-panel" class="cosmos-scroll" role="region" aria-label="Panel de Visualización">
@@ -1508,37 +1736,6 @@
                     <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
                     <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
                     <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
-                </div>
-            </div>
-
-            <!-- Control temporal -->
-            <div class="card">
-                <div class="card-title">
-                    <span><i class="fas fa-clock"></i> <span id="time-card-title">Hora Local</span></span>
-                    <span id="timelapse-status" style="font-size:0.65rem;color:#38bdf8;"></span>
-                </div>
-                <div class="time-row">
-                    <input type="datetime-local" id="dt-input" class="time-input" />
-                    <button id="btn-play" class="icon-btn" title="Animar avance de sombras (+1h/s)">
-                        <i class="fas fa-play"></i>
-                    </button>
-                    <button id="btn-now" class="icon-btn" title="Ir a ahora">
-                        <i class="fas fa-rotate-left"></i>
-                    </button>
-                </div>
-                <div class="slider-group">
-                    <div class="slider-head">
-                        <span>Desfase fino (horas)</span>
-                        <span class="val" id="lbl-hours-offset">+0.00 h</span>
-                    </div>
-                    <input type="range" id="slider-hours" min="-24" max="24" step="0.25" value="0" />
-                </div>
-                <div class="slider-group">
-                    <div class="slider-head">
-                        <span>Lunación rápida (días)</span>
-                        <span class="val" id="lbl-days-offset">+0.00 d</span>
-                    </div>
-                    <input type="range" id="slider-days" min="-15" max="15" step="0.25" value="0" />
                 </div>
             </div>
 
@@ -1591,46 +1788,37 @@
                     <input type="range" id="slider-relief" min="0.5" max="2.5" step="0.1" value="1.0" />
                 </div>
             </div>
+        </div>
+    </aside>
 
-            <!-- Catálogo Lunar 100 -->
-            <div class="card">
-                <div class="card-title">
-                    <span><i class="fas fa-binoculars"></i> Catálogo Lunar 100</span>
-                    <span id="visible-count" style="font-size:0.65rem;color:#34d399;">-- óptimos</span>
-                </div>
-                <div class="l100-progress-wrap">
-                    <div class="l100-progress-head">
-                        <span id="l100-progress-text">0 / 100 observados (0%)</span>
-                        <button id="btn-export-csv" class="csv-btn" title="Exportar lista Lunar 100 en CSV">
-                            <i class="fas fa-download"></i> CSV
-                        </button>
-                    </div>
-                    <div class="l100-bar-track">
-                        <div id="l100-bar-fill" class="l100-bar-fill"></div>
-                    </div>
-                </div>
-                <div class="catalog-controls">
-                    <input type="text" id="catalog-search" class="obs-input" placeholder="Buscar L15, Clavius, domo, rima..." style="font-size:0.72rem;padding:5px 8px;" />
-                    <div class="catalog-selects">
-                        <select id="filter-aperture" class="mini-select">
-                            <option value="all">Todo el equipo</option>
-                            <option value="50">Pris. / ≤50 mm</option>
-                            <option value="80">Telescopio ≤80 mm</option>
-                            <option value="150">Telescopio ≤150 mm</option>
-                            <option value="250">Telescopio ≥200 mm</option>
-                        </select>
-                        <select id="filter-mode" class="mini-select">
-                            <option value="best">Mejores ahora</option>
-                            <option value="code">Orden L1–L100</option>
-                            <option value="optimal">Solo óptimos ahora</option>
-                            <option value="claroscuro">Solo Claroscuro</option>
-                            <option value="pending">Pendientes</option>
-                            <option value="observed">Observados</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="target-list cosmos-scroll" id="target-list"></div>
+    <!-- Cápsula flotante de reproducción temporal (centrada abajo, estilo SEE) -->
+    <aside id="playback-dock" class="playback-dock" role="region" aria-label="Reproducción">
+        <div class="playback-dock-top" title="Arrastrar para mover (doble clic para centrar)">
+            <span class="dock-title"><i class="fa-solid fa-clock" style="color:var(--cosmos-accent-blue);"></i> <span id="time-card-title">Hora Local</span> <span id="timelapse-status" style="font-family:var(--cosmos-font-mono),monospace;font-size:0.65rem;color:#38bdf8;"></span></span>
+            <button type="button" class="panel-toggle" id="btn-hide-dock" title="Minimizar reproductor" aria-label="Minimizar reproductor temporal" style="width:24px;height:24px;font-size:0.75rem;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        </div>
+        <div class="time-row" style="margin-bottom:0;">
+            <input type="datetime-local" id="dt-input" class="time-input" />
+            <button id="btn-play" class="icon-btn" title="Animar avance de sombras (+1h/s)">
+                <i class="fas fa-play"></i>
+            </button>
+            <button id="btn-now" class="icon-btn" title="Ir a ahora">
+                <i class="fas fa-rotate-left"></i>
+            </button>
+        </div>
+        <div class="slider-group" style="margin-bottom:0;">
+            <div class="slider-head">
+                <span>Desfase fino (horas)</span>
+                <span class="val" id="lbl-hours-offset">+0.00 h</span>
             </div>
+            <input type="range" id="slider-hours" min="-24" max="24" step="0.25" value="0" />
+        </div>
+        <div class="slider-group" style="margin-bottom:0;">
+            <div class="slider-head">
+                <span>Lunación rápida (días)</span>
+                <span class="val" id="lbl-days-offset">+0.00 d</span>
+            </div>
+            <input type="range" id="slider-days" min="-15" max="15" step="0.25" value="0" />
         </div>
     </aside>
 
@@ -1710,7 +1898,7 @@
     <script src="lunar_hd_patches.js"></script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js"></script>
-    <script src="i18n_lunar_terminator.js?v=20261211_v3"></script>
+    <script src="i18n_lunar_terminator.js?v=20261211_v4"></script>
     <script>
         (function () {
             'use strict';
@@ -1772,6 +1960,7 @@
                 skyFrame: 'local',
                 observableOnly: true,
                 agendaFilter: 'all',
+                l100Detached: false,
                 showLabels: true,
                 camAnim: null,
                 currentRollRad: 0,
@@ -3577,31 +3766,138 @@
                 alignCameraToEarth(false);
             });
 
+            let topFloatingZ = 26;
+            function bringFloatingToFront(panelEl) {
+                if (!panelEl) return;
+                topFloatingZ++;
+                panelEl.style.zIndex = topFloatingZ;
+            }
+
+            function resetFloatingPosition(panelEl) {
+                if (!panelEl) return;
+                panelEl.classList.remove('is-user-dragged');
+                panelEl.style.left = '';
+                panelEl.style.top = '';
+                panelEl.style.right = '';
+                panelEl.style.bottom = '';
+                panelEl.style.transform = '';
+                panelEl.style.margin = '';
+            }
+
+            function makePanelDraggable(panelEl, handleEl, allowMobile) {
+                if (!panelEl || !handleEl) return;
+                panelEl.addEventListener('pointerdown', () => bringFloatingToFront(panelEl));
+                handleEl.addEventListener('dblclick', (e) => {
+                    if (window.innerWidth <= 900 && !allowMobile) return;
+                    if (e.target.closest('button, .panel-toggle, input, select, a')) return;
+                    resetFloatingPosition(panelEl);
+                });
+
+                let isDragging = false;
+                let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+                handleEl.addEventListener('pointerdown', (e) => {
+                    if (window.innerWidth <= 900 && !allowMobile) return;
+                    if (e.target.closest('button, .panel-toggle, input, select, a')) return;
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    const rect = panelEl.getBoundingClientRect();
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startLeft = rect.left;
+                    startTop = rect.top;
+                    isDragging = true;
+                    document.body.classList.add('is-dragging-panel');
+                    panelEl.classList.add('is-user-dragged');
+                    handleEl.classList.add('is-dragging');
+                    handleEl.setPointerCapture(e.pointerId);
+                    bringFloatingToFront(panelEl);
+                    panelEl.style.left = `${startLeft}px`;
+                    panelEl.style.top = `${startTop}px`;
+                    panelEl.style.right = 'auto';
+                    panelEl.style.bottom = 'auto';
+                    panelEl.style.transform = 'none';
+                    panelEl.style.margin = '0';
+                    e.preventDefault();
+                });
+
+                handleEl.addEventListener('pointermove', (e) => {
+                    if (!isDragging) return;
+                    const w = window.innerWidth;
+                    const h = window.innerHeight;
+                    const pw = panelEl.offsetWidth || 350;
+                    const ph = panelEl.offsetHeight || 200;
+                    const minL = 10;
+                    const maxL = Math.max(10, w - pw - 10);
+                    const minT = 10;
+                    const maxT = Math.max(10, h - (panelEl.id === 'playback-dock' ? ph + 10 : 60));
+                    const newL = Math.max(minL, Math.min(maxL, startLeft + (e.clientX - startX)));
+                    const newT = Math.max(minT, Math.min(maxT, startTop + (e.clientY - startY)));
+                    panelEl.style.left = `${newL}px`;
+                    panelEl.style.top = `${newT}px`;
+                });
+
+                const endDrag = (e) => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    try { handleEl.releasePointerCapture(e.pointerId); } catch (_) {}
+                    handleEl.classList.remove('is-dragging');
+                    document.body.classList.remove('is-dragging-panel');
+                };
+                handleEl.addEventListener('pointerup', endDrag);
+                handleEl.addEventListener('pointercancel', endDrag);
+            }
+
+            function clampFloatingPanel(panelEl) {
+                if (!panelEl || !panelEl.classList.contains('is-user-dragged')) return;
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const maxL = Math.max(10, w - (panelEl.offsetWidth || 350) - 10);
+                const maxT = Math.max(10, h - (panelEl.id === 'playback-dock' ? (panelEl.offsetHeight || 150) + 10 : 60));
+                const curL = parseFloat(panelEl.style.left);
+                const curT = parseFloat(panelEl.style.top);
+                if (!isNaN(curL) && curL > maxL) panelEl.style.left = `${maxL}px`;
+                if (!isNaN(curT) && curT > maxT) panelEl.style.top = `${maxT}px`;
+            }
+
             function syncPanelLayout() {
                 const w = window.innerWidth;
                 const h = window.innerHeight;
                 const sidebar = document.getElementById('sidebar');
                 const vizPanel = document.getElementById('viz-panel');
+                const playbackDock = document.getElementById('playback-dock');
+                const l100Float = document.getElementById('lunar100-floating-panel');
+                const bottomStack = document.getElementById('bottom-right-stack');
                 const navBar = document.getElementById('top-nav-bar');
                 const reopenLeft = document.getElementById('reopen-sidebar-btn');
                 const reopenRight = document.getElementById('reopen-viz-btn');
+                const reopenDock = document.getElementById('reopen-dock-btn');
+                const reopenL100 = document.getElementById('reopen-l100-btn');
                 const rootStyle = document.documentElement.style;
 
                 const leftOpen = sidebar && !sidebar.classList.contains('collapsed');
                 const rightOpen = vizPanel && !vizPanel.classList.contains('collapsed');
+                const dockOpen = playbackDock && !playbackDock.classList.contains('collapsed');
+                const l100FloatOpen = state.l100Detached && l100Float && !l100Float.classList.contains('collapsed');
 
                 if (reopenLeft) reopenLeft.style.display = leftOpen ? 'none' : 'inline-flex';
                 if (reopenRight) reopenRight.style.display = rightOpen ? 'none' : 'inline-flex';
+                if (reopenDock) reopenDock.style.display = dockOpen ? 'none' : 'inline-flex';
+                if (reopenL100) reopenL100.style.display = (state.l100Detached && !l100FloatOpen) ? 'inline-flex' : 'none';
+
+                document.body.classList.toggle('mobile-panel-open', w <= 900 && (leftOpen || rightOpen || l100FloatOpen));
 
                 if (w > 900) {
                     const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 30) : 15;
                     const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 30) : 15;
+                    const bottomRightInset = Math.max(rightInset, (bottomStack ? (bottomStack.offsetWidth || 350) : 350) + 30);
                     let effectiveLeft = leftInset;
+                    const anyLeftNavVisible = !leftOpen || !rightOpen || !dockOpen || (state.l100Detached && !l100FloatOpen);
 
                     if (navBar) {
-                        if (leftOpen && !rightOpen) {
+                        if (leftOpen && anyLeftNavVisible) {
                             const sideBottom = sidebar.offsetTop + sidebar.offsetHeight;
-                            if (sideBottom + 8 + 44 <= h - 10) {
+                            const navH = navBar.offsetHeight || 40;
+                            if (sideBottom + 8 + navH <= h - 10) {
                                 navBar.style.left = '15px';
                                 navBar.style.top = `${sideBottom + 8}px`;
                             } else {
@@ -3612,29 +3908,38 @@
                         } else {
                             navBar.style.left = '15px';
                             navBar.style.top = '15px';
-                            if (!leftOpen && (!rightOpen || !leftOpen)) {
+                            if (!leftOpen) {
                                 effectiveLeft = Math.max(165, (navBar.offsetWidth || 0) + 30);
                             }
                         }
                     }
 
-                    const topBarLeft = effectiveLeft;
-                    const topBarRight = rightInset;
-                    rootStyle.setProperty('--top-bar-left', `${topBarLeft}px`);
-                    rootStyle.setProperty('--top-bar-right', `${topBarRight}px`);
+                    if (vizPanel) {
+                        const stackH = bottomStack ? bottomStack.offsetHeight : 307;
+                        vizPanel.style.maxHeight = `${Math.max(240, h - stackH - 42)}px`;
+                    }
+
+                    const dockMaxW = Math.max(240, Math.min(360, w - leftInset - bottomRightInset - 10));
+                    rootStyle.setProperty('--top-bar-left', `${effectiveLeft}px`);
+                    rootStyle.setProperty('--top-bar-right', `${rightInset}px`);
                     rootStyle.setProperty('--center-x', `${Math.round(effectiveLeft + (w - effectiveLeft - rightInset) / 2)}px`);
-                    rootStyle.setProperty('--bottom-stack-right', `${rightInset}px`);
-                    rootStyle.setProperty('--hud-max-width', `${Math.max(220, w - leftInset - rightInset)}px`);
+                    rootStyle.setProperty('--dock-center-x', `${Math.round(leftInset + (w - leftInset - bottomRightInset) / 2)}px`);
+                    rootStyle.setProperty('--dock-max-width', `${dockMaxW}px`);
+
+                    clampFloatingPanel(playbackDock);
+                    clampFloatingPanel(l100Float);
                 } else {
                     if (navBar) {
                         navBar.style.left = '';
                         navBar.style.top = '';
                     }
+                    if (vizPanel) vizPanel.style.maxHeight = '';
                     rootStyle.removeProperty('--top-bar-left');
                     rootStyle.removeProperty('--top-bar-right');
                     rootStyle.removeProperty('--center-x');
-                    rootStyle.removeProperty('--bottom-stack-right');
-                    rootStyle.removeProperty('--hud-max-width');
+                    rootStyle.removeProperty('--dock-center-x');
+                    rootStyle.removeProperty('--dock-max-width');
+                    clampFloatingPanel(playbackDock);
                 }
                 applyCameraViewOffset();
             }
@@ -3642,10 +3947,12 @@
             function setLeftPanelOpen(open) {
                 const sidebar = document.getElementById('sidebar');
                 const vizPanel = document.getElementById('viz-panel');
+                const l100Float = document.getElementById('lunar100-floating-panel');
                 if (!sidebar) return;
                 sidebar.classList.toggle('collapsed', !open);
-                if (open && window.innerWidth <= 900 && vizPanel) {
-                    vizPanel.classList.add('collapsed');
+                if (open && window.innerWidth <= 900) {
+                    if (vizPanel) vizPanel.classList.add('collapsed');
+                    if (l100Float) l100Float.classList.add('collapsed');
                 }
                 syncPanelLayout();
             }
@@ -3653,26 +3960,105 @@
             function setVizPanelOpen(open) {
                 const sidebar = document.getElementById('sidebar');
                 const vizPanel = document.getElementById('viz-panel');
+                const l100Float = document.getElementById('lunar100-floating-panel');
                 if (!vizPanel) return;
                 vizPanel.classList.toggle('collapsed', !open);
-                if (open && window.innerWidth <= 900 && sidebar) {
-                    sidebar.classList.add('collapsed');
+                if (open && window.innerWidth <= 900) {
+                    if (sidebar) sidebar.classList.add('collapsed');
+                    if (l100Float) l100Float.classList.add('collapsed');
                 }
                 syncPanelLayout();
             }
+
+            function setPlaybackDockOpen(open) {
+                const dock = document.getElementById('playback-dock');
+                if (!dock) return;
+                dock.classList.toggle('collapsed', !open);
+                syncPanelLayout();
+            }
+
+            function setLunar100FloatingOpen(open) {
+                const l100Float = document.getElementById('lunar100-floating-panel');
+                const sidebar = document.getElementById('sidebar');
+                const vizPanel = document.getElementById('viz-panel');
+                if (!l100Float || !state.l100Detached) return;
+                l100Float.classList.toggle('collapsed', !open);
+                if (open) {
+                    bringFloatingToFront(l100Float);
+                    if (window.innerWidth <= 900) {
+                        if (sidebar) sidebar.classList.add('collapsed');
+                        if (vizPanel) vizPanel.classList.add('collapsed');
+                    }
+                }
+                syncPanelLayout();
+            }
+
+            function detachLunar100() {
+                const content = document.getElementById('lunar100-content');
+                const floatSlot = document.getElementById('lunar100-float-slot');
+                const card = document.getElementById('lunar100-card');
+                const l100Float = document.getElementById('lunar100-floating-panel');
+                const sidebar = document.getElementById('sidebar');
+                const vizPanel = document.getElementById('viz-panel');
+                if (!content || !floatSlot || !card || !l100Float) return;
+                floatSlot.appendChild(content);
+                card.style.display = 'none';
+                state.l100Detached = true;
+                resetFloatingPosition(l100Float);
+                l100Float.classList.add('is-detached');
+                l100Float.classList.remove('collapsed');
+                bringFloatingToFront(l100Float);
+                if (window.innerWidth <= 900) {
+                    if (sidebar) sidebar.classList.add('collapsed');
+                    if (vizPanel) vizPanel.classList.add('collapsed');
+                }
+                syncPanelLayout();
+            }
+
+            function dockLunar100() {
+                const content = document.getElementById('lunar100-content');
+                const dockSlot = document.getElementById('lunar100-dock-slot');
+                const card = document.getElementById('lunar100-card');
+                const l100Float = document.getElementById('lunar100-floating-panel');
+                if (!content || !dockSlot || !card || !l100Float) return;
+                dockSlot.appendChild(content);
+                card.style.display = '';
+                state.l100Detached = false;
+                l100Float.classList.remove('is-detached', 'collapsed');
+                resetFloatingPosition(l100Float);
+                syncPanelLayout();
+            }
+
+            makePanelDraggable(
+                document.getElementById('playback-dock'),
+                document.querySelector('#playback-dock .playback-dock-top'),
+                true
+            );
+            makePanelDraggable(
+                document.getElementById('lunar100-floating-panel'),
+                document.querySelector('#lunar100-floating-panel .panel-header'),
+                false
+            );
 
             document.getElementById('btn-hide-panel').addEventListener('click', () => setLeftPanelOpen(false));
             document.getElementById('reopen-sidebar-btn').addEventListener('click', () => setLeftPanelOpen(true));
             document.getElementById('btn-hide-viz-panel').addEventListener('click', () => setVizPanelOpen(false));
             document.getElementById('reopen-viz-btn').addEventListener('click', () => setVizPanelOpen(true));
+            document.getElementById('btn-hide-dock').addEventListener('click', () => setPlaybackDockOpen(false));
+            document.getElementById('reopen-dock-btn').addEventListener('click', () => setPlaybackDockOpen(true));
+            document.getElementById('btn-detach-l100').addEventListener('click', detachLunar100);
+            document.getElementById('btn-dock-l100').addEventListener('click', dockLunar100);
+            document.getElementById('btn-hide-l100').addEventListener('click', () => setLunar100FloatingOpen(false));
+            document.getElementById('reopen-l100-btn').addEventListener('click', () => setLunar100FloatingOpen(true));
 
             window.addEventListener('resize', () => {
                 if (window.innerWidth <= 900) {
                     const sidebar = document.getElementById('sidebar');
                     const vizPanel = document.getElementById('viz-panel');
-                    if (sidebar && !sidebar.classList.contains('collapsed') && vizPanel && !vizPanel.classList.contains('collapsed')) {
-                        vizPanel.classList.add('collapsed');
-                    }
+                    const l100Float = document.getElementById('lunar100-floating-panel');
+                    const openList = [sidebar, vizPanel, state.l100Detached ? l100Float : null]
+                        .filter(el => el && !el.classList.contains('collapsed'));
+                    openList.slice(1).forEach(el => el.classList.add('collapsed'));
                 }
                 syncPanelLayout();
                 renderer.setSize(window.innerWidth, window.innerHeight);

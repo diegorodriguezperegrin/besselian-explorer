@@ -121,7 +121,16 @@
             'Quitar filtro y ver todos los fenómenos': 'Treure filtre i veure tots els fenòmens',
             'Sin próximas ventanas encontradas.': 'Sense properes finestres trobades.',
             'Distancia Topocéntrica': 'Distància Topocèntrica',
-            'Diámetro aparente': 'Diàmetre aparent'
+            'Diámetro aparente': 'Diàmetre aparent',
+            'Reproducción': 'Reproducció',
+            'Abrir/Cerrar Reproductor': 'Obrir/Tancar Reproductor',
+            'Minimizar reproductor': 'Minimitzar reproductor',
+            'Minimizar reproductor temporal': 'Minimitzar reproductor temporal',
+            'Arrastrar para mover (doble clic para centrar)': 'Arrossegar per moure (doble clic per centrar)',
+            'Separar en ventana flotante': 'Separar en finestra flotant',
+            'Acoplar al panel izquierdo': 'Acoblar al panell esquerre',
+            'Minimizar ventana': 'Minimitzar finestra',
+            'Abrir Catálogo Lunar 100': 'Obrir Catàleg Lunar 100'
         },
         en: {
             'Portal': 'Portal',
@@ -239,7 +248,16 @@
             'Quitar filtro y ver todos los fenómenos': 'Clear filter and view all phenomena',
             'Sin próximas ventanas encontradas.': 'No upcoming windows found.',
             'Distancia Topocéntrica': 'Topocentric Distance',
-            'Diámetro aparente': 'Apparent Diameter'
+            'Diámetro aparente': 'Apparent Diameter',
+            'Reproducción': 'Playback',
+            'Abrir/Cerrar Reproductor': 'Open/Close Playback dock',
+            'Minimizar reproductor': 'Minimize playback dock',
+            'Minimizar reproductor temporal': 'Minimize time playback dock',
+            'Arrastrar para mover (doble clic para centrar)': 'Drag to move (double-click to center)',
+            'Separar en ventana flotante': 'Detach into floating window',
+            'Acoplar al panel izquierdo': 'Dock to left panel',
+            'Minimizar ventana': 'Minimize window',
+            'Abrir Catálogo Lunar 100': 'Open Lunar 100 Catalog'
         }
     };
 
