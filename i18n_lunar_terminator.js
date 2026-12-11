@@ -119,7 +119,9 @@
             'Limpiar': 'Netejar',
             'Acciones rápidas de ubicación': 'Accions ràpides d\'ubicació',
             'Quitar filtro y ver todos los fenómenos': 'Treure filtre i veure tots els fenòmens',
-            'Sin próximas ventanas encontradas.': 'Sense properes finestres trobades.'
+            'Sin próximas ventanas encontradas.': 'Sense properes finestres trobades.',
+            'Distancia Topocéntrica': 'Distància Topocèntrica',
+            'Diámetro aparente': 'Diàmetre aparent'
         },
         en: {
             'Portal': 'Portal',
@@ -235,7 +237,9 @@
             'Limpiar': 'Clear',
             'Acciones rápidas de ubicación': 'Quick location actions',
             'Quitar filtro y ver todos los fenómenos': 'Clear filter and view all phenomena',
-            'Sin próximas ventanas encontradas.': 'No upcoming windows found.'
+            'Sin próximas ventanas encontradas.': 'No upcoming windows found.',
+            'Distancia Topocéntrica': 'Topocentric Distance',
+            'Diámetro aparente': 'Apparent Diameter'
         }
     };
 
@@ -261,7 +265,8 @@
             [/^Muy baja en horizonte · (.+)$/, 'Molt baixa a l\'horitzó · $1'],
             [/^En crepúsculo · (.+)$/, 'Al crepuscle · $1'],
             [/^Usar coordenadas: (.+)$/, 'Usar coordenades: $1'],
-            [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Clic per cercar ciutat o observatori...']
+            [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Clic per cercar ciutat o observatori...'],
+            [/^Rotación Δ (.+)$/, 'Rotació Δ $1']
         ],
         en: [
             [/^Solo visibles de noche desde (.+)$/, 'Nighttime visible only from $1'],
@@ -284,7 +289,9 @@
             [/^Muy baja en horizonte · (.+)$/, 'Low altitude · $1'],
             [/^En crepúsculo · (.+)$/, 'In twilight · $1'],
             [/^Usar coordenadas: (.+)$/, 'Use coordinates: $1'],
-            [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Click to search city or observatory...']
+            [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Click to search city or observatory...'],
+            [/^Rotación Δ (.+)$/, 'Rotation Δ $1'],
+            [/^Geoc\. (.+)$/, 'Geo. $1']
         ]
     };
 

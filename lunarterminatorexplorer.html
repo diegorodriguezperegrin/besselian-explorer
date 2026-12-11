@@ -174,31 +174,28 @@
             pointer-events: none;
         }
         #viz-panel.collapsed {
-            transform: translateX(calc(100% + 30px));
+            transform: translateX(-60px);
             opacity: 0;
             pointer-events: none;
         }
 
-        #reopen-sidebar-btn {
+        .top-nav-bar {
             position: fixed;
             top: 15px;
             left: 15px;
-            z-index: 19;
-            display: none;
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            transition: top 0.25s ease, left 0.25s ease;
         }
-        #sidebar.collapsed + #reopen-sidebar-btn {
-            display: inline-flex;
-        }
+        .top-nav-bar > * { pointer-events: auto; }
 
+        #reopen-sidebar-btn,
         #reopen-viz-btn {
-            position: fixed;
-            top: 15px;
-            right: 15px;
-            z-index: 19;
             display: none;
-        }
-        #viz-panel.collapsed + #reopen-viz-btn {
-            display: inline-flex;
         }
 
         .panel-header {
@@ -607,6 +604,15 @@
             border: 1px solid rgba(255, 255, 255, 0.07);
             border-radius: 8px;
             padding: 6px 8px;
+        }
+        .tele-box-wide {
+            grid-column: span 2;
+        }
+        .tele-split-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
         }
         .tele-label {
             font-size: 0.61rem;
@@ -1319,8 +1325,13 @@
             #viz-panel.collapsed {
                 transform: translateY(calc(100% + 24px));
             }
-            #reopen-sidebar-btn { top: 12px; left: 12px; }
-            #reopen-viz-btn { top: 12px; right: 12px; }
+            .top-nav-bar {
+                top: 12px !important;
+                left: 12px !important;
+                flex-direction: row;
+                flex-wrap: nowrap;
+                gap: 8px;
+            }
             #bottom-right-stack { display: none; }
         }
     </style>
@@ -1387,6 +1398,15 @@
         </div>
     </div>
 
+    <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
+        <button type="button" id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
+            <i class="fas fa-moon" style="color:#facc15;"></i> <span>Terminador</span>
+        </button>
+        <button type="button" id="reopen-viz-btn" class="cosmos-pill-btn" title="Abrir panel de visualización">
+            <i class="fas fa-sliders" style="color:#38bdf8;"></i> <span>Visualización</span>
+        </button>
+    </nav>
+
     <aside id="sidebar" class="cosmos-scroll">
         <div class="panel-header">
             <div>
@@ -1422,6 +1442,20 @@
                         <div class="tele-label">Inclinación Cenit (P−q)</div>
                         <div class="tele-value" id="val-zenith-tilt">--°</div>
                         <div class="tele-sub" id="val-pq">P --° · q --°</div>
+                    </div>
+                    <div class="tele-box tele-box-wide">
+                        <div class="tele-split-row">
+                            <span class="tele-label">Distancia Topocéntrica</span>
+                            <span class="tele-label">Diámetro aparente</span>
+                        </div>
+                        <div class="tele-split-row">
+                            <span class="tele-value" id="val-topo-dist">-- km</span>
+                            <span class="tele-value" id="val-ang-diam">--′</span>
+                        </div>
+                        <div class="tele-split-row">
+                            <span class="tele-sub" id="val-diurnal-dist">Rotación Δ -- km</span>
+                            <span class="tele-sub" id="val-geo-dist">Geoc. -- km</span>
+                        </div>
                     </div>
                 </div>
                 <div class="obs-tele-footer">
@@ -1460,14 +1494,10 @@
         </div>
     </aside>
 
-    <button id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
-        <i class="fas fa-moon" style="color:#facc15;"></i> <span>Terminador</span>
-    </button>
-
     <aside id="viz-panel" class="cosmos-scroll" role="region" aria-label="Panel de Visualización">
         <div class="panel-header">
             <h2>Visualización</h2>
-            <button type="button" class="panel-toggle" id="btn-hide-viz-panel" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" class="panel-toggle" id="btn-hide-viz-panel" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         </div>
 
         <div class="sidebar-body cosmos-scroll">
@@ -1604,10 +1634,6 @@
         </div>
     </aside>
 
-    <button id="reopen-viz-btn" class="cosmos-pill-btn" title="Abrir panel de visualización">
-        <i class="fas fa-sliders" style="color:#38bdf8;"></i> <span>Visualización</span>
-    </button>
-
     <div id="top-right-bar">
         <div id="hd-patch-pill" class="hud-pill">
             <i class="fas fa-layer-group"></i>
@@ -1679,12 +1705,12 @@
     <script src="vendor/three.min.js"></script>
     <script src="vendor/OrbitControls.js"></script>
     <script src="observer_locations.js"></script>
-    <script src="lunar_ephemeris.js"></script>
+    <script src="lunar_ephemeris.js?v=20261211_v3"></script>
     <script src="lunar_catalog_poc.js?v=20261211_v2"></script>
     <script src="lunar_hd_patches.js"></script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js"></script>
-    <script src="i18n_lunar_terminator.js?v=20261211_v2"></script>
+    <script src="i18n_lunar_terminator.js?v=20261211_v3"></script>
     <script>
         (function () {
             'use strict';
@@ -1748,8 +1774,13 @@
                 agendaFilter: 'all',
                 showLabels: true,
                 camAnim: null,
-                currentRollRad: 0
+                currentRollRad: 0,
+                lastAppliedTopoDistKm: null
             };
+
+            const MEAN_MOON_DIST_KM = 385000.56;
+            const BASE_FULL_DISK_DIST = 3.15;
+            const BASE_TANGENT_SQ = BASE_FULL_DISK_DIST * BASE_FULL_DISK_DIST - 1.0;
 
             function getEffectiveDate() {
                 const offsetMs = (state.hoursOffset + state.daysOffset * 24) * 3600 * 1000;
@@ -3248,15 +3279,38 @@
                 flyCameraToVec(new THREE.Vector3(v.x, v.y, v.z), dist);
             }
 
+            function getFullDiskCamDist(ls) {
+                const dKm = (ls && ls.topoMoonDistKm) ? ls.topoMoonDistKm : MEAN_MOON_DIST_KM;
+                const k = dKm / MEAN_MOON_DIST_KM;
+                return Math.sqrt(1.0 + BASE_TANGENT_SQ * k * k);
+            }
+
+            function applyTopocentricDistanceScale(ls) {
+                if (!ls || !ls.topoMoonDistKm) return;
+                const newKm = ls.topoMoonDistKm;
+                const prevKm = state.lastAppliedTopoDistKm;
+                state.lastAppliedTopoDistKm = newKm;
+                if (!prevKm || state.camAnim) return;
+                const ratio = newKm / prevKm;
+                if (Math.abs(ratio - 1.0) < 1e-7) return;
+                const curDist = camera.position.length();
+                if (curDist <= 1.02) return;
+                const nextDist = Math.sqrt(1.0 + (curDist * curDist - 1.0) * ratio * ratio);
+                const clamped = Math.max(controls.minDistance, Math.min(controls.maxDistance, nextDist));
+                camera.position.setLength(clamped);
+            }
+
             function alignCameraToEarth(instant) {
                 if (!state.lunarState) return;
                 const ev = state.lunarState.topoEarthVec || state.lunarState.earthVec;
                 const dir = new THREE.Vector3(ev.x, ev.y, ev.z).normalize();
+                const targetDist = getFullDiskCamDist(state.lunarState);
+                state.lastAppliedTopoDistKm = state.lunarState.topoMoonDistKm || null;
                 if (instant) {
-                    camera.position.copy(dir.multiplyScalar(3.15));
+                    camera.position.copy(dir.multiplyScalar(targetDist));
                     controls.update();
                 } else {
-                    flyCameraToVec(dir, 3.15);
+                    flyCameraToVec(dir, targetDist);
                 }
             }
 
@@ -3401,6 +3455,16 @@
                 document.getElementById('val-zenith-tilt').textContent = `${zSign}${ls.zenithNorthAngleDeg.toFixed(1)}°`;
                 document.getElementById('val-pq').textContent = `P ${ls.axisPosAngleDeg >= 0 ? '+' : ''}${ls.axisPosAngleDeg.toFixed(1)}° · q ${ls.parallacticAngleDeg >= 0 ? '+' : ''}${ls.parallacticAngleDeg.toFixed(1)}°`;
 
+                const fmtKm = (km) => Math.round(km).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+                const dDelta = Math.round(ls.diurnalDistDeltaKm || 0);
+                const dSign = dDelta >= 0 ? '+' : '−';
+                document.getElementById('val-topo-dist').textContent = `${fmtKm(ls.topoMoonDistKm)} km`;
+                document.getElementById('val-ang-diam').textContent = `${ls.moonAngularDiamArcmin.toFixed(2)}′`;
+                document.getElementById('val-diurnal-dist').textContent = `Rotación Δ ${dSign}${fmtKm(Math.abs(dDelta))} km`;
+                document.getElementById('val-geo-dist').textContent = `Geoc. ${fmtKm(ls.moonDistKm)} km`;
+
+                applyTopocentricDistanceScale(ls);
+
                 const visPill = document.getElementById('visibility-pill');
                 visPill.className = `hud-pill tier-${ls.visibilityTier}`;
                 document.getElementById('visibility-pill-text').textContent =
@@ -3515,25 +3579,57 @@
 
             function syncPanelLayout() {
                 const w = window.innerWidth;
+                const h = window.innerHeight;
                 const sidebar = document.getElementById('sidebar');
                 const vizPanel = document.getElementById('viz-panel');
+                const navBar = document.getElementById('top-nav-bar');
                 const reopenLeft = document.getElementById('reopen-sidebar-btn');
                 const reopenRight = document.getElementById('reopen-viz-btn');
                 const rootStyle = document.documentElement.style;
 
+                const leftOpen = sidebar && !sidebar.classList.contains('collapsed');
+                const rightOpen = vizPanel && !vizPanel.classList.contains('collapsed');
+
+                if (reopenLeft) reopenLeft.style.display = leftOpen ? 'none' : 'inline-flex';
+                if (reopenRight) reopenRight.style.display = rightOpen ? 'none' : 'inline-flex';
+
                 if (w > 900) {
-                    const leftOpen = sidebar && !sidebar.classList.contains('collapsed');
-                    const rightOpen = vizPanel && !vizPanel.classList.contains('collapsed');
                     const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 30) : 15;
                     const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 30) : 15;
-                    const topBarLeft = leftOpen ? leftInset : Math.max(155, (reopenLeft ? reopenLeft.offsetWidth : 0) + 30);
-                    const topBarRight = rightOpen ? rightInset : Math.max(165, (reopenRight ? reopenRight.offsetWidth : 0) + 30);
+                    let effectiveLeft = leftInset;
+
+                    if (navBar) {
+                        if (leftOpen && !rightOpen) {
+                            const sideBottom = sidebar.offsetTop + sidebar.offsetHeight;
+                            if (sideBottom + 8 + 44 <= h - 10) {
+                                navBar.style.left = '15px';
+                                navBar.style.top = `${sideBottom + 8}px`;
+                            } else {
+                                navBar.style.left = `${leftInset}px`;
+                                navBar.style.top = '15px';
+                                effectiveLeft = Math.max(leftInset, leftInset + (navBar.offsetWidth || 0) + 14);
+                            }
+                        } else {
+                            navBar.style.left = '15px';
+                            navBar.style.top = '15px';
+                            if (!leftOpen && (!rightOpen || !leftOpen)) {
+                                effectiveLeft = Math.max(165, (navBar.offsetWidth || 0) + 30);
+                            }
+                        }
+                    }
+
+                    const topBarLeft = effectiveLeft;
+                    const topBarRight = rightInset;
                     rootStyle.setProperty('--top-bar-left', `${topBarLeft}px`);
                     rootStyle.setProperty('--top-bar-right', `${topBarRight}px`);
-                    rootStyle.setProperty('--center-x', `${Math.round(leftInset + (w - leftInset - rightInset) / 2)}px`);
+                    rootStyle.setProperty('--center-x', `${Math.round(effectiveLeft + (w - effectiveLeft - rightInset) / 2)}px`);
                     rootStyle.setProperty('--bottom-stack-right', `${rightInset}px`);
                     rootStyle.setProperty('--hud-max-width', `${Math.max(220, w - leftInset - rightInset)}px`);
                 } else {
+                    if (navBar) {
+                        navBar.style.left = '';
+                        navBar.style.top = '';
+                    }
                     rootStyle.removeProperty('--top-bar-left');
                     rootStyle.removeProperty('--top-bar-right');
                     rootStyle.removeProperty('--center-x');
@@ -3677,6 +3773,7 @@
                         const ls = window.LunarEphemeris.computeObserverState(getEffectiveDate(), state.observer);
                         state.lunarState = ls;
                         uniforms.uSunDir.value.set(ls.sunVec.x, ls.sunVec.y, ls.sunVec.z).normalize();
+                        applyTopocentricDistanceScale(ls);
                     }
                 }
 
@@ -3687,7 +3784,10 @@
                     const dir = new THREE.Vector3().lerpVectors(a.startDir, a.endDir, ease).normalize();
                     const dist = a.startDist + (a.endDist - a.startDist) * ease;
                     camera.position.copy(dir.multiplyScalar(dist));
-                    if (t >= 1) state.camAnim = null;
+                    if (t >= 1) {
+                        state.camAnim = null;
+                        state.lastAppliedTopoDistKm = state.lunarState ? state.lunarState.topoMoonDistKm : null;
+                    }
                 }
 
                 const camDist = camera.position.length();

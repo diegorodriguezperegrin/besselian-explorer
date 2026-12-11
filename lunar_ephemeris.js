@@ -496,6 +496,16 @@
         const moonTopoRaDeg = normDeg(base.moonRaDeg + dRaRad * RAD2DEG);
         const moonTopoDecDeg = Math.atan2((Math.sin(decRad) - rhoSinPhi * sinPi) * Math.cos(dRaRad), den) * RAD2DEG;
 
+        // Distancia topocéntrica exacta (variación orbital + paralaje por rotación terrestre)
+        const tx = Math.cos(decRad) * Math.cos(H) - rhoCosPhi * sinPi;
+        const ty = -Math.cos(decRad) * Math.sin(H);
+        const tz = Math.sin(decRad) - rhoSinPhi * sinPi;
+        const topoDistFactor = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        const topoMoonDistKm = base.moonDistKm * topoDistFactor;
+        const diurnalDistDeltaKm = topoMoonDistKm - base.moonDistKm;
+        const moonAngularDiamArcmin = 2.0 * Math.asin(clamp(1737.4 / topoMoonDistKm, 0, 1)) * RAD2DEG * 60.0;
+        const geoAngularDiamArcmin = 2.0 * Math.asin(clamp(1737.4 / base.moonDistKm, 0, 1)) * RAD2DEG * 60.0;
+
         const moonHoriz = raDecToHorizontal(moonTopoRaDeg, moonTopoDecDeg, lstDeg, obsLat, true);
         const sunHoriz = raDecToHorizontal(base.sunRaDeg, base.sunDecDeg, lstDeg, obsLat, false);
 
@@ -563,6 +573,10 @@
             topoLibrationLatDeg,
             diurnalLibrationLonDeg,
             diurnalLibrationLatDeg,
+            topoMoonDistKm,
+            diurnalDistDeltaKm,
+            moonAngularDiamArcmin,
+            geoAngularDiamArcmin,
             topoEarthVec,
             skyState,
             skyLabel,
