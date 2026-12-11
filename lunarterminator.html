@@ -1,0 +1,3181 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cosmos Mataró — Terminador Lunar 3D (LOLA 16-bit)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';" />
+    <link rel="stylesheet" href="cosmos_theme.css" />
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #04070f;
+            color: var(--cosmos-text-primary);
+            font-family: var(--cosmos-font-body), system-ui, -apple-system, sans-serif;
+            user-select: none;
+        }
+
+        body.night-red-mode {
+            filter: sepia(1) hue-rotate(-52deg) saturate(2.6) brightness(0.72) contrast(1.08);
+        }
+
+        #viewport-wrap {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 60% 45%, #0c1428 0%, #03060c 72%);
+        }
+
+        #webgl-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #webgl-container:active { cursor: grabbing; }
+        #webgl-container.mirror-x canvas {
+            transform: scaleX(-1);
+        }
+
+        #labels-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 4;
+        }
+
+        .moon-label {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(8, 13, 24, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #e2e8f0;
+            font-size: 0.68rem;
+            font-weight: 600;
+            white-space: nowrap;
+            pointer-events: auto;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+        }
+        .moon-label:hover {
+            border-color: var(--cosmos-accent-blue);
+            background: rgba(15, 23, 42, 0.92);
+            z-index: 10;
+        }
+        .moon-label.is-optimal {
+            border-color: rgba(250, 204, 21, 0.7);
+            color: #fef08a;
+        }
+        .moon-label.is-selected {
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.75);
+            color: #ffffff;
+        }
+        .moon-label .dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        #selected-reticle {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            margin-left: -14px;
+            margin-top: -14px;
+            border: 1.5px solid #38bdf8;
+            border-radius: 50%;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.65), inset 0 0 6px rgba(56, 189, 248, 0.3);
+            pointer-events: none;
+            display: none;
+            z-index: 5;
+        }
+        #selected-reticle::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 4px;
+            height: 4px;
+            margin: -2px 0 0 -2px;
+            border-radius: 50%;
+            background: #facc15;
+        }
+
+        #inspect-pin {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            margin-left: -11px;
+            margin-top: -11px;
+            border: 2px solid #f59e0b;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.18);
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
+            pointer-events: none;
+            display: none;
+            z-index: 6;
+        }
+        #inspect-pin::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 5px;
+            height: 5px;
+            margin: -2.5px 0 0 -2.5px;
+            border-radius: 50%;
+            background: #fef08a;
+        }
+
+        /* Panel lateral izquierdo */
+        #sidebar {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            bottom: 14px;
+            width: 372px;
+            max-width: calc(100vw - 28px);
+            background: var(--cosmos-bg-panel);
+            border: 1px solid var(--cosmos-border-strong);
+            border-radius: var(--cosmos-radius-panel);
+            backdrop-filter: blur(var(--cosmos-blur));
+            -webkit-backdrop-filter: blur(var(--cosmos-blur));
+            box-shadow: var(--cosmos-shadow-panel);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+        #sidebar.collapsed {
+            transform: translateX(calc(-100% - 24px));
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #reopen-sidebar-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 19;
+            display: none;
+        }
+        #sidebar.collapsed + #reopen-sidebar-btn {
+            display: inline-flex;
+        }
+
+        .sidebar-header {
+            padding: 9px 14px 10px;
+            border-bottom: 1px solid var(--cosmos-border);
+            background: var(--cosmos-bg-panel-header);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .sidebar-header-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .sidebar-title-wrap h1 {
+            margin: 0;
+            font-family: var(--cosmos-font-heading), sans-serif;
+            font-size: 0.96rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--cosmos-text-primary);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .poc-badge {
+            font-size: 0.58rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: var(--cosmos-accent-blue);
+            letter-spacing: 0.04em;
+        }
+        .sidebar-subtitle {
+            font-size: 0.69rem;
+            color: var(--cosmos-text-secondary);
+            margin-top: 2px;
+        }
+
+        .sidebar-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 11px 13px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card {
+            background: var(--cosmos-bg-card);
+            border: 1px solid var(--cosmos-border);
+            border-radius: var(--cosmos-radius-card);
+            padding: 10px 11px;
+        }
+        .card-title {
+            font-size: 0.71rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--cosmos-text-secondary);
+            margin-bottom: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        /* Selector de observador */
+        .obs-search-wrap {
+            position: relative;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .obs-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(5, 8, 17, 0.85);
+            border: 1px solid var(--cosmos-border-strong);
+            color: var(--cosmos-text-primary);
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        .obs-input:focus {
+            outline: none;
+            border-color: var(--cosmos-accent-blue);
+        }
+        .obs-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            max-height: 220px;
+            overflow-y: auto;
+            background: rgba(10, 15, 26, 0.98);
+            border: 1px solid var(--cosmos-border-active);
+            border-radius: 9px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+            z-index: 40;
+            display: none;
+            padding: 4px;
+        }
+        .obs-cat {
+            padding: 5px 8px 3px;
+            font-size: 0.63rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--cosmos-accent-blue);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+            margin-bottom: 2px;
+        }
+        .obs-item {
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 0.74rem;
+            color: var(--cosmos-text-primary);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .obs-item:hover {
+            background: rgba(56, 189, 248, 0.16);
+        }
+        .obs-item span.tz {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.62rem;
+            color: var(--cosmos-text-dim);
+        }
+        .obs-meta-row {
+            margin-top: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.66rem;
+            color: var(--cosmos-text-secondary);
+        }
+        .custom-obs-panel {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .custom-obs-panel.open { display: flex; }
+        .custom-obs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+        .mini-field label {
+            display: block;
+            font-size: 0.61rem;
+            color: var(--cosmos-text-dim);
+            margin-bottom: 2px;
+        }
+        .mini-field input {
+            width: 100%;
+            background: rgba(5, 8, 17, 0.85);
+            border: 1px solid var(--cosmos-border-strong);
+            color: var(--cosmos-text-primary);
+            border-radius: 6px;
+            padding: 4px 6px;
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.71rem;
+        }
+
+        /* Telemetría rápida */
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+        .tele-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 8px;
+            padding: 6px 8px;
+        }
+        .tele-label {
+            font-size: 0.61rem;
+            color: var(--cosmos-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .tele-value {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.79rem;
+            font-weight: 700;
+            color: var(--cosmos-text-primary);
+            margin-top: 1px;
+        }
+        .tele-sub {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.62rem;
+            color: var(--cosmos-text-secondary);
+            margin-top: 1px;
+        }
+
+        /* Presets */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+        .btn-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid var(--cosmos-border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--cosmos-text-primary);
+            font-size: 0.73rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .btn-chip:hover {
+            border-color: var(--cosmos-accent-blue);
+            background: rgba(56, 189, 248, 0.12);
+        }
+        .btn-chip.active {
+            border-color: var(--cosmos-accent-gold);
+            background: rgba(250, 204, 21, 0.14);
+            color: #fef08a;
+        }
+        .btn-chip i {
+            font-size: 0.72rem;
+            color: var(--cosmos-accent-blue);
+        }
+        .btn-chip.active i { color: var(--cosmos-accent-gold); }
+
+        .preset-notice {
+            margin-top: 6px;
+            padding: 5px 8px;
+            border-radius: 7px;
+            font-size: 0.68rem;
+            line-height: 1.35;
+            background: rgba(56, 189, 248, 0.09);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            color: #bae6fd;
+            display: none;
+        }
+        .preset-notice.warn {
+            background: rgba(245, 158, 11, 0.12);
+            border-color: rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+        }
+
+        /* Agenda observable */
+        .agenda-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .agenda-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 7px 9px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.025);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .agenda-item:hover {
+            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(56, 189, 248, 0.09);
+        }
+        .agenda-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .agenda-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--cosmos-text-primary);
+        }
+        .agenda-when {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: var(--cosmos-accent-green);
+            white-space: nowrap;
+        }
+        .agenda-sub {
+            font-size: 0.66rem;
+            color: var(--cosmos-text-secondary);
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        /* Controles de fecha / hora */
+        .time-row {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .time-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(5, 8, 17, 0.8);
+            border: 1px solid var(--cosmos-border-strong);
+            color: var(--cosmos-text-primary);
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.73rem;
+        }
+        .icon-btn {
+            width: 31px;
+            height: 31px;
+            border-radius: 8px;
+            border: 1px solid var(--cosmos-border-strong);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--cosmos-text-primary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.16s ease;
+        }
+        .icon-btn:hover {
+            border-color: var(--cosmos-accent-blue);
+            color: var(--cosmos-accent-blue);
+            background: rgba(56, 189, 248, 0.14);
+        }
+        .icon-btn.playing {
+            border-color: var(--cosmos-accent-green);
+            color: var(--cosmos-accent-green);
+            background: rgba(52, 211, 153, 0.16);
+        }
+
+        .slider-group { margin-bottom: 7px; }
+        .slider-group:last-child { margin-bottom: 0; }
+        .slider-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.70rem;
+            color: var(--cosmos-text-secondary);
+            margin-bottom: 3px;
+        }
+        .slider-head span.val {
+            font-family: var(--cosmos-font-mono), monospace;
+            color: var(--cosmos-accent-blue);
+            font-weight: 600;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #38bdf8;
+            cursor: pointer;
+            height: 5px;
+        }
+
+        .toggle-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.74rem;
+            color: var(--cosmos-text-primary);
+            cursor: pointer;
+        }
+        .toggle-row input[type="checkbox"] {
+            accent-color: #38bdf8;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .seg-label {
+            font-size: 0.66rem;
+            color: var(--cosmos-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin: 8px 0 4px;
+        }
+        .optics-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+        .optics-btn {
+            padding: 5px 4px;
+            border-radius: 7px;
+            border: 1px solid var(--cosmos-border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--cosmos-text-secondary);
+            font-size: 0.67rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+        }
+        .optics-btn.active {
+            border-color: var(--cosmos-accent-blue);
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--cosmos-text-primary);
+        }
+
+        /* Catálogo Lunar 100 */
+        .l100-progress-wrap { margin-bottom: 8px; }
+        .l100-progress-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.69rem;
+            color: var(--cosmos-text-secondary);
+            margin-bottom: 4px;
+            gap: 6px;
+        }
+        .l100-bar-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .l100-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+            transition: width 0.25s ease;
+        }
+        .csv-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--cosmos-border-strong);
+            color: var(--cosmos-text-secondary);
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 0.63rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .csv-btn:hover {
+            border-color: var(--cosmos-accent-blue);
+            color: var(--cosmos-text-primary);
+        }
+        .catalog-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .catalog-selects {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        .mini-select {
+            width: 100%;
+            background: rgba(5, 8, 17, 0.85);
+            border: 1px solid var(--cosmos-border-strong);
+            color: var(--cosmos-text-primary);
+            border-radius: 7px;
+            padding: 5px 6px;
+            font-size: 0.68rem;
+            font-weight: 600;
+        }
+        .target-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 295px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .target-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 7px 8px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.025);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .target-item:hover {
+            border-color: rgba(56, 189, 248, 0.45);
+            background: rgba(56, 189, 248, 0.08);
+        }
+        .target-item.selected {
+            border-color: var(--cosmos-accent-blue);
+            background: rgba(56, 189, 248, 0.14);
+        }
+        .target-item.is-observed {
+            border-color: rgba(52, 211, 153, 0.28);
+            background: rgba(52, 211, 153, 0.05);
+        }
+        .target-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .target-left {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 0;
+        }
+        .target-check {
+            accent-color: #34d399;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .code-tag {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.61rem;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: rgba(56, 189, 248, 0.14);
+            color: #7dd3fc;
+            flex-shrink: 0;
+        }
+        .code-tag.is-cl {
+            background: rgba(250, 204, 21, 0.16);
+            color: #fde047;
+        }
+        .hd-mini-tag {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.56rem;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: rgba(192, 132, 252, 0.2);
+            border: 1px solid rgba(192, 132, 252, 0.4);
+            color: #e9d5ff;
+            flex-shrink: 0;
+        }
+        .target-name {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--cosmos-text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .target-badge {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.63rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .badge-optimal {
+            background: rgba(250, 204, 21, 0.18);
+            color: #fde047;
+            border: 1px solid rgba(250, 204, 21, 0.4);
+        }
+        .badge-good {
+            background: rgba(52, 211, 153, 0.15);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+        .badge-day {
+            background: rgba(148, 163, 184, 0.12);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .badge-night {
+            background: rgba(255, 255, 255, 0.04);
+            color: #64748b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .target-meta {
+            font-size: 0.66rem;
+            color: var(--cosmos-text-secondary);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        /* Barra superior derecha */
+        #top-right-bar {
+            position: fixed;
+            top: 14px;
+            left: 400px;
+            right: 14px;
+            z-index: 18;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            pointer-events: none;
+            transition: left 0.25s ease;
+        }
+        #top-right-bar > * { pointer-events: auto; }
+        #sidebar.collapsed ~ #top-right-bar {
+            left: 155px;
+        }
+        .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: var(--cosmos-bg-panel);
+            border: 1px solid var(--cosmos-border-strong);
+            border-radius: 999px;
+            padding: 6px 11px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--cosmos-text-primary);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+            white-space: nowrap;
+        }
+        .hud-btn {
+            cursor: pointer;
+            transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+        .hud-btn:hover {
+            border-color: var(--cosmos-accent-blue);
+            background: rgba(20, 30, 48, 0.96);
+        }
+        #hd-patch-pill {
+            display: none;
+            border-color: rgba(192, 132, 252, 0.55);
+            background: rgba(59, 7, 100, 0.78);
+            color: #f3e8ff;
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.70rem;
+        }
+        #visibility-pill.tier-optimal {
+            border-color: rgba(52, 211, 153, 0.55);
+            background: rgba(6, 78, 59, 0.78);
+            color: #d1fae5;
+        }
+        #visibility-pill.tier-good {
+            border-color: rgba(56, 189, 248, 0.55);
+            background: rgba(12, 74, 110, 0.78);
+            color: #e0f2fe;
+        }
+        #visibility-pill.tier-twilight_or_low {
+            border-color: rgba(245, 158, 11, 0.55);
+            background: rgba(120, 53, 15, 0.78);
+            color: #fef3c7;
+        }
+        #visibility-pill.tier-daylight {
+            border-color: rgba(148, 163, 184, 0.4);
+            background: rgba(30, 41, 59, 0.85);
+            color: #cbd5e1;
+        }
+        #visibility-pill.tier-below_horizon {
+            border-color: rgba(251, 113, 133, 0.45);
+            background: rgba(76, 5, 25, 0.82);
+            color: #ffe4e6;
+        }
+
+        /* Pila inferior derecha: Brújula + Inspector */
+        #bottom-right-stack {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            z-index: 18;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: none;
+        }
+        #bottom-right-stack > * { pointer-events: auto; }
+
+        #sky-compass-hud {
+            background: var(--cosmos-bg-panel);
+            border: 1px solid var(--cosmos-border-strong);
+            border-radius: 12px;
+            padding: 7px 9px 5px;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--cosmos-shadow-panel);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        #sky-compass-caption {
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.61rem;
+            color: var(--cosmos-text-secondary);
+            text-align: center;
+        }
+
+        #feature-hud {
+            width: 348px;
+            max-width: calc(100vw - 414px);
+            background: var(--cosmos-bg-panel);
+            border: 1px solid var(--cosmos-border-strong);
+            border-radius: 12px;
+            padding: 10px 12px;
+            backdrop-filter: blur(14px);
+            box-shadow: var(--cosmos-shadow-panel);
+        }
+        #sidebar.collapsed ~ #bottom-right-stack #feature-hud {
+            max-width: calc(100vw - 28px);
+        }
+        #feature-hud h3 {
+            margin: 0 0 3px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--cosmos-accent-blue);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        #feature-hud p {
+            margin: 0;
+            font-size: 0.71rem;
+            line-height: 1.38;
+            color: var(--cosmos-text-secondary);
+        }
+        .hud-lola-row {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.66rem;
+            color: #e2e8f0;
+        }
+        .hud-elev-pill {
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fde68a;
+            font-weight: 700;
+        }
+        .hud-nearby-link {
+            margin-top: 4px;
+            font-size: 0.68rem;
+            color: #38bdf8;
+            cursor: pointer;
+            display: none;
+        }
+        .hud-nearby-link:hover { text-decoration: underline; }
+        .hud-grazing-row {
+            margin-top: 7px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .grazing-btn {
+            padding: 5px 6px;
+            border-radius: 7px;
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            background: rgba(56, 189, 248, 0.10);
+            color: #e0f2fe;
+            font-size: 0.67rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .grazing-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: var(--cosmos-accent-blue);
+        }
+        .grazing-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        #feature-hud .hud-stats {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.67rem;
+            color: #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        #loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 7, 15, 0.86);
+            backdrop-filter: blur(8px);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-align: center;
+            padding: 20px;
+        }
+        #loading-overlay.hidden { display: none; }
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid rgba(56, 189, 248, 0.2);
+            border-top-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            #top-right-bar { left: 14px; }
+            #sidebar {
+                width: calc(100vw - 24px);
+                top: auto;
+                bottom: 12px;
+                height: 50vh;
+            }
+            #bottom-right-stack { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div id="viewport-wrap">
+        <div id="webgl-container"></div>
+        <div id="labels-overlay"></div>
+        <div id="selected-reticle"></div>
+        <div id="inspect-pin"></div>
+    </div>
+
+    <aside id="sidebar" class="cosmos-scroll">
+        <div class="sidebar-header">
+            <div class="cosmos-panel-toprow">
+                <a href="index.html" class="cosmos-guide-btn" style="text-decoration:none;">
+                    <i class="fas fa-arrow-left" style="color:var(--cosmos-accent-blue);"></i>
+                    <span>Portal</span>
+                </a>
+                <div class="cosmos-lang-group" title="Idioma">
+                    <i class="fas fa-globe cosmos-lang-icon"></i>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')">ES</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')">CA</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                </div>
+            </div>
+            <div class="sidebar-header-main">
+                <div class="sidebar-title-wrap">
+                    <h1><i class="fas fa-moon" style="color: #facc15;"></i> <span>Terminador Lunar 3D</span> <span class="poc-badge">64 ppd</span></h1>
+                    <div class="sidebar-subtitle">Observador topocéntrico · Sombras reales en GPU</div>
+                </div>
+                <button id="btn-hide-panel" class="icon-btn" style="width:26px;height:26px;border-radius:6px;" title="Ocultar panel">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="sidebar-body cosmos-scroll">
+            <!-- Ubicación del observador -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-location-dot"></i> Observador</span>
+                    <span id="obs-tz-badge" style="font-family:var(--cosmos-font-mono),monospace;font-size:0.65rem;color:#38bdf8;">UTC+1</span>
+                </div>
+                <div class="obs-search-wrap">
+                    <input type="text" id="observer-input" class="obs-input" placeholder="Buscar ciudad u observatorio..." autocomplete="off" />
+                    <button id="btn-gps" class="icon-btn" title="Usar ubicación GPS del dispositivo">
+                        <i class="fas fa-crosshairs"></i>
+                    </button>
+                    <button id="btn-custom-obs" class="icon-btn" title="Introducir Lat / Lon manualmente">
+                        <i class="fas fa-gear"></i>
+                    </button>
+                    <div id="observer-dropdown" class="obs-dropdown cosmos-scroll"></div>
+                </div>
+                <div class="obs-meta-row">
+                    <span id="obs-coords-label">41.54° N · 2.45° E · 28 m</span>
+                    <span id="obs-rise-set">Orto --:-- · Ocaso --:--</span>
+                </div>
+                <div id="custom-obs-panel" class="custom-obs-panel">
+                    <div class="custom-obs-grid">
+                        <div class="mini-field">
+                            <label>Latitud (°)</label>
+                            <input type="number" id="custom-lat" step="0.01" min="-90" max="90" />
+                        </div>
+                        <div class="mini-field">
+                            <label>Longitud (°E)</label>
+                            <input type="number" id="custom-lon" step="0.01" min="-180" max="180" />
+                        </div>
+                        <div class="mini-field">
+                            <label>Altitud (m)</label>
+                            <input type="number" id="custom-elev" step="10" min="0" max="6000" />
+                        </div>
+                    </div>
+                    <button id="btn-apply-custom-obs" class="btn-chip" style="width:100%;">
+                        <i class="fas fa-check"></i> Aplicar coordenadas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Telemetría instantánea -->
+            <div class="card">
+                <div class="telemetry-grid">
+                    <div class="tele-box">
+                        <div class="tele-label">Luna en tu cielo</div>
+                        <div class="tele-value" id="val-altaz">--° · Az --°</div>
+                        <div class="tele-sub" id="val-sky-state">--</div>
+                    </div>
+                    <div class="tele-box">
+                        <div class="tele-label">Colongitud · Fase</div>
+                        <div class="tele-value" id="val-colong-phase">--° · --%</div>
+                        <div class="tele-sub" id="val-age">Edad -- d</div>
+                    </div>
+                    <div class="tele-box">
+                        <div class="tele-label">Libración Topocéntrica</div>
+                        <div class="tele-value" id="val-libration">--° / --°</div>
+                        <div class="tele-sub" id="val-diurnal-lib">Diurna Δ --°</div>
+                    </div>
+                    <div class="tele-box">
+                        <div class="tele-label">Inclinación Cenit (P−q)</div>
+                        <div class="tele-value" id="val-zenith-tilt">--°</div>
+                        <div class="tele-sub" id="val-pq">P --° · q --°</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Presets de claroscuro -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-sparkles"></i> Fenómenos de Claroscuro</span>
+                </div>
+                <label class="toggle-row" style="margin-bottom:8px;font-size:0.71rem;color:#cbd5e1;">
+                    <span id="lbl-obs-only">Solo visibles de noche (Alt ≥10°)</span>
+                    <input type="checkbox" id="chk-observable-only" checked />
+                </label>
+                <div class="preset-grid" id="preset-grid"></div>
+                <div id="preset-notice" class="preset-notice"></div>
+            </div>
+
+            <!-- Agenda Observable -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-calendar-check"></i> <span id="agenda-title">Agenda Observable</span></span>
+                    <span style="font-size:0.64rem;color:#34d399;">Hora local</span>
+                </div>
+                <div id="agenda-list" class="agenda-list"></div>
+            </div>
+
+            <!-- Control temporal -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-clock"></i> <span id="time-card-title">Hora Local</span></span>
+                    <span id="timelapse-status" style="font-size:0.65rem;color:#38bdf8;"></span>
+                </div>
+                <div class="time-row">
+                    <input type="datetime-local" id="dt-input" class="time-input" />
+                    <button id="btn-play" class="icon-btn" title="Animar avance de sombras (+1h/s)">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button id="btn-now" class="icon-btn" title="Ir a ahora">
+                        <i class="fas fa-rotate-left"></i>
+                    </button>
+                </div>
+                <div class="slider-group">
+                    <div class="slider-head">
+                        <span>Desfase fino (horas)</span>
+                        <span class="val" id="lbl-hours-offset">+0.00 h</span>
+                    </div>
+                    <input type="range" id="slider-hours" min="-24" max="24" step="0.25" value="0" />
+                </div>
+                <div class="slider-group">
+                    <div class="slider-head">
+                        <span>Lunación rápida (días)</span>
+                        <span class="val" id="lbl-days-offset">+0.00 d</span>
+                    </div>
+                    <input type="range" id="slider-days" min="-15" max="15" step="0.25" value="0" />
+                </div>
+            </div>
+
+            <!-- Orientación del cielo, óptica y shader -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-sliders"></i> Cielo, Óptica y Motor 3D</span>
+                </div>
+                <div class="seg-label" style="margin-top:0;">Orientación en el cielo</div>
+                <div class="optics-row" id="skyframe-row">
+                    <button class="optics-btn active" data-skyframe="local">Cielo local (Cenit↑)</button>
+                    <button class="optics-btn" data-skyframe="equatorial">Ecuatorial (N↑)</button>
+                    <button class="optics-btn" data-skyframe="atlas">Atlas (N lunar↑)</button>
+                </div>
+
+                <div class="seg-label">Óptica del telescopio</div>
+                <div class="optics-row" id="optics-row">
+                    <button class="optics-btn active" data-optics="normal">Normal / Pris.</button>
+                    <button class="optics-btn" data-optics="diagonal">Diagonal (Espejo H)</button>
+                    <button class="optics-btn" data-optics="newton">Newton (180°)</button>
+                </div>
+
+                <div class="toggle-list" style="margin-top:10px;">
+                    <label class="toggle-row">
+                        <span>Sombras 3D reales (Raymarching LOLA)</span>
+                        <input type="checkbox" id="chk-raymarch" checked />
+                    </label>
+                    <label class="toggle-row">
+                        <span>Luz cenicienta (Earthshine)</span>
+                        <input type="checkbox" id="chk-earthshine" checked />
+                    </label>
+                    <label class="toggle-row">
+                        <span>Etiquetas de accidentes</span>
+                        <input type="checkbox" id="chk-labels" checked />
+                    </label>
+                    <label class="toggle-row">
+                        <span>Retícula selenográfica</span>
+                        <input type="checkbox" id="chk-grid" />
+                    </label>
+                    <label class="toggle-row">
+                        <span>Modo Noche Rojo (campo)</span>
+                        <input type="checkbox" id="chk-night-red" />
+                    </label>
+                </div>
+                <div class="slider-group" style="margin-top:9px;">
+                    <div class="slider-head">
+                        <span>Exageración topográfica</span>
+                        <span class="val" id="lbl-relief">1.0× (Real)</span>
+                    </div>
+                    <input type="range" id="slider-relief" min="0.5" max="2.5" step="0.1" value="1.0" />
+                </div>
+            </div>
+
+            <!-- Catálogo Lunar 100 -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-binoculars"></i> Catálogo Lunar 100</span>
+                    <span id="visible-count" style="font-size:0.65rem;color:#34d399;">-- óptimos</span>
+                </div>
+                <div class="l100-progress-wrap">
+                    <div class="l100-progress-head">
+                        <span id="l100-progress-text">0 / 100 observados (0%)</span>
+                        <button id="btn-export-csv" class="csv-btn" title="Exportar lista Lunar 100 en CSV">
+                            <i class="fas fa-download"></i> CSV
+                        </button>
+                    </div>
+                    <div class="l100-bar-track">
+                        <div id="l100-bar-fill" class="l100-bar-fill"></div>
+                    </div>
+                </div>
+                <div class="catalog-controls">
+                    <input type="text" id="catalog-search" class="obs-input" placeholder="Buscar L15, Clavius, domo, rima..." style="font-size:0.72rem;padding:5px 8px;" />
+                    <div class="catalog-selects">
+                        <select id="filter-aperture" class="mini-select">
+                            <option value="all">Todo el equipo</option>
+                            <option value="50">Pris. / ≤50 mm</option>
+                            <option value="80">Telescopio ≤80 mm</option>
+                            <option value="150">Telescopio ≤150 mm</option>
+                            <option value="250">Telescopio ≥200 mm</option>
+                        </select>
+                        <select id="filter-mode" class="mini-select">
+                            <option value="best">Mejores ahora</option>
+                            <option value="code">Orden L1–L100</option>
+                            <option value="optimal">Solo óptimos ahora</option>
+                            <option value="claroscuro">Solo Claroscuro</option>
+                            <option value="pending">Pendientes</option>
+                            <option value="observed">Observados</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="target-list cosmos-scroll" id="target-list"></div>
+            </div>
+        </div>
+    </aside>
+
+    <button id="reopen-sidebar-btn" class="cosmos-pill-btn">
+        <i class="fas fa-sliders" style="color:#38bdf8;"></i> Controles
+    </button>
+
+    <div id="top-right-bar">
+        <div id="hd-patch-pill" class="hud-pill">
+            <i class="fas fa-layer-group"></i>
+            <span id="hd-patch-text">HD 64ppd</span>
+        </div>
+        <div id="visibility-pill" class="hud-pill tier-good">
+            <i class="fas fa-eye"></i>
+            <span id="visibility-pill-text">Calculando visibilidad...</span>
+        </div>
+        <button id="btn-earth-view" class="hud-pill hud-btn" title="Alinear vista real desde tu ubicación (libración + inclinación del cielo)">
+            <i class="fas fa-compass" style="color:#38bdf8;"></i> Vista Cielo Local
+        </button>
+        <button class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" style="width:32px;height:32px;border-radius:999px;"></button>
+        <div class="hud-pill" id="fps-pill" style="font-family:var(--cosmos-font-mono),monospace;">
+            LROC + LOLA 4K
+        </div>
+    </div>
+
+    <div id="bottom-right-stack">
+        <div id="sky-compass-hud" title="Orientación cardinal de la Luna en tu cielo u ocular">
+            <svg id="sky-compass-svg" width="84" height="84" viewBox="-42 -42 84 84">
+                <circle cx="0" cy="0" r="36" fill="rgba(5, 8, 17, 0.72)" stroke="rgba(148, 163, 184, 0.25)" stroke-width="1" />
+                <g id="compass-zenith-mark">
+                    <line x1="0" y1="-39" x2="0" y2="-33" stroke="#facc15" stroke-width="2" stroke-linecap="round" />
+                    <text x="0" y="-25" text-anchor="middle" fill="#facc15" font-size="6.5" font-weight="700" font-family="monospace">CENIT↑</text>
+                </g>
+                <line id="compass-ns-line" x1="0" y1="20" x2="0" y2="-20" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" />
+                <line id="compass-ew-line" x1="-18" y1="0" x2="18" y2="0" stroke="rgba(148, 163, 184, 0.55)" stroke-width="1" stroke-dasharray="2 2" />
+                <text id="compass-n" x="0" y="-23" text-anchor="middle" dominant-baseline="central" fill="#38bdf8" font-size="9.5" font-weight="700">N</text>
+                <text id="compass-s" x="0" y="24" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="8.5" font-weight="600">S</text>
+                <text id="compass-e" x="24" y="0" text-anchor="middle" dominant-baseline="central" fill="#cbd5e1" font-size="8.5" font-weight="600">E</text>
+                <text id="compass-w" x="-24" y="0" text-anchor="middle" dominant-baseline="central" fill="#cbd5e1" font-size="8.5" font-weight="600">O</text>
+                <circle cx="0" cy="0" r="2.2" fill="#f8fafc" />
+            </svg>
+            <div id="sky-compass-caption">Cielo local</div>
+        </div>
+
+        <div id="feature-hud">
+            <h3>
+                <span id="hud-feat-name">X Lunar (Werner / Blanchinus)</span>
+                <span id="hud-feat-elev" style="font-family:var(--cosmos-font-mono),monospace;font-size:0.70rem;color:#facc15;">--°</span>
+            </h3>
+            <p id="hud-feat-desc">Haz clic sobre cualquier punto de la Luna para medir su altitud LOLA y calcular cuándo tendrá luz rasante.</p>
+            <div class="hud-lola-row">
+                <span id="hud-feat-elev-lola" class="hud-elev-pill">LOLA: -- m</span>
+                <span id="hud-feat-shadow">Sombra: --</span>
+            </div>
+            <div id="hud-feat-nearby" class="hud-nearby-link"></div>
+            <div class="hud-grazing-row">
+                <button id="btn-grazing-morning" class="grazing-btn" title="Ir al próximo amanecer con Sol a +3°">
+                    <i class="fas fa-sun"></i> Amanecer (+3°)
+                </button>
+                <button id="btn-grazing-evening" class="grazing-btn" title="Ir al próximo atardecer con Sol a +3°">
+                    <i class="fas fa-moon"></i> Atardecer (+3°)
+                </button>
+            </div>
+            <div class="hud-stats">
+                <span id="hud-feat-coords">Lat --° · Lon --°</span>
+                <span>NASA LROC + LOLA DEM</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div style="font-weight:700;font-size:1rem;">Cargando topografía lunar NASA LOLA (16-bit) y albedo LROC...</div>
+        <div id="loading-detail" style="font-size:0.8rem;color:#94a3b8;">Preparando texturas 4K para WebGL</div>
+    </div>
+
+    <script src="vendor/three.min.js"></script>
+    <script src="vendor/OrbitControls.js"></script>
+    <script src="observer_locations.js"></script>
+    <script src="lunar_ephemeris.js"></script>
+    <script src="lunar_catalog_poc.js"></script>
+    <script src="lunar_hd_patches.js"></script>
+    <script src="cosmos_fullscreen.js" defer></script>
+    <script src="cosmos_i18n.js"></script>
+    <script src="i18n_lunar_terminator.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const DEG2RAD = Math.PI / 180;
+            const RAD2DEG = 180 / Math.PI;
+            const STORAGE_KEY_OBS = 'cosmos_lunar3d_observer_v1';
+            const STORAGE_KEY_L100 = 'cosmos_lunar100_observed_v1';
+
+            function loadObservedMap() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY_L100);
+                    const parsed = raw ? JSON.parse(raw) : {};
+                    return (parsed && typeof parsed === 'object') ? parsed : {};
+                } catch (_) {
+                    return {};
+                }
+            }
+
+            function getDefaultObserver() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY_OBS);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed.lat === 'number' && typeof parsed.lon === 'number') {
+                            return parsed;
+                        }
+                    }
+                } catch (_) {}
+                const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
+                const mataro = catalog.find(x => x.name && x.name.indexOf('Mataró') === 0);
+                return mataro ? Object.assign({}, mataro) : {
+                    name: 'Mataró (Cosmos Mataró, ES)',
+                    lat: 41.5416,
+                    lon: 2.4453,
+                    elev: 28,
+                    tz: 'Europe/Madrid'
+                };
+            }
+
+            const state = {
+                observer: getDefaultObserver(),
+                baseDate: new Date(),
+                hoursOffset: 0,
+                daysOffset: 0,
+                isPlaying: false,
+                lastFrameMs: performance.now(),
+                lunarState: null,
+                riseSet: null,
+                selectedFeature: window.LUNAR_CATALOG_POC[0],
+                inspectedPoint: null,
+                observedMap: loadObservedMap(),
+                catalogSearch: '',
+                filterAperture: 'all',
+                filterMode: 'best',
+                demBuffer: null,
+                activePatchId: null,
+                opticsMode: 'normal',
+                skyFrame: 'local',
+                observableOnly: true,
+                showLabels: true,
+                camAnim: null,
+                currentRollRad: 0
+            };
+
+            function getEffectiveDate() {
+                const offsetMs = (state.hoursOffset + state.daysOffset * 24) * 3600 * 1000;
+                return new Date(state.baseDate.getTime() + offsetMs);
+            }
+
+            function shortCityName(obs) {
+                return (obs && obs.name ? obs.name : 'Ubicación').replace(/\s*\([^)]*\)/g, '').trim() || obs.name;
+            }
+
+            // =========================================================================
+            // 1. THREE.JS Y SHADER RAYMARCHING LOLA 16-BIT + PARCHES HD 64 PPD
+            // =========================================================================
+            const webglContainer = document.getElementById('webgl-container');
+            const labelsOverlay = document.getElementById('labels-overlay');
+            const reticleEl = document.getElementById('selected-reticle');
+            const inspectPinEl = document.getElementById('inspect-pin');
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.02, 50);
+            camera.position.set(0, 0, 3.15);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            webglContainer.appendChild(renderer.domElement);
+
+            function applyCameraViewOffset() {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const sidebar = document.getElementById('sidebar');
+                const isCollapsed = sidebar && sidebar.classList.contains('collapsed');
+                if (w > 768 && !isCollapsed) {
+                    camera.setViewOffset(w, h, -188, 0, w, h);
+                } else {
+                    camera.clearViewOffset();
+                }
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+            }
+            applyCameraViewOffset();
+
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.07;
+            controls.enablePan = false;
+            controls.minDistance = 1.13;
+            controls.maxDistance = 5.5;
+            controls.zoomSpeed = 0.78;
+            controls.target.set(0, 0, 0);
+
+            (function createStarfield() {
+                const count = 900;
+                const pos = new Float32Array(count * 3);
+                for (let i = 0; i < count; i++) {
+                    const u = Math.random();
+                    const v = Math.random();
+                    const theta = 2 * Math.PI * u;
+                    const phi = Math.acos(2 * v - 1);
+                    const r = 18 + Math.random() * 8;
+                    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                    pos[i * 3 + 1] = r * Math.cos(phi);
+                    pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+                }
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                const mat = new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.045, transparent: true, opacity: 0.65 });
+                scene.add(new THREE.Points(geo, mat));
+            })();
+
+            const vertexShader = `
+                varying vec3 vLocalPos;
+                void main() {
+                    vLocalPos = normalize(position);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `;
+
+            const fragmentShader = `
+                precision highp float;
+
+                uniform sampler2D uAlbedoMap;
+                uniform sampler2D uDemMap;
+                uniform vec2 uDemSize;
+                uniform sampler2D uPatchAlbedoMap;
+                uniform sampler2D uPatchDemMap;
+                uniform vec4 uPatchBoundsRad; // lonMin, lonMax, latMin, latMax
+                uniform vec2 uPatchDemSize;
+                uniform float uHasPatch;
+                uniform vec3 uSunDir;
+                uniform vec3 uCamDir;
+                uniform float uReliefScale;
+                uniform float uEnableRaymarch;
+                uniform float uEarthshine;
+                uniform float uShowGrid;
+
+                varying vec3 vLocalPos;
+
+                const float PI = 3.141592653589793;
+                const float R_MOON = 1737.4;
+                const float MAX_RELIEF_KM = 11.5;
+
+                float decodeHeightKm(vec2 rg) {
+                    float hi = floor(rg.r * 255.0 + 0.5);
+                    float lo = floor(rg.g * 255.0 + 0.5);
+                    float u16 = hi * 256.0 + lo;
+                    return u16 * 0.0005 - 10.0;
+                }
+
+                float patchBlendLonLat(float lon, float lat) {
+                    if (uHasPatch < 0.5) return 0.0;
+                    float edge = min(
+                        min(lon - uPatchBoundsRad.x, uPatchBoundsRad.y - lon),
+                        min(lat - uPatchBoundsRad.z, uPatchBoundsRad.w - lat)
+                    );
+                    return smoothstep(0.0, 0.00610865, edge); // ~0.35 deg feather
+                }
+
+                vec2 lonLatToPatchUV(float lon, float lat) {
+                    float pu = (lon - uPatchBoundsRad.x) / max(1e-5, uPatchBoundsRad.y - uPatchBoundsRad.x);
+                    float pv = (lat - uPatchBoundsRad.z) / max(1e-5, uPatchBoundsRad.w - uPatchBoundsRad.z);
+                    return vec2(clamp(pu, 0.0, 1.0), clamp(pv, 0.0, 1.0));
+                }
+
+                float sampleGlobalHeightNearest(vec2 uv) {
+                    vec2 wuv = vec2(fract(uv.x), clamp(uv.y, 0.5 / uDemSize.y, 1.0 - 0.5 / uDemSize.y));
+                    return decodeHeightKm(texture2D(uDemMap, wuv).rg);
+                }
+
+                float sampleGlobalHeightBilinear(vec2 uv) {
+                    vec2 px = vec2(uv.x * uDemSize.x - 0.5, clamp(uv.y, 0.0, 1.0) * uDemSize.y - 0.5);
+                    vec2 f = fract(px);
+                    vec2 i0 = floor(px);
+
+                    float y0 = clamp((i0.y + 0.5) / uDemSize.y, 0.5 / uDemSize.y, 1.0 - 0.5 / uDemSize.y);
+                    float y1 = clamp((i0.y + 1.5) / uDemSize.y, 0.5 / uDemSize.y, 1.0 - 0.5 / uDemSize.y);
+                    float x0 = fract((i0.x + 0.5) / uDemSize.x);
+                    float x1 = fract((i0.x + 1.5) / uDemSize.x);
+
+                    float h00 = decodeHeightKm(texture2D(uDemMap, vec2(x0, y0)).rg);
+                    float h10 = decodeHeightKm(texture2D(uDemMap, vec2(x1, y0)).rg);
+                    float h01 = decodeHeightKm(texture2D(uDemMap, vec2(x0, y1)).rg);
+                    float h11 = decodeHeightKm(texture2D(uDemMap, vec2(x1, y1)).rg);
+
+                    return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
+                }
+
+                float samplePatchHeightNearest(vec2 puv) {
+                    vec2 cuv = clamp(puv, 0.5 / uPatchDemSize, 1.0 - 0.5 / uPatchDemSize);
+                    return decodeHeightKm(texture2D(uPatchDemMap, cuv).rg);
+                }
+
+                float samplePatchHeightBilinear(vec2 puv) {
+                    vec2 px = puv * uPatchDemSize - 0.5;
+                    vec2 f = fract(px);
+                    vec2 i0 = floor(px);
+
+                    float x0 = clamp((i0.x + 0.5) / uPatchDemSize.x, 0.5 / uPatchDemSize.x, 1.0 - 0.5 / uPatchDemSize.x);
+                    float x1 = clamp((i0.x + 1.5) / uPatchDemSize.x, 0.5 / uPatchDemSize.x, 1.0 - 0.5 / uPatchDemSize.x);
+                    float y0 = clamp((i0.y + 0.5) / uPatchDemSize.y, 0.5 / uPatchDemSize.y, 1.0 - 0.5 / uPatchDemSize.y);
+                    float y1 = clamp((i0.y + 1.5) / uPatchDemSize.y, 0.5 / uPatchDemSize.y, 1.0 - 0.5 / uPatchDemSize.y);
+
+                    float h00 = decodeHeightKm(texture2D(uPatchDemMap, vec2(x0, y0)).rg);
+                    float h10 = decodeHeightKm(texture2D(uPatchDemMap, vec2(x1, y0)).rg);
+                    float h01 = decodeHeightKm(texture2D(uPatchDemMap, vec2(x0, y1)).rg);
+                    float h11 = decodeHeightKm(texture2D(uPatchDemMap, vec2(x1, y1)).rg);
+
+                    return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
+                }
+
+                float sampleHeightBilinearDir(vec3 p) {
+                    float lon = atan(p.x, p.z);
+                    float lat = asin(clamp(p.y, -1.0, 1.0));
+                    vec2 uv = vec2(lon / (2.0 * PI) + 0.5, lat / PI + 0.5);
+                    float hG = sampleGlobalHeightBilinear(uv);
+                    float pb = patchBlendLonLat(lon, lat);
+                    if (pb > 0.001) {
+                        float hP = samplePatchHeightBilinear(lonLatToPatchUV(lon, lat));
+                        return mix(hG, hP, pb);
+                    }
+                    return hG;
+                }
+
+                float sampleHeightNearestDir(vec3 p) {
+                    float lon = atan(p.x, p.z);
+                    float lat = asin(clamp(p.y, -1.0, 1.0));
+                    vec2 uv = vec2(lon / (2.0 * PI) + 0.5, lat / PI + 0.5);
+                    float hG = sampleGlobalHeightNearest(uv);
+                    float pb = patchBlendLonLat(lon, lat);
+                    if (pb > 0.001) {
+                        float hP = samplePatchHeightNearest(lonLatToPatchUV(lon, lat));
+                        return mix(hG, hP, pb);
+                    }
+                    return hG;
+                }
+
+                float computeRaymarchShadow(vec3 p, float h0, vec3 sunDir, float pb0) {
+                    float cosInc = dot(p, sunDir);
+                    if (cosInc < -0.11) return 0.0;
+
+                    vec3 rayPosKm = p * (R_MOON + h0 * uReliefScale);
+                    float maxExcess = -1.0;
+                    float tStart = mix(1.2, 0.35, pb0);
+
+                    for (int i = 0; i < 58; i++) {
+                        float s = float(i + 1) / 58.0;
+                        float t = tStart + 165.0 * pow(s, 2.4);
+                        vec3 qKm = rayPosKm + sunDir * t;
+                        float rRayKm = length(qKm);
+
+                        if (rRayKm > R_MOON + MAX_RELIEF_KM * uReliefScale) break;
+
+                        vec3 qDir = qKm / rRayKm;
+                        float hSample = (i < 18) ? sampleHeightBilinearDir(qDir) : sampleHeightNearestDir(qDir);
+                        float rTerrainKm = R_MOON + hSample * uReliefScale;
+
+                        float excess = (rTerrainKm - rRayKm) / max(t, 0.35);
+                        maxExcess = max(maxExcess, excess);
+                        if (maxExcess > 0.0055) return 0.0;
+                    }
+
+                    return 1.0 - smoothstep(-0.00465, 0.00465, maxExcess);
+                }
+
+                void main() {
+                    vec3 p = normalize(vLocalPos);
+                    float lon = atan(p.x, p.z);
+                    float lat = asin(clamp(p.y, -1.0, 1.0));
+                    vec2 uv = vec2(lon / (2.0 * PI) + 0.5, lat / PI + 0.5);
+
+                    float pb0 = patchBlendLonLat(lon, lat);
+
+                    vec3 albedoGlobal = pow(texture2D(uAlbedoMap, uv).rgb, vec3(2.2));
+                    vec3 albedo = albedoGlobal;
+                    if (pb0 > 0.001) {
+                        vec3 albedoPatch = pow(texture2D(uPatchAlbedoMap, lonLatToPatchUV(lon, lat)).rgb, vec3(2.2));
+                        albedo = mix(albedoGlobal, albedoPatch, pb0);
+                    }
+
+                    float h0 = sampleHeightBilinearDir(p);
+
+                    vec3 eE = (length(p.xz) > 1e-4) ? normalize(vec3(p.z, 0.0, -p.x)) : vec3(1.0, 0.0, 0.0);
+                    vec3 eN = normalize(cross(p, eE));
+
+                    float epsKm = mix(2.6, 0.52, pb0);
+                    float epsRad = epsKm / R_MOON;
+                    float hE1 = sampleHeightBilinearDir(normalize(p + eE * epsRad));
+                    float hE0 = sampleHeightBilinearDir(normalize(p - eE * epsRad));
+                    float hN1 = sampleHeightBilinearDir(normalize(p + eN * epsRad));
+                    float hN0 = sampleHeightBilinearDir(normalize(p - eN * epsRad));
+
+                    float dhdE = (hE1 - hE0) / (2.0 * epsKm);
+                    float dhdN = (hN1 - hN0) / (2.0 * epsKm);
+                    vec3 nSurf = normalize(p - uReliefScale * (dhdE * eE + dhdN * eN));
+
+                    float mu0 = max(dot(nSurf, uSunDir), 0.0);
+                    vec3 viewDir = normalize(uCamDir);
+                    float mu = max(dot(nSurf, viewDir), 0.05);
+
+                    float lommel = (mu0 > 0.0) ? (2.0 * mu0 / (mu0 + mu)) : 0.0;
+                    float brdf = mix(lommel, mu0 * 1.15, 0.14);
+
+                    float shadow = 1.0;
+                    if (uEnableRaymarch > 0.5) {
+                        shadow = computeRaymarchShadow(p, h0, uSunDir, pb0);
+                    } else {
+                        shadow = smoothstep(-0.008, 0.008, dot(p, uSunDir));
+                    }
+
+                    vec3 directLight = albedo * brdf * shadow * 1.48;
+                    vec3 earthLight = albedo * (0.016 * uEarthshine) * (0.65 + 0.35 * max(dot(nSurf, viewDir), 0.0));
+                    vec3 linearColor = directLight + earthLight;
+
+                    if (uShowGrid > 0.5) {
+                        float lonDeg = lon * (180.0 / PI);
+                        float latDeg = lat * (180.0 / PI);
+                        float gLon = abs(fract(lonDeg / 15.0 + 0.5) - 0.5) * 15.0;
+                        float gLat = abs(fract(latDeg / 15.0 + 0.5) - 0.5) * 15.0;
+                        float gridLine = 1.0 - smoothstep(0.10, 0.32, min(gLon, gLat));
+                        float equator = 1.0 - smoothstep(0.12, 0.38, min(abs(latDeg), abs(lonDeg)));
+                        float termLine = 1.0 - smoothstep(0.002, 0.006, abs(dot(p, uSunDir)));
+                        linearColor = mix(linearColor, vec3(0.08, 0.45, 0.72), gridLine * 0.25);
+                        linearColor = mix(linearColor, vec3(0.12, 0.65, 0.95), equator * 0.45);
+                        linearColor = mix(linearColor, vec3(0.98, 0.75, 0.10), termLine * 0.65);
+                    }
+
+                    linearColor = linearColor / (1.0 + 0.22 * linearColor);
+                    vec3 srgb = pow(max(linearColor, vec3(0.0)), vec3(1.0 / 2.2));
+                    gl_FragColor = vec4(srgb, 1.0);
+                }
+            `;
+
+            const dummyTex = new THREE.DataTexture(new Uint8Array([128, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
+            dummyTex.needsUpdate = true;
+
+            const uniforms = {
+                uAlbedoMap: { value: dummyTex },
+                uDemMap: { value: dummyTex },
+                uDemSize: { value: new THREE.Vector2(4096, 2048) },
+                uPatchAlbedoMap: { value: dummyTex },
+                uPatchDemMap: { value: dummyTex },
+                uPatchBoundsRad: { value: new THREE.Vector4(0, 0, 0, 0) },
+                uPatchDemSize: { value: new THREE.Vector2(512, 512) },
+                uHasPatch: { value: 0.0 },
+                uSunDir: { value: new THREE.Vector3(1, 0, 0) },
+                uCamDir: { value: new THREE.Vector3(0, 0, 1) },
+                uReliefScale: { value: 1.0 },
+                uEnableRaymarch: { value: 1.0 },
+                uEarthshine: { value: 1.0 },
+                uShowGrid: { value: 0.0 }
+            };
+
+            const moonGeo = new THREE.SphereGeometry(1.0, 128, 96);
+            const moonMat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms });
+            const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+            scene.add(moonMesh);
+
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const loadingDetail = document.getElementById('loading-detail');
+            const texLoader = new THREE.TextureLoader();
+
+            function extractDemUint16FromImage(img) {
+                try {
+                    const w = img.width;
+                    const h = img.height;
+                    const c = document.createElement('canvas');
+                    c.width = w;
+                    c.height = h;
+                    const ctx = c.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const rgba = ctx.getImageData(0, 0, w, h).data;
+                    const data = new Uint16Array(w * h);
+                    for (let i = 0, j = 0; i < data.length; i++, j += 4) {
+                        data[i] = (rgba[j] << 8) | rgba[j + 1];
+                    }
+                    return { data, width: w, height: h };
+                } catch (err) {
+                    console.warn('Altímetro CPU LOLA no disponible:', err);
+                    return null;
+                }
+            }
+
+            // Parches regionales 64 ppd bajo demanda
+            const patchCache = new Map();
+            const patchLoading = new Set();
+
+            function findPatchForLatLon(latDeg, lonDeg) {
+                const list = window.LUNAR_HD_PATCHES || [];
+                let best = null;
+                let bestDist = 1e9;
+                for (let i = 0; i < list.length; i++) {
+                    const p = list[i];
+                    if (latDeg >= p.latMin && latDeg <= p.latMax && lonDeg >= p.lonMin && lonDeg <= p.lonMax) {
+                        const midLat = 0.5 * (p.latMin + p.latMax);
+                        const midLon = 0.5 * (p.lonMin + p.lonMax);
+                        const d = Math.hypot(latDeg - midLat, lonDeg - midLon);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = p;
+                        }
+                    }
+                }
+                return best;
+            }
+
+            function applyLoadedPatch(entry) {
+                if (!entry || !entry.demTex || !entry.albedoTex) return;
+                const p = entry.meta;
+                uniforms.uPatchDemMap.value = entry.demTex;
+                uniforms.uPatchAlbedoMap.value = entry.albedoTex;
+                uniforms.uPatchBoundsRad.value.set(
+                    p.lonMin * DEG2RAD,
+                    p.lonMax * DEG2RAD,
+                    p.latMin * DEG2RAD,
+                    p.latMax * DEG2RAD
+                );
+                uniforms.uPatchDemSize.value.set(p.width, p.height);
+                uniforms.uHasPatch.value = 1.0;
+                state.activePatchId = p.id;
+                document.getElementById('hd-patch-text').textContent = `HD 64ppd · ${p.label}`;
+                document.getElementById('hd-patch-pill').style.display = 'inline-flex';
+                updateFeatureHud();
+            }
+
+            function deactivatePatch() {
+                if (uniforms.uHasPatch.value > 0.5) {
+                    uniforms.uHasPatch.value = 0.0;
+                    state.activePatchId = null;
+                    document.getElementById('hd-patch-pill').style.display = 'none';
+                }
+            }
+
+            function activatePatchForLatLon(latDeg, lonDeg) {
+                const p = findPatchForLatLon(latDeg, lonDeg);
+                if (!p) {
+                    deactivatePatch();
+                    return;
+                }
+                if (state.activePatchId === p.id && uniforms.uHasPatch.value > 0.5) return;
+
+                const cached = patchCache.get(p.id);
+                if (cached) {
+                    applyLoadedPatch(cached);
+                    return;
+                }
+                if (patchLoading.has(p.id)) return;
+                patchLoading.add(p.id);
+
+                let demTex = null;
+                let albedoTex = null;
+                let cpuDem = null;
+
+                const finishIfReady = () => {
+                    if (!demTex || !albedoTex) return;
+                    patchLoading.delete(p.id);
+                    const entry = { meta: p, demTex, albedoTex, cpuDem };
+                    patchCache.set(p.id, entry);
+                    const curLat = state.inspectedPoint ? state.inspectedPoint.lat : (state.selectedFeature ? state.selectedFeature.lat : latDeg);
+                    const curLon = state.inspectedPoint ? state.inspectedPoint.lon : (state.selectedFeature ? state.selectedFeature.lon : lonDeg);
+                    const stillRelevant = findPatchForLatLon(curLat, curLon);
+                    if ((stillRelevant && stillRelevant.id === p.id) || camera.position.length() < 2.2) {
+                        applyLoadedPatch(entry);
+                    }
+                };
+
+                texLoader.load(p.demUrl, (tex) => {
+                    tex.minFilter = THREE.NearestFilter;
+                    tex.magFilter = THREE.NearestFilter;
+                    tex.generateMipmaps = false;
+                    tex.wrapS = THREE.ClampToEdgeWrapping;
+                    tex.wrapT = THREE.ClampToEdgeWrapping;
+                    demTex = tex;
+                    if (tex.image) cpuDem = extractDemUint16FromImage(tex.image);
+                    finishIfReady();
+                }, undefined, () => { patchLoading.delete(p.id); });
+
+                texLoader.load(p.albedoUrl, (tex) => {
+                    tex.minFilter = THREE.LinearMipmapLinearFilter;
+                    tex.magFilter = THREE.LinearFilter;
+                    tex.wrapS = THREE.ClampToEdgeWrapping;
+                    tex.wrapT = THREE.ClampToEdgeWrapping;
+                    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+                    albedoTex = tex;
+                    finishIfReady();
+                }, undefined, () => { patchLoading.delete(p.id); });
+            }
+
+            function bilinearFromBuffer(buf, u, vTopDown) {
+                const w = buf.width;
+                const h = buf.height;
+                const px = u * w - 0.5;
+                const py = vTopDown * h - 0.5;
+                const x0 = Math.max(0, Math.min(w - 1, Math.floor(px)));
+                const y0 = Math.max(0, Math.min(h - 1, Math.floor(py)));
+                const x1 = Math.min(w - 1, x0 + 1);
+                const y1 = Math.min(h - 1, y0 + 1);
+                const fx = Math.max(0, Math.min(1, px - Math.floor(px)));
+                const fy = Math.max(0, Math.min(1, py - Math.floor(py)));
+                const h00 = buf.data[y0 * w + x0] * 0.5 - 10000.0;
+                const h10 = buf.data[y0 * w + x1] * 0.5 - 10000.0;
+                const h01 = buf.data[y1 * w + x0] * 0.5 - 10000.0;
+                const h11 = buf.data[y1 * w + x1] * 0.5 - 10000.0;
+                const top = h00 + (h10 - h00) * fx;
+                const bot = h01 + (h11 - h01) * fx;
+                return top + (bot - top) * fy;
+            }
+
+            function sampleDemElevationInfo(latDeg, lonDeg) {
+                const p = findPatchForLatLon(latDeg, lonDeg);
+                if (p) {
+                    const cached = patchCache.get(p.id);
+                    if (cached && cached.cpuDem) {
+                        const u = (lonDeg - p.lonMin) / (p.lonMax - p.lonMin);
+                        const vTop = (p.latMax - latDeg) / (p.latMax - p.latMin);
+                        if (u >= 0 && u <= 1 && vTop >= 0 && vTop <= 1) {
+                            return { elevM: bilinearFromBuffer(cached.cpuDem, u, vTop), isHD: true };
+                        }
+                    }
+                }
+                const db = state.demBuffer;
+                if (!db) return null;
+                const u = (((lonDeg + 180) % 360) + 360) % 360 / 360;
+                const vTop = Math.max(0, Math.min(1, (90 - latDeg) / 180));
+                return { elevM: bilinearFromBuffer(db, u, vTop), isHD: false };
+            }
+
+            function sampleLocalReliefMeters(latDeg, lonDeg) {
+                const center = sampleDemElevationInfo(latDeg, lonDeg);
+                if (!center) return null;
+                let minE = center.elevM, maxE = center.elevM;
+                const rDeg = center.isHD ? 0.25 : 0.4;
+                for (let k = 0; k < 8; k++) {
+                    const ang = (k * Math.PI) / 4;
+                    const info = sampleDemElevationInfo(
+                        Math.max(-89.9, Math.min(89.9, latDeg + Math.sin(ang) * rDeg)),
+                        lonDeg + Math.cos(ang) * rDeg
+                    );
+                    if (info) {
+                        if (info.elevM < minE) minE = info.elevM;
+                        if (info.elevM > maxE) maxE = info.elevM;
+                    }
+                }
+                return maxE - minE;
+            }
+
+            let albedoReady = false;
+            let demReady = false;
+            function checkTexturesReady() {
+                if (albedoReady && demReady) {
+                    loadingOverlay.classList.add('hidden');
+                    alignCameraToEarth(true);
+                }
+            }
+
+            texLoader.load(
+                'assets/moon_poc/moon_albedo_4k.jpg',
+                (tex) => {
+                    tex.minFilter = THREE.LinearMipmapLinearFilter;
+                    tex.magFilter = THREE.LinearFilter;
+                    tex.wrapS = THREE.RepeatWrapping;
+                    tex.wrapT = THREE.ClampToEdgeWrapping;
+                    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+                    uniforms.uAlbedoMap.value = tex;
+                    albedoReady = true;
+                    loadingDetail.textContent = 'Albedo LROC 4K listo; cargando DEM LOLA 16-bit...';
+                    checkTexturesReady();
+                },
+                undefined,
+                (err) => {
+                    loadingDetail.textContent = 'Error cargando albedo 4K. Abre mediante servidor HTTP local.';
+                    console.error(err);
+                }
+            );
+
+            texLoader.load(
+                'assets/moon_poc/moon_dem_4k_rg16.png',
+                (tex) => {
+                    tex.minFilter = THREE.NearestFilter;
+                    tex.magFilter = THREE.NearestFilter;
+                    tex.generateMipmaps = false;
+                    tex.wrapS = THREE.RepeatWrapping;
+                    tex.wrapT = THREE.ClampToEdgeWrapping;
+                    uniforms.uDemMap.value = tex;
+                    if (tex.image && tex.image.width) {
+                        uniforms.uDemSize.value.set(tex.image.width, tex.image.height);
+                        state.demBuffer = extractDemUint16FromImage(tex.image);
+                    }
+                    demReady = true;
+                    updateFeatureHud();
+                    checkTexturesReady();
+                },
+                undefined,
+                (err) => {
+                    loadingDetail.textContent = 'Error cargando DEM LOLA 16-bit. Abre mediante servidor HTTP local.';
+                    console.error(err);
+                }
+            );
+
+            // =========================================================================
+            // 2. GESTIÓN DE OBSERVADOR (CATÁLOGO, GPS Y PERSONALIZADO)
+            // =========================================================================
+            const obsInput = document.getElementById('observer-input');
+            const obsDropdown = document.getElementById('observer-dropdown');
+
+            function normalizeText(s) {
+                return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            }
+
+            function renderObserverDropdown(query) {
+                const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
+                const q = normalizeText((query || '').trim());
+                let matches = catalog.filter(p => !q || normalizeText(p.name).startsWith(q));
+                if (matches.length === 0 && q) {
+                    matches = catalog.filter(p => normalizeText(p.name).includes(q));
+                }
+
+                obsDropdown.innerHTML = '';
+                if (matches.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.style.cssText = 'padding:8px;font-size:0.73rem;color:#94a3b8;';
+                    empty.textContent = 'Sin coincidencias. Usa ⚙️ para fijar Lat/Lon.';
+                    obsDropdown.appendChild(empty);
+                    return;
+                }
+
+                let lastCat = null;
+                matches.slice(0, 60).forEach((loc) => {
+                    if (!q && loc.category && loc.category !== lastCat) {
+                        lastCat = loc.category;
+                        const catEl = document.createElement('div');
+                        catEl.className = 'obs-cat';
+                        catEl.textContent = loc.category;
+                        obsDropdown.appendChild(catEl);
+                    }
+                    const item = document.createElement('div');
+                    item.className = 'obs-item';
+                    const tzShort = window.LunarEphemeris.getTzOffsetLabel(getEffectiveDate(), loc.tz);
+                    item.innerHTML = `<span>${loc.name}</span><span class="tz">${tzShort}</span>`;
+                    item.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        setObserver(Object.assign({}, loc));
+                        obsDropdown.style.display = 'none';
+                    });
+                    obsDropdown.appendChild(item);
+                });
+            }
+
+            function setObserver(obs, alignView) {
+                state.observer = obs;
+                try {
+                    localStorage.setItem(STORAGE_KEY_OBS, JSON.stringify(obs));
+                } catch (_) {}
+                showPresetNotice('');
+                syncObserverUI();
+                syncTimeControls();
+                updateSimulation();
+                refreshAgenda();
+                if (alignView) alignCameraToEarth(false);
+            }
+
+            function syncObserverUI() {
+                const obs = state.observer;
+                obsInput.value = obs.name;
+                const latStr = `${Math.abs(obs.lat).toFixed(2)}° ${obs.lat >= 0 ? 'N' : 'S'}`;
+                const lonStr = `${Math.abs(obs.lon).toFixed(2)}° ${obs.lon >= 0 ? 'E' : 'O'}`;
+                document.getElementById('obs-coords-label').textContent = `${latStr} · ${lonStr} · ${Math.round(obs.elev || 0)} m`;
+                document.getElementById('custom-lat').value = Number(obs.lat).toFixed(4);
+                document.getElementById('custom-lon').value = Number(obs.lon).toFixed(4);
+                document.getElementById('custom-elev').value = Math.round(obs.elev || 0);
+                const city = shortCityName(obs);
+                document.getElementById('lbl-obs-only').textContent = `Solo visibles de noche desde ${city}`;
+                document.getElementById('agenda-title').textContent = `Agenda Observable (${city})`;
+            }
+
+            obsInput.addEventListener('focus', () => {
+                obsInput.select();
+                renderObserverDropdown('');
+                obsDropdown.style.display = 'block';
+            });
+            obsInput.addEventListener('input', () => {
+                renderObserverDropdown(obsInput.value);
+                obsDropdown.style.display = 'block';
+            });
+            obsInput.addEventListener('blur', () => {
+                setTimeout(() => {
+                    obsDropdown.style.display = 'none';
+                    obsInput.value = state.observer.name;
+                }, 150);
+            });
+
+            document.getElementById('btn-custom-obs').addEventListener('click', () => {
+                document.getElementById('custom-obs-panel').classList.toggle('open');
+            });
+
+            document.getElementById('btn-apply-custom-obs').addEventListener('click', () => {
+                const lat = parseFloat(document.getElementById('custom-lat').value);
+                const lon = parseFloat(document.getElementById('custom-lon').value);
+                const elev = parseFloat(document.getElementById('custom-elev').value) || 0;
+                if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+                const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || state.observer.tz || 'UTC';
+                setObserver({
+                    name: `Personalizado (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`,
+                    lat,
+                    lon,
+                    elev,
+                    tz: state.observer.tz || browserTz
+                }, false);
+                document.getElementById('custom-obs-panel').classList.remove('open');
+            });
+
+            document.getElementById('btn-gps').addEventListener('click', () => {
+                if (!navigator.geolocation) return;
+                const btn = document.getElementById('btn-gps');
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        btn.innerHTML = '<i class="fas fa-crosshairs"></i>';
+                        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+                        setObserver({
+                            name: 'Mi ubicación (GPS)',
+                            lat: pos.coords.latitude,
+                            lon: pos.coords.longitude,
+                            elev: pos.coords.altitude || 0,
+                            tz
+                        }, true);
+                    },
+                    () => {
+                        btn.innerHTML = '<i class="fas fa-crosshairs"></i>';
+                    },
+                    { enableHighAccuracy: false, timeout: 8000 }
+                );
+            });
+
+            // =========================================================================
+            // 3. PRESETS, AGENDA OBSERVABLE Y CATÁLOGO LUNAR 100
+            // =========================================================================
+            const labelNodes = new Map();
+            function initLabels() {
+                window.LUNAR_CATALOG_POC.forEach((feat) => {
+                    if (feat.isGlobal) return;
+                    const el = document.createElement('div');
+                    el.className = 'moon-label';
+                    const shortLabel = feat.name.split(' (')[0];
+                    el.innerHTML = `<span class="dot"></span><span>${shortLabel}</span>`;
+                    el.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectFeature(feat, true);
+                    });
+                    labelsOverlay.appendChild(el);
+                    const v = window.LunarEphemeris.selenographicToVec3(feat.lat, feat.lon);
+                    labelNodes.set(feat.id, {
+                        el,
+                        feat,
+                        isOptimal: false,
+                        vec: new THREE.Vector3(v.x, v.y, v.z)
+                    });
+                });
+            }
+            initLabels();
+
+            function buildPresets() {
+                const grid = document.getElementById('preset-grid');
+                window.LUNAR_PRESETS_POC.forEach((preset) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-chip' + (preset.id === 'now' ? ' active' : '');
+                    btn.dataset.presetId = preset.id;
+                    btn.innerHTML = `<i class="fas ${preset.icon}"></i><span>${preset.label}</span>`;
+                    btn.addEventListener('click', () => applyPreset(preset));
+                    grid.appendChild(btn);
+                });
+            }
+            buildPresets();
+
+            function setActivePresetBtn(id) {
+                document.querySelectorAll('#preset-grid .btn-chip').forEach((b) => {
+                    b.classList.toggle('active', b.dataset.presetId === id);
+                });
+            }
+
+            function showPresetNotice(msg, isWarn) {
+                const el = document.getElementById('preset-notice');
+                if (!msg) {
+                    el.style.display = 'none';
+                    return;
+                }
+                el.textContent = msg;
+                el.className = 'preset-notice' + (isWarn ? ' warn' : '');
+                el.style.display = 'block';
+            }
+
+            function applyPreset(preset) {
+                setActivePresetBtn(preset.id);
+                state.isPlaying = false;
+                updatePlayButton();
+                const tz = state.observer.tz || 'UTC';
+                const city = shortCityName(state.observer);
+
+                if (preset.targetColong === null) {
+                    state.baseDate = new Date();
+                    state.hoursOffset = 0;
+                    state.daysOffset = 0;
+                    showPresetNotice('');
+                    syncTimeControls();
+                    updateSimulation();
+                    alignCameraToEarth(false);
+                    return;
+                }
+
+                const LE = window.LunarEphemeris;
+                let chosenDate = null;
+
+                if (state.observableOnly) {
+                    const res = LE.findNextObservableColongitude(new Date(), preset.targetColong, state.observer, {
+                        windowHours: preset.windowHours || 2.5
+                    });
+                    if (res.nextObservable) {
+                        chosenDate = res.nextObservable.date;
+                        const o = res.nextObservable.obs;
+                        const localTxt = LE.formatDisplayDateTimeInTz(chosenDate, tz);
+                        showPresetNotice(
+                            `Próxima noche observable en ${city}: ${localTxt} · Luna ${o.moonAltDeg.toFixed(0)}° ${o.moonCompass} (${o.skyLabel.toLowerCase()}).`,
+                            false
+                        );
+                    } else {
+                        chosenDate = res.nextAny.date;
+                        const o = res.nextAny.obs;
+                        showPresetNotice(
+                            `Sin ventana nocturna en 18 lunaciones; mostrado próximo pico astronómico (${o.visibilityLabel.toLowerCase()} en ${city}).`,
+                            true
+                        );
+                    }
+                } else {
+                    chosenDate = LE.findNextColongitude(new Date(), preset.targetColong);
+                    const obsNow = LE.computeObserverState(chosenDate, state.observer);
+                    const localTxt = LE.formatDisplayDateTimeInTz(chosenDate, tz);
+                    showPresetNotice(
+                        `Pico global: ${localTxt} · En ${city}: ${obsNow.visibilityLabel} (Luna ${obsNow.moonAltDeg.toFixed(0)}°).`,
+                        !obsNow.isObservable
+                    );
+                }
+
+                state.baseDate = chosenDate;
+                state.hoursOffset = 0;
+                state.daysOffset = 0;
+                syncTimeControls();
+                updateSimulation();
+
+                if (preset.featureId) {
+                    const f = window.LUNAR_CATALOG_POC.find((x) => x.id === preset.featureId);
+                    if (f) {
+                        selectFeature(f, true, preset.zoomDist);
+                        return;
+                    }
+                }
+                activatePatchForLatLon(preset.lat, preset.lon);
+                flyCameraToLatLon(preset.lat, preset.lon, preset.zoomDist || 1.48);
+            }
+
+            let agendaToken = 0;
+            function refreshAgenda() {
+                const token = ++agendaToken;
+                const listEl = document.getElementById('agenda-list');
+                listEl.innerHTML = '<div style="font-size:0.72rem;color:#94a3b8;padding:4px;">Calculando próximas ventanas nocturnas...</div>';
+
+                setTimeout(() => {
+                    if (token !== agendaToken) return;
+                    const LE = window.LunarEphemeris;
+                    const obs = state.observer;
+                    const tz = obs.tz || 'UTC';
+                    const now = new Date();
+                    const rows = [];
+
+                    (window.LUNAR_AGENDA_EVENTS_POC || []).forEach((ev) => {
+                        let res;
+                        if (ev.kind === 'libration') {
+                            res = LE.findNextObservableLibration(now, ev.direction || 'west', obs);
+                        } else {
+                            res = LE.findNextObservableColongitude(now, ev.colong, obs, {
+                                windowHours: ev.windowHours || 2.5
+                            });
+                        }
+                        const hit = res.nextObservable || res.nextAny;
+                        if (hit) {
+                            rows.push({
+                                ev,
+                                isObservable: !!res.nextObservable,
+                                date: hit.date,
+                                obs: hit.obs
+                            });
+                        }
+                    });
+
+                    rows.sort((a, b) => a.date.getTime() - b.date.getTime());
+                    listEl.innerHTML = '';
+
+                    rows.forEach(({ ev, isObservable, date, obs: st }) => {
+                        const row = document.createElement('div');
+                        row.className = 'agenda-item';
+                        const localStr = LE.formatDisplayDateTimeInTz(date, tz);
+                        const altTxt = `Luna ${st.moonAltDeg.toFixed(0)}° ${st.moonCompass}`;
+                        const rightColor = isObservable ? '#34d399' : '#f59e0b';
+                        row.innerHTML = `
+                            <div class="agenda-top">
+                                <span class="agenda-title">${ev.title}</span>
+                                <span class="agenda-when" style="color:${rightColor};">${localStr}</span>
+                            </div>
+                            <div class="agenda-sub">
+                                <span>${ev.subtitle}</span>
+                                <span>${isObservable ? altTxt : st.visibilityLabel}</span>
+                            </div>
+                        `;
+                        row.addEventListener('click', () => {
+                            state.isPlaying = false;
+                            updatePlayButton();
+                            setActivePresetBtn('');
+                            state.baseDate = new Date(date.getTime());
+                            state.hoursOffset = 0;
+                            state.daysOffset = 0;
+                            showPresetNotice(
+                                `${ev.title} · ${localStr} (${altTxt} · ${st.skyLabel.toLowerCase()}).`,
+                                !isObservable
+                            );
+                            syncTimeControls();
+                            updateSimulation();
+                            const f = window.LUNAR_CATALOG_POC.find(x => x.id === ev.featureId);
+                            if (f) selectFeature(f, true, ev.zoomDist);
+                        });
+                        listEl.appendChild(row);
+                    });
+                }, 15);
+            }
+
+            function saveObservedMap() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_L100, JSON.stringify(state.observedMap));
+                } catch (_) {}
+            }
+
+            function toggleObserved(featId) {
+                if (state.observedMap[featId]) {
+                    delete state.observedMap[featId];
+                } else {
+                    state.observedMap[featId] = { observedAt: new Date().toISOString() };
+                }
+                saveObservedMap();
+                updateLunar100Progress();
+                updateCatalogList();
+            }
+
+            function updateLunar100Progress() {
+                const l100 = window.LUNAR_CATALOG_POC.filter(f => f.lunar100Num != null);
+                const doneCount = l100.filter(f => !!state.observedMap[f.id]).length;
+                const pct = Math.round((doneCount / 100) * 100);
+                document.getElementById('l100-progress-text').textContent = `${doneCount} / 100 observados (${pct}%)`;
+                document.getElementById('l100-bar-fill').style.width = `${pct}%`;
+            }
+
+            function exportObservedCsv() {
+                const rows = [['Codigo', 'Nombre', 'Tipo', 'Latitud', 'Longitud', 'AperturaMinMm', 'Observado', 'FechaObservacion']];
+                window.LUNAR_CATALOG_POC.forEach((f) => {
+                    const obs = state.observedMap[f.id];
+                    rows.push([
+                        f.code || f.id,
+                        `"${(f.name || '').replace(/"/g, '""')}"`,
+                        `"${(f.type || '').replace(/"/g, '""')}"`,
+                        f.lat,
+                        f.lon,
+                        f.apertureMinMm,
+                        obs ? 'Si' : 'No',
+                        obs ? obs.observedAt : ''
+                    ]);
+                });
+                const csv = rows.map(r => r.join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'lunar100_observados.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            function scoreFeature(feat, lighting) {
+                if (feat.isGlobal) {
+                    return { score: 65, status: 'Global', badgeClass: 'badge-good', sunElevDeg: 90, isMorning: true };
+                }
+                if (!lighting.isVisibleFromEarth) {
+                    return { score: -100, status: 'Cara oculta', badgeClass: 'badge-night' };
+                }
+                const elev = lighting.sunElevDeg;
+                const phaseMatch =
+                    feat.phasePref === 'both' ||
+                    (feat.phasePref === 'morning' && lighting.isMorning) ||
+                    (feat.phasePref === 'evening' && !lighting.isMorning);
+
+                if (elev >= feat.sunMin && elev <= feat.sunMax && phaseMatch) {
+                    const mid = 0.5 * (feat.sunMin + feat.sunMax);
+                    const distFromMid = Math.abs(elev - mid) / Math.max(1, 0.5 * (feat.sunMax - feat.sunMin));
+                    return {
+                        score: 100 - distFromMid * 20,
+                        status: 'Óptimo',
+                        badgeClass: 'badge-optimal'
+                    };
+                }
+                if (elev > -2.5 && elev <= feat.sunMax + 10) {
+                    const dist = elev < feat.sunMin ? (feat.sunMin - elev) : (elev - feat.sunMax);
+                    return {
+                        score: 55 - dist * 2.5,
+                        status: elev < 0 ? 'Penumbra' : 'Visible',
+                        badgeClass: 'badge-good'
+                    };
+                }
+                if (elev > feat.sunMax + 10) {
+                    return {
+                        score: 15 - (elev - 20) * 0.1,
+                        status: 'Sol alto',
+                        badgeClass: 'badge-day'
+                    };
+                }
+                return {
+                    score: -20 + elev * 0.2,
+                    status: 'En sombra',
+                    badgeClass: 'badge-night'
+                };
+            }
+
+            function updateCatalogList() {
+                const listEl = document.getElementById('target-list');
+                const ls = state.lunarState;
+                if (!ls) return;
+
+                const q = normalizeText(state.catalogSearch.trim());
+                const apFilter = state.filterAperture;
+                const modeFilter = state.filterMode;
+
+                const allScored = window.LUNAR_CATALOG_POC.map((feat) => {
+                    const lighting = feat.isGlobal
+                        ? { sunElevDeg: 0, isMorning: true, isVisibleFromEarth: true }
+                        : window.LunarEphemeris.getFeatureLighting(feat.lat, feat.lon, ls);
+                    const rank = scoreFeature(feat, lighting);
+                    const node = labelNodes.get(feat.id);
+                    if (node) {
+                        node.isOptimal = rank.status === 'Óptimo';
+                        node.el.classList.toggle('is-optimal', node.isOptimal);
+                        node.el.classList.toggle('is-selected', !state.inspectedPoint && state.selectedFeature && state.selectedFeature.id === feat.id);
+                    }
+                    return { feat, lighting, rank };
+                });
+
+                const optimalCount = allScored.filter((x) => x.rank.status === 'Óptimo').length;
+                document.getElementById('visible-count').textContent = `${optimalCount} óptimos ahora`;
+
+                let filtered = allScored.filter(({ feat, rank }) => {
+                    if (q) {
+                        const hay = normalizeText(`${feat.code || ''} ${feat.name} ${feat.type} ${feat.summary}`);
+                        if (!hay.includes(q)) return false;
+                    }
+                    if (apFilter !== 'all') {
+                        const lim = Number(apFilter);
+                        if (lim === 250) {
+                            if (feat.apertureMinMm < 130) return false;
+                        } else if (feat.apertureMinMm > lim) {
+                            return false;
+                        }
+                    }
+                    if (modeFilter === 'optimal' && rank.status !== 'Óptimo') return false;
+                    if (modeFilter === 'claroscuro' && !(feat.code || '').startsWith('CL')) return false;
+                    if (modeFilter === 'pending' && state.observedMap[feat.id]) return false;
+                    if (modeFilter === 'observed' && !state.observedMap[feat.id]) return false;
+                    return true;
+                });
+
+                if (modeFilter === 'code') {
+                    filtered.sort((a, b) => {
+                        const na = a.feat.lunar100Num != null ? a.feat.lunar100Num : 0;
+                        const nb = b.feat.lunar100Num != null ? b.feat.lunar100Num : 0;
+                        if (na !== nb) return na - nb;
+                        return (a.feat.code || '').localeCompare(b.feat.code || '');
+                    });
+                } else {
+                    filtered.sort((a, b) => b.rank.score - a.rank.score);
+                }
+
+                listEl.innerHTML = '';
+                if (filtered.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.style.cssText = 'padding:10px;font-size:0.72rem;color:#94a3b8;text-align:center;';
+                    empty.textContent = 'Ningún objetivo coincide con los filtros actuales.';
+                    listEl.appendChild(empty);
+                    updateFeatureHud();
+                    return;
+                }
+
+                filtered.forEach(({ feat, lighting, rank }) => {
+                    const item = document.createElement('div');
+                    const isSel = !state.inspectedPoint && state.selectedFeature && state.selectedFeature.id === feat.id;
+                    const isObs = !!state.observedMap[feat.id];
+                    item.className = 'target-item' + (isSel ? ' selected' : '') + (isObs ? ' is-observed' : '');
+
+                    const isCL = (feat.code || '').startsWith('CL');
+                    const hasHD = !feat.isGlobal && !!findPatchForLatLon(feat.lat, feat.lon);
+                    const elevSign = lighting.sunElevDeg >= 0 ? '+' : '';
+                    const dirTxt = feat.isGlobal ? 'Vista de disco completo' : `Sol ${elevSign}${lighting.sunElevDeg.toFixed(1)}° · ${lighting.isMorning ? 'Amanecer' : 'Atardecer'}`;
+                    const diamTxt = feat.diameterKm ? `${feat.diameterKm} km` : '';
+
+                    item.innerHTML = `
+                        <div class="target-top">
+                            <div class="target-left">
+                                <input type="checkbox" class="target-check" ${isObs ? 'checked' : ''} title="Marcar como observado" />
+                                <span class="code-tag ${isCL ? 'is-cl' : ''}">${feat.code || ''}</span>
+                                ${hasHD ? '<span class="hd-mini-tag">HD</span>' : ''}
+                                <span class="target-name" title="${feat.name}">${feat.name}</span>
+                            </div>
+                            <span class="target-badge ${rank.badgeClass}">${rank.status}</span>
+                        </div>
+                        <div class="target-meta">
+                            <span>${dirTxt}</span>
+                            <span>${feat.apertureMinMm > 0 ? `≥${feat.apertureMinMm} mm` : 'Ojo desnudo'}${diamTxt ? ` · ${diamTxt}` : ''}</span>
+                        </div>
+                    `;
+                    const chk = item.querySelector('.target-check');
+                    chk.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleObserved(feat.id);
+                    });
+                    item.addEventListener('click', () => selectFeature(feat, true));
+                    listEl.appendChild(item);
+                });
+
+                updateFeatureHud();
+            }
+
+            function selectFeature(feat, flyTo, customDist) {
+                state.inspectedPoint = null;
+                state.selectedFeature = feat;
+                updateCatalogList();
+                if (flyTo) {
+                    if (feat.isGlobal) {
+                        deactivatePatch();
+                        alignCameraToEarth(false);
+                    } else {
+                        activatePatchForLatLon(feat.lat, feat.lon);
+                        flyCameraToLatLon(feat.lat, feat.lon, customDist || feat.zoomDist || 1.44);
+                    }
+                }
+            }
+
+            function updateFeatureHud() {
+                if (!state.lunarState) return;
+                const LE = window.LunarEphemeris;
+                const pt = state.inspectedPoint;
+                const feat = state.selectedFeature;
+
+                let lat, lon, title, desc, isGlobal = false;
+                if (pt) {
+                    lat = pt.lat;
+                    lon = pt.lon;
+                    title = 'Punto inspeccionado en superficie';
+                    const reliefTxt = pt.reliefM != null ? ` · Relieve local ~${Math.round(pt.reliefM)} m` : '';
+                    desc = `Haz clic en cualquier cráter o pulsa Amanecer/Atardecer (+3°) para llevar el terminador exactamente a este punto${reliefTxt}.`;
+                } else if (feat) {
+                    lat = feat.lat;
+                    lon = feat.lon;
+                    title = feat.code ? `${feat.code} · ${feat.name}` : feat.name;
+                    desc = feat.summary;
+                    isGlobal = !!feat.isGlobal;
+                } else {
+                    return;
+                }
+
+                const btnMorn = document.getElementById('btn-grazing-morning');
+                const btnEve = document.getElementById('btn-grazing-evening');
+                btnMorn.disabled = isGlobal;
+                btnEve.disabled = isGlobal;
+
+                const elevEl = document.getElementById('hud-feat-elev');
+                const lolaEl = document.getElementById('hud-feat-elev-lola');
+                const shadowEl = document.getElementById('hud-feat-shadow');
+                const nearbyEl = document.getElementById('hud-feat-nearby');
+
+                document.getElementById('hud-feat-name').textContent = title;
+                document.getElementById('hud-feat-desc').textContent = desc;
+
+                if (isGlobal) {
+                    elevEl.textContent = 'Global';
+                    lolaEl.textContent = 'LOLA: Escala global';
+                    shadowEl.textContent = 'Fase ' + (state.lunarState.illuminatedFraction * 100).toFixed(1) + '%';
+                    nearbyEl.style.display = 'none';
+                    document.getElementById('hud-feat-coords').textContent = 'Disco lunar completo';
+                    return;
+                }
+
+                const lit = LE.getFeatureLighting(lat, lon, state.lunarState);
+                const sign = lit.sunElevDeg >= 0 ? '+' : '';
+                const phaseTxt = lit.isMorning ? 'Amanecer' : 'Atardecer';
+                elevEl.textContent = `Sol ${sign}${lit.sunElevDeg.toFixed(1)}° · ${phaseTxt}`;
+
+                const elevInfo = sampleDemElevationInfo(lat, lon);
+                if (elevInfo) {
+                    const eSign = elevInfo.elevM >= 0 ? '+' : '';
+                    const prefix = elevInfo.isHD ? 'LOLA HD' : 'LOLA';
+                    lolaEl.textContent = `${prefix}: ${eSign}${Math.round(elevInfo.elevM)} m`;
+                } else {
+                    lolaEl.textContent = 'LOLA: -- m';
+                }
+
+                if (lit.sunElevDeg > 0.2 && lit.sunElevDeg < 45) {
+                    const ratio = 1 / Math.tan(lit.sunElevDeg * DEG2RAD);
+                    shadowEl.textContent = `Sombra: ${ratio.toFixed(1)} km / km alto`;
+                } else if (lit.sunElevDeg <= 0.2) {
+                    shadowEl.textContent = 'En sombra / terminador';
+                } else {
+                    shadowEl.textContent = 'Sol alto (sin sombras)';
+                }
+
+                if (pt && pt.nearestFeature && pt.nearestDistDeg < 6.5) {
+                    const nf = pt.nearestFeature;
+                    nearbyEl.style.display = 'block';
+                    nearbyEl.textContent = `Cerca de: ${nf.code} ${nf.name} (${pt.nearestDistDeg.toFixed(1)}°) — pulsar para seleccionar`;
+                    nearbyEl.onclick = () => selectFeature(nf, true);
+                } else {
+                    nearbyEl.style.display = 'none';
+                    nearbyEl.onclick = null;
+                }
+
+                const latStr = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}`;
+                const lonStr = `${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'O'}`;
+                document.getElementById('hud-feat-coords').textContent = `${latStr} · ${lonStr}`;
+            }
+
+            function jumpToGrazingLight(isMorning) {
+                const pt = state.inspectedPoint;
+                const feat = state.selectedFeature;
+                const target = pt ? pt : (feat && !feat.isGlobal ? feat : null);
+                if (!target) return;
+
+                const LE = window.LunarEphemeris;
+                const { morningColong, eveningColong } = LE.computeGrazingColongitudes(target.lat, target.lon, 3.0);
+                const targetColong = isMorning ? morningColong : eveningColong;
+                const tz = state.observer.tz || 'UTC';
+                const city = shortCityName(state.observer);
+                const labelMode = isMorning ? 'Amanecer (+3°)' : 'Atardecer (+3°)';
+
+                state.isPlaying = false;
+                updatePlayButton();
+                setActivePresetBtn('');
+
+                let chosenDate = null;
+                if (state.observableOnly) {
+                    const res = LE.findNextObservableColongitude(new Date(), targetColong, state.observer, { windowHours: 4.0 });
+                    if (res.nextObservable) {
+                        chosenDate = res.nextObservable.date;
+                        const o = res.nextObservable.obs;
+                        showPresetNotice(
+                            `${labelMode} observable en ${city}: ${LE.formatDisplayDateTimeInTz(chosenDate, tz)} · Luna ${o.moonAltDeg.toFixed(0)}° ${o.moonCompass}.`,
+                            false
+                        );
+                    } else {
+                        chosenDate = res.nextAny.date;
+                        showPresetNotice(
+                            `Sin ventana nocturna en 18 lunaciones; mostrado próximo ${labelMode.toLowerCase()} astronómico.`,
+                            true
+                        );
+                    }
+                } else {
+                    chosenDate = LE.findNextColongitude(new Date(), targetColong);
+                    showPresetNotice(`${labelMode} global: ${LE.formatDisplayDateTimeInTz(chosenDate, tz)}.`, false);
+                }
+
+                state.baseDate = chosenDate;
+                state.hoursOffset = 0;
+                state.daysOffset = 0;
+                syncTimeControls();
+                updateSimulation();
+                activatePatchForLatLon(target.lat, target.lon);
+                flyCameraToLatLon(target.lat, target.lon, pt ? Math.min(1.42, camera.position.length()) : (target.zoomDist || 1.42));
+            }
+
+            // =========================================================================
+            // 4. ORIENTACIÓN EN EL CIELO (P - q), BRÚJULA Y PROYECCIÓN DE ETIQUETAS
+            // =========================================================================
+            function getTargetSkyRollRad() {
+                const ls = state.lunarState;
+                let skyRollDeg = 0;
+                if (ls) {
+                    if (state.skyFrame === 'local') skyRollDeg = ls.zenithNorthAngleDeg;
+                    else if (state.skyFrame === 'equatorial') skyRollDeg = ls.axisPosAngleDeg;
+                }
+                const opticsDeg = state.opticsMode === 'newton' ? 180 : 0;
+                return (skyRollDeg + opticsDeg) * DEG2RAD;
+            }
+
+            function updateSkyCompass() {
+                const rollRad = state.currentRollRad;
+                const mirrorX = state.opticsMode === 'diagonal';
+
+                const placeCardinal = (thetaCCW, r) => {
+                    let x = -Math.sin(thetaCCW) * r;
+                    const y = -Math.cos(thetaCCW) * r;
+                    if (mirrorX) x = -x;
+                    return { x, y };
+                };
+
+                const nPos = placeCardinal(rollRad, 24);
+                const sPos = placeCardinal(rollRad + Math.PI, 24);
+                const ePos = placeCardinal(rollRad - Math.PI / 2, 24);
+                const wPos = placeCardinal(rollRad + Math.PI / 2, 24);
+
+                const nLine = placeCardinal(rollRad, 16);
+                const sLine = placeCardinal(rollRad + Math.PI, 16);
+                const eLine = placeCardinal(rollRad - Math.PI / 2, 16);
+                const wLine = placeCardinal(rollRad + Math.PI / 2, 16);
+
+                const setPos = (id, pt) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.setAttribute('x', pt.x.toFixed(1));
+                        el.setAttribute('y', pt.y.toFixed(1));
+                    }
+                };
+                setPos('compass-n', nPos);
+                setPos('compass-s', sPos);
+                setPos('compass-e', ePos);
+                setPos('compass-w', wPos);
+
+                const nsLine = document.getElementById('compass-ns-line');
+                nsLine.setAttribute('x1', sLine.x.toFixed(1));
+                nsLine.setAttribute('y1', sLine.y.toFixed(1));
+                nsLine.setAttribute('x2', nLine.x.toFixed(1));
+                nsLine.setAttribute('y2', nLine.y.toFixed(1));
+
+                const ewLine = document.getElementById('compass-ew-line');
+                ewLine.setAttribute('x1', wLine.x.toFixed(1));
+                ewLine.setAttribute('y1', wLine.y.toFixed(1));
+                ewLine.setAttribute('x2', eLine.x.toFixed(1));
+                ewLine.setAttribute('y2', eLine.y.toFixed(1));
+
+                document.getElementById('compass-zenith-mark').style.display = state.skyFrame === 'local' ? 'block' : 'none';
+                const frameTxt = state.skyFrame === 'local' ? 'Cielo local' : (state.skyFrame === 'equatorial' ? 'Ecuatorial' : 'Atlas lunar');
+                const optTxt = state.opticsMode === 'diagonal' ? ' · Espejo H' : (state.opticsMode === 'newton' ? ' · 180°' : '');
+                document.getElementById('sky-compass-caption').textContent = frameTxt + optTxt;
+            }
+
+            function flyCameraToVec(targetVec, dist) {
+                const startDir = camera.position.clone().normalize();
+                const endDir = targetVec.clone().normalize();
+                const startDist = camera.position.length();
+                state.camAnim = {
+                    startDir,
+                    endDir,
+                    startDist,
+                    endDist: dist,
+                    startTime: performance.now(),
+                    duration: 750
+                };
+            }
+
+            function flyCameraToLatLon(latDeg, lonDeg, dist) {
+                const v = window.LunarEphemeris.selenographicToVec3(latDeg, lonDeg);
+                flyCameraToVec(new THREE.Vector3(v.x, v.y, v.z), dist);
+            }
+
+            function alignCameraToEarth(instant) {
+                if (!state.lunarState) return;
+                const ev = state.lunarState.topoEarthVec || state.lunarState.earthVec;
+                const dir = new THREE.Vector3(ev.x, ev.y, ev.z).normalize();
+                if (instant) {
+                    camera.position.copy(dir.multiplyScalar(3.15));
+                    controls.update();
+                } else {
+                    flyCameraToVec(dir, 3.15);
+                }
+            }
+
+            function updateOverlayProjections() {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const camDist = camera.position.length();
+                const camDir = camera.position.clone().normalize();
+                const mirrorX = state.opticsMode === 'diagonal';
+                const tmp = new THREE.Vector3();
+
+                const candidates = [];
+                labelNodes.forEach((node) => {
+                    const dot = node.vec.dot(camDir);
+                    const isSelected = !state.inspectedPoint && state.selectedFeature && state.selectedFeature.id === node.feat.id;
+                    const eligibleZoom = isSelected || node.isOptimal || node.feat.landmark || camDist < 2.15;
+                    if (!state.showLabels || dot < 0.16 || !eligibleZoom) {
+                        node.el.style.display = 'none';
+                        return;
+                    }
+                    tmp.copy(node.vec).project(camera);
+                    if (tmp.z > 1) {
+                        node.el.style.display = 'none';
+                        return;
+                    }
+                    let sx = (tmp.x * 0.5 + 0.5) * w;
+                    const sy = (-tmp.y * 0.5 + 0.5) * h;
+                    if (mirrorX) sx = w - sx;
+                    const prio = (isSelected ? 1000 : 0) + (node.isOptimal ? 200 : 0) + (node.feat.landmark ? 80 : 0) + dot * 20;
+                    candidates.push({ node, sx, sy, dot, prio });
+                });
+
+                candidates.sort((a, b) => b.prio - a.prio);
+                const placed = [];
+                const minDx = 78;
+                const minDy = 24;
+
+                candidates.forEach((c) => {
+                    let overlaps = false;
+                    for (let i = 0; i < placed.length; i++) {
+                        const p = placed[i];
+                        if (Math.abs(c.sx - p.sx) < minDx && Math.abs(c.sy - p.sy) < minDy) {
+                            overlaps = true;
+                            break;
+                        }
+                    }
+                    if (overlaps && !(!state.inspectedPoint && state.selectedFeature && state.selectedFeature.id === c.node.feat.id)) {
+                        c.node.el.style.display = 'none';
+                        return;
+                    }
+                    placed.push(c);
+                    c.node.el.style.display = 'inline-flex';
+                    c.node.el.style.left = `${c.sx.toFixed(1)}px`;
+                    c.node.el.style.top = `${c.sy.toFixed(1)}px`;
+                    c.node.el.style.opacity = Math.min(1, (c.dot - 0.16) * 4.5).toFixed(2);
+                });
+
+                if (!state.inspectedPoint && state.selectedFeature && !state.selectedFeature.isGlobal) {
+                    const sv = window.LunarEphemeris.selenographicToVec3(state.selectedFeature.lat, state.selectedFeature.lon);
+                    const v3 = new THREE.Vector3(sv.x, sv.y, sv.z);
+                    if (v3.dot(camDir) > 0.05) {
+                        v3.project(camera);
+                        let rx = (v3.x * 0.5 + 0.5) * w;
+                        const ry = (-v3.y * 0.5 + 0.5) * h;
+                        if (mirrorX) rx = w - rx;
+                        reticleEl.style.display = 'block';
+                        reticleEl.style.left = `${rx.toFixed(1)}px`;
+                        reticleEl.style.top = `${ry.toFixed(1)}px`;
+                    } else {
+                        reticleEl.style.display = 'none';
+                    }
+                } else {
+                    reticleEl.style.display = 'none';
+                }
+
+                if (state.inspectedPoint) {
+                    const pv = state.inspectedPoint.vec.clone();
+                    if (pv.dot(camDir) > 0.05) {
+                        pv.project(camera);
+                        let px = (pv.x * 0.5 + 0.5) * w;
+                        const py = (-pv.y * 0.5 + 0.5) * h;
+                        if (mirrorX) px = w - px;
+                        inspectPinEl.style.display = 'block';
+                        inspectPinEl.style.left = `${px.toFixed(1)}px`;
+                        inspectPinEl.style.top = `${py.toFixed(1)}px`;
+                    } else {
+                        inspectPinEl.style.display = 'none';
+                    }
+                } else {
+                    inspectPinEl.style.display = 'none';
+                }
+            }
+
+            // =========================================================================
+            // 5. SINCRONIZACIÓN TEMPORAL Y TELEMETRÍA
+            // =========================================================================
+            function syncTimeControls() {
+                const eff = getEffectiveDate();
+                const tz = state.observer.tz || 'UTC';
+                const LE = window.LunarEphemeris;
+                document.getElementById('dt-input').value = LE.formatDateTimeLocalInTz(eff, tz);
+                const tzLabel = LE.getTzOffsetLabel(eff, tz);
+                document.getElementById('obs-tz-badge').textContent = tzLabel;
+                document.getElementById('time-card-title').textContent = `Hora Local (${tzLabel})`;
+                document.getElementById('slider-hours').value = state.hoursOffset;
+                document.getElementById('slider-days').value = state.daysOffset;
+                document.getElementById('lbl-hours-offset').textContent = `${state.hoursOffset >= 0 ? '+' : ''}${state.hoursOffset.toFixed(2)} h`;
+                document.getElementById('lbl-days-offset').textContent = `${state.daysOffset >= 0 ? '+' : ''}${state.daysOffset.toFixed(2)} d`;
+            }
+
+            let lastRiseSetKey = '';
+            function updateSimulation() {
+                const effDate = getEffectiveDate();
+                const LE = window.LunarEphemeris;
+                const ls = LE.computeObserverState(effDate, state.observer);
+                state.lunarState = ls;
+
+                uniforms.uSunDir.value.set(ls.sunVec.x, ls.sunVec.y, ls.sunVec.z).normalize();
+
+                const rsKey = `${state.observer.lat.toFixed(3)},${state.observer.lon.toFixed(3)},${Math.floor(effDate.getTime() / (2 * 3600000))}`;
+                if (rsKey !== lastRiseSetKey) {
+                    lastRiseSetKey = rsKey;
+                    state.riseSet = LE.computeMoonRiseSet(effDate, state.observer);
+                }
+                const tz = state.observer.tz || 'UTC';
+                const riseTxt = state.riseSet && state.riseSet.nextRise ? LE.formatTimeShortInTz(state.riseSet.nextRise, tz) : '--:--';
+                const setTxt = state.riseSet && state.riseSet.nextSet ? LE.formatTimeShortInTz(state.riseSet.nextSet, tz) : '--:--';
+                document.getElementById('obs-rise-set').textContent = `Orto ${riseTxt} · Ocaso ${setTxt}`;
+
+                const altSign = ls.moonAltDeg >= 0 ? '+' : '';
+                document.getElementById('val-altaz').textContent = `${altSign}${ls.moonAltDeg.toFixed(1)}° · Az ${Math.round(ls.moonAzDeg)}° ${ls.moonCompass}`;
+                document.getElementById('val-sky-state').textContent = `${ls.skyLabel} (Sol ${ls.sunAltDeg >= 0 ? '+' : ''}${ls.sunAltDeg.toFixed(0)}°)`;
+                document.getElementById('val-colong-phase').textContent = `${ls.colongitudeDeg.toFixed(2)}° · ${(ls.illuminatedFraction * 100).toFixed(1)}%`;
+                document.getElementById('val-age').textContent = `Edad ${ls.ageDays.toFixed(1)} d`;
+
+                const tLon = `${ls.topoLibrationLonDeg >= 0 ? '+' : ''}${ls.topoLibrationLonDeg.toFixed(1)}°`;
+                const tLat = `${ls.topoLibrationLatDeg >= 0 ? '+' : ''}${ls.topoLibrationLatDeg.toFixed(1)}°`;
+                document.getElementById('val-libration').textContent = `${tLon} / ${tLat}`;
+                document.getElementById('val-diurnal-lib').textContent = `Diurna Δ ${ls.diurnalLibrationLonDeg >= 0 ? '+' : ''}${ls.diurnalLibrationLonDeg.toFixed(2)}° / ${ls.diurnalLibrationLatDeg >= 0 ? '+' : ''}${ls.diurnalLibrationLatDeg.toFixed(2)}°`;
+
+                const zSign = ls.zenithNorthAngleDeg >= 0 ? '+' : '';
+                document.getElementById('val-zenith-tilt').textContent = `${zSign}${ls.zenithNorthAngleDeg.toFixed(1)}°`;
+                document.getElementById('val-pq').textContent = `P ${ls.axisPosAngleDeg >= 0 ? '+' : ''}${ls.axisPosAngleDeg.toFixed(1)}° · q ${ls.parallacticAngleDeg >= 0 ? '+' : ''}${ls.parallacticAngleDeg.toFixed(1)}°`;
+
+                const visPill = document.getElementById('visibility-pill');
+                visPill.className = `hud-pill tier-${ls.visibilityTier}`;
+                document.getElementById('visibility-pill-text').textContent =
+                    `${ls.visibilityLabel} · ${ls.moonAltDeg.toFixed(0)}° ${ls.moonCompass}`;
+
+                updateCatalogList();
+            }
+
+            function updatePlayButton() {
+                const btn = document.getElementById('btn-play');
+                const status = document.getElementById('timelapse-status');
+                btn.classList.toggle('playing', state.isPlaying);
+                btn.innerHTML = state.isPlaying ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+                status.textContent = state.isPlaying ? '+1h / seg' : '';
+            }
+
+            document.getElementById('dt-input').addEventListener('change', (e) => {
+                if (!e.target.value) return;
+                const tz = state.observer.tz || 'UTC';
+                state.baseDate = window.LunarEphemeris.parseDateTimeLocalInTz(e.target.value, tz);
+                state.hoursOffset = 0;
+                state.daysOffset = 0;
+                setActivePresetBtn('');
+                showPresetNotice('');
+                syncTimeControls();
+                updateSimulation();
+            });
+
+            document.getElementById('slider-hours').addEventListener('input', (e) => {
+                state.hoursOffset = parseFloat(e.target.value);
+                setActivePresetBtn('');
+                syncTimeControls();
+                updateSimulation();
+            });
+
+            document.getElementById('slider-days').addEventListener('input', (e) => {
+                state.daysOffset = parseFloat(e.target.value);
+                setActivePresetBtn('');
+                syncTimeControls();
+                updateSimulation();
+            });
+
+            document.getElementById('btn-play').addEventListener('click', () => {
+                state.isPlaying = !state.isPlaying;
+                updatePlayButton();
+            });
+
+            document.getElementById('btn-now').addEventListener('click', () => {
+                applyPreset(window.LUNAR_PRESETS_POC[0]);
+            });
+
+            document.getElementById('chk-observable-only').addEventListener('change', (e) => {
+                state.observableOnly = e.target.checked;
+            });
+
+            document.getElementById('chk-raymarch').addEventListener('change', (e) => {
+                uniforms.uEnableRaymarch.value = e.target.checked ? 1.0 : 0.0;
+            });
+
+            document.getElementById('chk-earthshine').addEventListener('change', (e) => {
+                uniforms.uEarthshine.value = e.target.checked ? 1.0 : 0.0;
+            });
+
+            document.getElementById('chk-labels').addEventListener('change', (e) => {
+                state.showLabels = e.target.checked;
+            });
+
+            document.getElementById('chk-grid').addEventListener('change', (e) => {
+                uniforms.uShowGrid.value = e.target.checked ? 1.0 : 0.0;
+            });
+
+            document.getElementById('chk-night-red').addEventListener('change', (e) => {
+                document.body.classList.toggle('night-red-mode', e.target.checked);
+            });
+
+            document.getElementById('slider-relief').addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                uniforms.uReliefScale.value = val;
+                document.getElementById('lbl-relief').textContent =
+                    Math.abs(val - 1.0) < 0.05 ? '1.0× (Real)' : `${val.toFixed(1)}×`;
+            });
+
+            document.querySelectorAll('#skyframe-row .optics-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.skyFrame = btn.dataset.skyframe;
+                    document.querySelectorAll('#skyframe-row .optics-btn').forEach((b) => {
+                        b.classList.toggle('active', b === btn);
+                    });
+                });
+            });
+
+            document.querySelectorAll('#optics-row .optics-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.opticsMode = btn.dataset.optics;
+                    document.querySelectorAll('#optics-row .optics-btn').forEach((b) => {
+                        b.classList.toggle('active', b === btn);
+                    });
+                    webglContainer.classList.toggle('mirror-x', state.opticsMode === 'diagonal');
+                });
+            });
+
+            document.getElementById('btn-earth-view').addEventListener('click', () => {
+                state.skyFrame = 'local';
+                document.querySelectorAll('#skyframe-row .optics-btn').forEach((b) => {
+                    b.classList.toggle('active', b.dataset.skyframe === 'local');
+                });
+                deactivatePatch();
+                alignCameraToEarth(false);
+            });
+
+            document.getElementById('btn-hide-panel').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.add('collapsed');
+                applyCameraViewOffset();
+            });
+            document.getElementById('reopen-sidebar-btn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.remove('collapsed');
+                applyCameraViewOffset();
+            });
+
+            window.addEventListener('resize', () => {
+                applyCameraViewOffset();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            controls.addEventListener('start', () => { state.camAnim = null; });
+
+            const raycaster = new THREE.Raycaster();
+            let ptrDownPos = null;
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0) return;
+                ptrDownPos = { x: e.clientX, y: e.clientY };
+            });
+            renderer.domElement.addEventListener('pointerup', (e) => {
+                if (e.button !== 0 || !ptrDownPos) return;
+                const moved = Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y);
+                ptrDownPos = null;
+                if (moved >= 5) return;
+
+                let ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+                if (state.opticsMode === 'diagonal') ndcX = -ndcX;
+                const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                camera.updateMatrixWorld(true);
+                raycaster.setFromCamera({ x: ndcX, y: ndcY }, camera);
+                const hits = raycaster.intersectObject(moonMesh, false);
+                if (!hits || hits.length === 0) return;
+
+                const p = hits[0].point.clone().normalize();
+                const latDeg = Math.asin(Math.max(-1, Math.min(1, p.y))) * RAD2DEG;
+                const lonDeg = Math.atan2(p.x, p.z) * RAD2DEG;
+
+                activatePatchForLatLon(latDeg, lonDeg);
+                const elevInfo = sampleDemElevationInfo(latDeg, lonDeg);
+                const reliefM = sampleLocalReliefMeters(latDeg, lonDeg);
+
+                let nearestFeature = null;
+                let nearestDistDeg = 999;
+                window.LUNAR_CATALOG_POC.forEach((f) => {
+                    if (f.isGlobal) return;
+                    const fv = window.LunarEphemeris.selenographicToVec3(f.lat, f.lon);
+                    const dot = Math.max(-1, Math.min(1, p.x * fv.x + p.y * fv.y + p.z * fv.z));
+                    const ang = Math.acos(dot) * RAD2DEG;
+                    if (ang < nearestDistDeg) {
+                        nearestDistDeg = ang;
+                        nearestFeature = f;
+                    }
+                });
+
+                state.inspectedPoint = {
+                    lat: latDeg,
+                    lon: lonDeg,
+                    elevM: elevInfo ? elevInfo.elevM : null,
+                    reliefM,
+                    vec: p,
+                    nearestFeature,
+                    nearestDistDeg
+                };
+                updateCatalogList();
+            });
+
+            document.getElementById('catalog-search').addEventListener('input', (e) => {
+                state.catalogSearch = e.target.value;
+                updateCatalogList();
+            });
+            document.getElementById('filter-aperture').addEventListener('change', (e) => {
+                state.filterAperture = e.target.value;
+                updateCatalogList();
+            });
+            document.getElementById('filter-mode').addEventListener('change', (e) => {
+                state.filterMode = e.target.value;
+                updateCatalogList();
+            });
+            document.getElementById('btn-export-csv').addEventListener('click', exportObservedCsv);
+            document.getElementById('btn-grazing-morning').addEventListener('click', () => jumpToGrazingLight(true));
+            document.getElementById('btn-grazing-evening').addEventListener('click', () => jumpToGrazingLight(false));
+
+            // =========================================================================
+            // 6. BUCLE PRINCIPAL DE RENDERIZADO
+            // =========================================================================
+            let fpsFrames = 0;
+            let fpsLastMs = performance.now();
+            let lastSimUpdateMs = 0;
+            let lastPatchCheckMs = 0;
+
+            function animate(nowMs) {
+                requestAnimationFrame(animate);
+                const dtSec = Math.min(0.1, (nowMs - state.lastFrameMs) / 1000);
+                state.lastFrameMs = nowMs;
+
+                if (state.isPlaying) {
+                    state.baseDate = new Date(state.baseDate.getTime() + dtSec * 3600 * 1000);
+                    if (nowMs - lastSimUpdateMs > 90) {
+                        syncTimeControls();
+                        updateSimulation();
+                        lastSimUpdateMs = nowMs;
+                    } else {
+                        const ls = window.LunarEphemeris.computeObserverState(getEffectiveDate(), state.observer);
+                        state.lunarState = ls;
+                        uniforms.uSunDir.value.set(ls.sunVec.x, ls.sunVec.y, ls.sunVec.z).normalize();
+                    }
+                }
+
+                if (state.camAnim) {
+                    const a = state.camAnim;
+                    const t = Math.min(1, (nowMs - a.startTime) / a.duration);
+                    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                    const dir = new THREE.Vector3().lerpVectors(a.startDir, a.endDir, ease).normalize();
+                    const dist = a.startDist + (a.endDist - a.startDist) * ease;
+                    camera.position.copy(dir.multiplyScalar(dist));
+                    if (t >= 1) state.camAnim = null;
+                }
+
+                const camDist = camera.position.length();
+                controls.rotateSpeed = Math.max(0.14, Math.min(0.85, (camDist - 1.0) * 0.44));
+                controls.update();
+
+                const targetRoll = getTargetSkyRollRad();
+                state.currentRollRad = targetRoll;
+                if (Math.abs(targetRoll) > 1e-5) {
+                    camera.rotateZ(-targetRoll);
+                    camera.updateMatrixWorld(true);
+                }
+
+                // Auto-cargar parche HD al acercar la cámara o desactivar al alejarla
+                if (nowMs - lastPatchCheckMs > 280) {
+                    lastPatchCheckMs = nowMs;
+                    if (camDist < 1.95 && !state.camAnim) {
+                        const cDir = camera.position.clone().normalize();
+                        const cLat = Math.asin(Math.max(-1, Math.min(1, cDir.y))) * RAD2DEG;
+                        const cLon = Math.atan2(cDir.x, cDir.z) * RAD2DEG;
+                        activatePatchForLatLon(cLat, cLon);
+                    } else if (camDist >= 2.35) {
+                        deactivatePatch();
+                    }
+                }
+
+                uniforms.uCamDir.value.copy(camera.position).normalize();
+                renderer.render(scene, camera);
+                updateOverlayProjections();
+                updateSkyCompass();
+
+                fpsFrames++;
+                if (nowMs - fpsLastMs > 600) {
+                    const fps = Math.round((fpsFrames * 1000) / (nowMs - fpsLastMs));
+                    document.getElementById('fps-pill').textContent = `${fps} fps · LOLA ${uniforms.uHasPatch.value > 0.5 ? '64ppd' : '4K'}`;
+                    fpsFrames = 0;
+                    fpsLastMs = nowMs;
+                }
+            }
+
+            syncObserverUI();
+            updateLunar100Progress();
+            syncTimeControls();
+            updateSimulation();
+            refreshAgenda();
+            requestAnimationFrame(animate);
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+/* =========================================================================
+   COSMOS MATARÓ - CATÁLOGO COMPLETO LUNAR 100 + CLAROSCURO (lunar_catalog_poc.js)
+   Incluye los 4 grandes fenómenos de claroscuro (CL1-CL4) y los 100 objetivos
+   canónicos del catálogo Lunar 100 de Charles A. Wood (L1-L100) con coordenadas
+   IAU verificadas, apertura mínima recomendada y resumen en español.
+   ========================================================================= */
+
+(function (global) {
+    'use strict';
+
+    // 4 fenómenos de claroscuro + 100 objetos canónicos Lunar 100 (Charles A. Wood)
+    const LUNAR_CATALOG_POC = [
+        // --- Fenómenos de claroscuro (CL1 - CL4) ---
+        {
+            id: 'lunar-x',
+            code: 'CL1',
+            lunar100Num: null,
+            name: 'X Lunar (Werner / Blanchinus)',
+            type: 'Claroscuro',
+            lat: -25.3,
+            lon: 0.9,
+            diameterKm: 70,
+            sunMin: -1.5,
+            sunMax: 2.8,
+            phasePref: 'morning',
+            apertureMinMm: 50,
+            zoomDist: 1.48,
+            landmark: true,
+            summary: 'Las crestas iluminadas entre Werner, Blanchinus y Purbach forman una "X" brillante sobre el terminador durante ~4 horas.'
+        },
+        {
+            id: 'lunar-v',
+            code: 'CL2',
+            lunar100Num: null,
+            name: 'V Lunar (Ukert)',
+            type: 'Claroscuro',
+            lat: 7.7,
+            lon: 1.4,
+            diameterKm: 45,
+            sunMin: -1.2,
+            sunMax: 3.0,
+            phasePref: 'morning',
+            apertureMinMm: 50,
+            zoomDist: 1.44,
+            landmark: true,
+            summary: 'Simultánea a la X Lunar: la pared iluminada de Ukert y dos dorsales dibujan una "V" nítida al norte del ecuador.'
+        },
+        {
+            id: 'golden-handle',
+            code: 'CL3',
+            lunar100Num: null,
+            name: 'Mango Dorado (Sinus Iridum)',
+            type: 'Claroscuro',
+            lat: 44.1,
+            lon: -31.7,
+            diameterKm: 260,
+            sunMin: -1.0,
+            sunMax: 5.5,
+            phasePref: 'morning',
+            apertureMinMm: 40,
+            zoomDist: 1.54,
+            landmark: true,
+            summary: 'Los Montes Jura brillan como un arco dorado suspendido en la oscuridad antes de que el Sol ilumine el fondo de la bahía.'
+        },
+        {
+            id: 'rupes-recta',
+            code: 'CL4',
+            lunar100Num: null,
+            name: 'Rupes Recta (Claroscuro)',
+            type: 'Falla / Claroscuro',
+            lat: -22.1,
+            lon: -7.8,
+            diameterKm: 110,
+            sunMin: 0.5,
+            sunMax: 6.5,
+            phasePref: 'both',
+            apertureMinMm: 60,
+            zoomDist: 1.38,
+            landmark: true,
+            summary: 'Escarpadura de 110 km: al amanecer proyecta una aguja negra recta; al atardecer lunar resplandece como un filamento blanco.'
+        },
+
+        // --- Lunar 100 completo (L1 - L100) ---
+        { id: 'l1', code: 'L1', lunar100Num: 1, name: 'La Luna (Disco global)', type: 'Vista global', lat: 0, lon: 0, diameterKm: 3476, isGlobal: true, sunMin: -90, sunMax: 90, phasePref: 'both', apertureMinMm: 0, zoomDist: 3.15, landmark: false, summary: 'Nuestro satélite natural en vista global: fases, libración y ciclo sinódico completo.' },
+        { id: 'l2', code: 'L2', lunar100Num: 2, name: 'Luz cenicienta (Earthshine)', type: 'Fenómeno global', lat: 0, lon: 0, diameterKm: 3476, isGlobal: true, sunMin: -90, sunMax: 90, phasePref: 'both', apertureMinMm: 0, zoomDist: 3.15, landmark: false, summary: 'Luz solar reflejada por la Tierra que ilumina suavemente la parte nocturna en crecientes y menguantes finos.' },
+        { id: 'l3', code: 'L3', lunar100Num: 3, name: 'Dicotomía mares / tierras altas', type: 'Geología global', lat: 0, lon: 0, diameterKm: 3476, isGlobal: true, sunMin: -90, sunMax: 90, phasePref: 'both', apertureMinMm: 0, zoomDist: 3.15, landmark: false, summary: 'Contraste fundamental entre las cuencas basálticas oscuras (mares) y las antiguas tierras altas anortosíticas.' },
+        { id: 'l4', code: 'L4', lunar100Num: 4, name: 'Montes Apeninos', type: 'Cordillera', lat: 18.9, lon: -3.7, diameterKm: 600, sunMin: 0.5, sunMax: 11, phasePref: 'both', apertureMinMm: 30, zoomDist: 1.50, landmark: true, summary: 'Gran borde montañoso del Mare Imbrium con picos de hasta 5 km que arrojan largas sombras triangulares.' },
+        { id: 'l5', code: 'L5', lunar100Num: 5, name: 'Copérnico', type: 'Cráter complejo', lat: 9.7, lon: -20.1, diameterKm: 93, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 30, zoomDist: 1.42, landmark: true, summary: 'Arquetipo de gran cráter complejo: paredes aterrazadas, múltiples picos centrales y extenso sistema de rayos.' },
+        { id: 'l6', code: 'L6', lunar100Num: 6, name: 'Tycho', type: 'Cráter con rayos', lat: -43.4, lon: -11.1, diameterKm: 85, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 30, zoomDist: 1.42, landmark: true, summary: 'Joven cráter de impacto con espectacular sistema radial de eyecciones brillantes en Luna llena.' },
+        { id: 'l7', code: 'L7', lunar100Num: 7, name: 'Rupes Altai', type: 'Escarpe de cuenca', lat: -24.3, lon: 22.6, diameterKm: 425, sunMin: 1, sunMax: 11, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.50, landmark: true, summary: 'Escarpe curvo de 425 km correspondiente al anillo exterior de la cuenca del Mare Nectaris.' },
+        { id: 'l8', code: 'L8', lunar100Num: 8, name: 'Teófilo, Cirilo y Catarina', type: 'Secuencia de cráteres', lat: -13.2, lon: 24.0, diameterKm: 100, sunMin: 0.5, sunMax: 10, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.44, landmark: true, summary: 'Trío icónico que ilustra tres edades de erosión: Teófilo joven y nítido frente al antiguo Catarina.' },
+        { id: 'l9', code: 'L9', lunar100Num: 9, name: 'Clavius', type: 'Llanura amurallada', lat: -58.8, lon: -14.1, diameterKm: 225, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.44, landmark: true, summary: 'Enorme cráter meridional de 225 km con un arco inconfundible de cráteres interiores decrecientes.' },
+        { id: 'l10', code: 'L10', lunar100Num: 10, name: 'Mare Crisium', type: 'Cuenca basáltica', lat: 18.0, lon: 59.0, diameterKm: 540, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 30, zoomDist: 1.62, landmark: true, summary: 'Cuenca aislada de forma ovalada cuya apariencia cambia drásticamente según la libración longitudinal.' },
+        { id: 'l11', code: 'L11', lunar100Num: 11, name: 'Aristarco', type: 'Cráter brillante', lat: 23.7, lon: -47.4, diameterKm: 40, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.38, landmark: true, summary: 'El cráter más luminoso de la cara visible, con bandas oscuras en su muro interior.' },
+        { id: 'l12', code: 'L12', lunar100Num: 12, name: 'Proclo', type: 'Cráter con rayos oblicuos', lat: 16.1, lon: 46.8, diameterKm: 28, sunMin: 2, sunMax: 18, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.38, landmark: true, summary: 'Pequeño cráter muy brillante con una zona de exclusión en sus rayos por impacto oblicuo.' },
+        { id: 'l13', code: 'L13', lunar100Num: 13, name: 'Gassendi', type: 'Cráter fracturado', lat: -17.6, lon: -40.1, diameterKm: 101, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.40, landmark: true, summary: 'Anillo de 101 km en el borde norte del Mare Humorum, célebre por su red de grietas interiores.' },
+        { id: 'l14', code: 'L14', lunar100Num: 14, name: 'Sinus Iridum', type: 'Bahía / Cráter inundado', lat: 45.0, lon: -32.0, diameterKm: 260, sunMin: 0.5, sunMax: 10, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.54, landmark: true, summary: 'Gran cráter de 260 km con el borde sureste sumergido bajo las lavas del Mare Imbrium.' },
+        { id: 'l15', code: 'L15', lunar100Num: 15, name: 'Muro Recto (Rupes Recta)', type: 'Falla lunar', lat: -21.8, lon: -7.8, diameterKm: 110, sunMin: 0.5, sunMax: 7, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.36, landmark: true, summary: 'El mejor ejemplo de falla lunar: escarpe lineal de 110 km y ~300 m de desnivel en Mare Nubium.' },
+        { id: 'l16', code: 'L16', lunar100Num: 16, name: 'Petavio', type: 'Cráter con rima', lat: -25.1, lon: 60.4, diameterKm: 177, sunMin: 1, sunMax: 11, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.42, landmark: true, summary: 'Gran cráter con suelo abombado y la profunda grieta Rima Petavius partiendo de su macizo central.' },
+        { id: 'l17', code: 'L17', lunar100Num: 17, name: 'Vallis Schröteri', type: 'Valle sinuoso volcánico', lat: 26.2, lon: -50.8, diameterKm: 168, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.38, landmark: true, summary: 'El mayor valle sinuoso de la Luna, excavado por flujos de lava cerca de Aristarco.' },
+        { id: 'l18', code: 'L18', lunar100Num: 18, name: 'Bordes oscuros de Mare Serenitatis', type: 'Anillo basáltico', lat: 17.8, lon: 23.0, diameterKm: 200, sunMin: 5, sunMax: 45, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.58, landmark: true, summary: 'Anillo periférico más oscuro y rico en titanio alrededor del centro más claro de Mare Serenitatis.' },
+        { id: 'l19', code: 'L19', lunar100Num: 19, name: 'Vallis Alpes (Valle Alpino)', type: 'Graben tectónico', lat: 49.0, lon: 3.0, diameterKm: 165, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.40, landmark: true, summary: 'Espectacular fosa tectónica de 165 km que corta los Montes Alpes hacia el Mare Imbrium.' },
+        { id: 'l20', code: 'L20', lunar100Num: 20, name: 'Posidonio', type: 'Cráter fracturado', lat: 31.8, lon: 29.9, diameterKm: 95, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.40, landmark: true, summary: 'Cráter de suelo levantado e inundado parcialmente, con anillo interior y delicadas rimae.' },
+        { id: 'l21', code: 'L21', lunar100Num: 21, name: 'Fracastorio', type: 'Cráter hundido', lat: -21.5, lon: 33.2, diameterKm: 124, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.42, landmark: false, summary: 'Cráter en el borde sur de Mare Nectaris con su muro norte sumergido bajo la lava.' },
+        { id: 'l22', code: 'L22', lunar100Num: 22, name: 'Meseta de Aristarco', type: 'Meseta volcánica', lat: 26.0, lon: -51.0, diameterKm: 150, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.48, landmark: false, summary: 'Bloque elevado de tonos anaranjados y depósitos piroclásticos oscuros en Oceanus Procellarum.' },
+        { id: 'l23', code: 'L23', lunar100Num: 23, name: 'Mons Pico', type: 'Montaña aislada', lat: 45.7, lon: -8.9, diameterKm: 25, sunMin: 0.5, sunMax: 9, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.36, landmark: false, summary: 'Fragmento aislado del anillo interior de Imbrium (2,4 km de alto) con sombra larguísima al amanecer.' },
+        { id: 'l24', code: 'L24', lunar100Num: 24, name: 'Rima Hyginus', type: 'Rima con cráteres de colapso', lat: 7.4, lon: 7.8, diameterKm: 220, sunMin: 0.5, sunMax: 8, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.36, landmark: false, summary: 'Grieta angulosa salpicada de cráteres volcánicos sin borde elevados sobre el suelo.' },
+        { id: 'l25', code: 'L25', lunar100Num: 25, name: 'Messier y Messier A', type: 'Impacto rasante doble', lat: -1.9, lon: 47.6, diameterKm: 11, sunMin: 2, sunMax: 25, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.34, landmark: false, summary: 'Par de cráteres alargados con dos rayos paralelos "en cola de cometa" por impacto muy rasante.' },
+        { id: 'l26', code: 'L26', lunar100Num: 26, name: 'Mare Frigoris', type: 'Mar boreal', lat: 56.0, lon: 1.4, diameterKm: 1600, sunMin: 2, sunMax: 25, phasePref: 'both', apertureMinMm: 40, zoomDist: 1.75, landmark: false, summary: 'Alargada banda basáltica al norte del Mare Imbrium con bordes y crestas complejas.' },
+        { id: 'l27', code: 'L27', lunar100Num: 27, name: 'Arquímedes', type: 'Cráter inundado', lat: 29.7, lon: -4.0, diameterKm: 83, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.40, landmark: false, summary: 'Gran cráter de suelo completamente liso por lava en Mare Imbrium, sin pico central.' },
+        { id: 'l28', code: 'L28', lunar100Num: 28, name: 'Hiparco', type: 'Cráter antiguo', lat: -5.5, lon: 4.8, diameterKm: 150, sunMin: 0.8, sunMax: 9, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.42, landmark: false, summary: 'Antigua llanura muy erosionada cerca del centro del disco lunar.' },
+        { id: 'l29', code: 'L29', lunar100Num: 29, name: 'Rima Ariadaeus', type: 'Graben lineal', lat: 6.4, lon: 14.0, diameterKm: 250, sunMin: 0.8, sunMax: 9, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.38, landmark: false, summary: 'Larga fosa tectónica rectilínea entre Mare Tranquillitatis y Mare Vaporum.' },
+        { id: 'l30', code: 'L30', lunar100Num: 30, name: 'Schiller', type: 'Cráter alargado', lat: -51.9, lon: -39.0, diameterKm: 180, sunMin: 1, sunMax: 11, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.42, landmark: false, summary: 'Inconfundible cráter en forma de huella de 180 km por posible impacto oblicuo múltiple.' },
+        { id: 'l31', code: 'L31', lunar100Num: 31, name: 'Taruntius', type: 'Cráter fracturado joven', lat: 5.6, lon: 46.5, diameterKm: 56, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.38, landmark: false, summary: 'Cráter con anillo concéntrico de grietas en el borde noroeste del Mare Fecunditatis.' },
+        { id: 'l32', code: 'L32', lunar100Num: 32, name: 'Domos Arago Alfa y Beta', type: 'Domos volcánicos', lat: 6.2, lon: 21.4, diameterKm: 26, sunMin: 0.5, sunMax: 6, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.34, landmark: false, summary: 'Dos domos volcánicos suaves junto al cráter Arago, visibles solo con luz muy rasante.' },
+        { id: 'l33', code: 'L33', lunar100Num: 33, name: 'Cresta Serpentina (Dorsa Smirnov)', type: 'Dorsal de compresión', lat: 27.3, lon: 25.3, diameterKm: 155, sunMin: 0.5, sunMax: 7, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.42, landmark: false, summary: 'Sinuosa arruga de compresión tectónica en el este del Mare Serenitatis.' },
+        { id: 'l34', code: 'L34', lunar100Num: 34, name: 'Lacus Mortis', type: 'Llanura con rima', lat: 45.0, lon: 27.2, diameterKm: 152, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.42, landmark: false, summary: 'Antigua cuenca hexagonal inundada, atravesada por Rima Burg y una cresta central.' },
+        { id: 'l35', code: 'L35', lunar100Num: 35, name: 'Rimae Triesnecker', type: 'Sistema de rimae', lat: 4.3, lon: 4.6, diameterKm: 215, sunMin: 0.8, sunMax: 8, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.36, landmark: false, summary: 'Compleja red de grietas tectónicas al oeste del cráter Triesnecker.' },
+        { id: 'l36', code: 'L36', lunar100Num: 36, name: 'Cuenca de Grimaldi', type: 'Cuenca oscura de doble anillo', lat: -5.5, lon: -68.3, diameterKm: 440, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 50, zoomDist: 1.52, landmark: false, summary: 'La mancha basáltica más oscura de la cara visible, dentro de una cuenca de dos anillos.' },
+        { id: 'l37', code: 'L37', lunar100Num: 37, name: 'Bailly', type: 'Cuenca mayor (limb)', lat: -66.5, lon: -69.1, diameterKm: 303, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.50, landmark: false, summary: 'El mayor cráter de la cara visible (303 km), muy escorzado en el limbo suroeste.' },
+        { id: 'l38', code: 'L38', lunar100Num: 38, name: 'Sabine y Ritter', type: 'Cráteres gemelos', lat: 1.7, lon: 19.7, diameterKm: 30, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.36, landmark: false, summary: 'Par de cráteres casi idénticos en tamaño y morfología cerca de la base Tranquility.' },
+        { id: 'l39', code: 'L39', lunar100Num: 39, name: 'Schickard', type: 'Llanura amurallada', lat: -44.3, lon: -55.3, diameterKm: 227, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.46, landmark: false, summary: 'Enorme recinto con dos zonas oscuras separadas por una banda clara de eyecciones de Orientale.' },
+        { id: 'l40', code: 'L40', lunar100Num: 40, name: 'Rima Janssen', type: 'Rima de tierras altas', lat: -45.4, lon: 39.3, diameterKm: 190, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.42, landmark: false, summary: 'Raro ejemplo de grieta amplia cruzando el suelo muy craterizado de Janssen.' },
+        { id: 'l41', code: 'L41', lunar100Num: 41, name: 'Rayo de Bessel', type: 'Rayo brillante', lat: 21.8, lon: 17.9, diameterKm: 16, sunMin: 6, sunMax: 45, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.42, landmark: false, summary: 'Largo rayo claro que cruza Mare Serenitatis pasando justo por el cráter Bessel.' },
+        { id: 'l42', code: 'L42', lunar100Num: 42, name: 'Colinas Marius', type: 'Campo de domos volcánicos', lat: 12.5, lon: -54.0, diameterKm: 125, sunMin: 0.5, sunMax: 6, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.42, landmark: false, summary: 'La mayor concentración de domos y conos volcánicos de la Luna, solo visible bajo luz rasante.' },
+        { id: 'l43', code: 'L43', lunar100Num: 43, name: 'Wargentin', type: 'Cráter meseta', lat: -49.6, lon: -60.2, diameterKm: 84, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.40, landmark: false, summary: 'Meseta circular de 84 km: un cráter rellenado hasta el borde por lava o eyecciones.' },
+        { id: 'l44', code: 'L44', lunar100Num: 44, name: 'Mersenius', type: 'Cráter abombado', lat: -21.5, lon: -49.2, diameterKm: 84, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.40, landmark: false, summary: 'Cráter con suelo marcadamente convexo elevado ~450 m en el centro y surcado por cráteres.' },
+        { id: 'l45', code: 'L45', lunar100Num: 45, name: 'Maurolycus', type: 'Saturación de cráteres', lat: -42.0, lon: 14.0, diameterKm: 114, sunMin: 1, sunMax: 11, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.42, landmark: false, summary: 'Región de las tierras altas del sur con cráteres superpuestos en saturación extrema.' },
+        { id: 'l46', code: 'L46', lunar100Num: 46, name: 'Pico de Regiomontanus', type: 'Pico volcánico posible', lat: -28.0, lon: -0.6, diameterKm: 124, sunMin: 0.5, sunMax: 8, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.40, landmark: false, summary: 'Promontorio central desplazado en Regiomontanus coronado por un pequeño cráter en su cima.' },
+        { id: 'l47', code: 'L47', lunar100Num: 47, name: 'Manchas oscuras de Alfonso', type: 'Depósitos piroclásticos', lat: -13.7, lon: -3.2, diameterKm: 119, sunMin: 4, sunMax: 35, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.40, landmark: false, summary: 'Halos oscuros de ceniza volcánica sobre el suelo del cráter Alfonso junto a una rima.' },
+        { id: 'l48', code: 'L48', lunar100Num: 48, name: 'Región de Cauchy', type: 'Falla, rima y domos', lat: 10.5, lon: 38.0, diameterKm: 130, sunMin: 0.5, sunMax: 7, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.40, landmark: false, summary: 'Escaparate tectónico en Mare Tranquillitatis: Rupes Cauchy paralela a Rima Cauchy y dos domos.' },
+        { id: 'l49', code: 'L49', lunar100Num: 49, name: 'Domos Gruithuisen', type: 'Domos de lava viscosa', lat: 36.3, lon: -40.0, diameterKm: 20, sunMin: 0.5, sunMax: 7, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.36, landmark: false, summary: 'Domos escarpados (Delta y Gamma) formados por magma silíceo más viscoso que el habitual.' },
+        { id: 'l50', code: 'L50', lunar100Num: 50, name: 'Llanuras de Cayley', type: 'Llanuras claras', lat: 4.0, lon: 15.1, diameterKm: 14, sunMin: 2, sunMax: 20, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.38, landmark: false, summary: 'Llanuras suaves de alto albedo depositadas probablemente por eyecciones de la cuenca Imbrium.' },
+        { id: 'l51', code: 'L51', lunar100Num: 51, name: 'Cadena de cráteres Davy', type: 'Catena de impacto', lat: -11.1, lon: -6.6, diameterKm: 50, sunMin: 0.8, sunMax: 8, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.35, landmark: false, summary: 'Alineación de 23 pequeños cráteres producida por la fragmentación de un cometa o asteroide.' },
+        { id: 'l52', code: 'L52', lunar100Num: 52, name: 'Crüger', type: 'Posible caldera', lat: -16.7, lon: -66.8, diameterKm: 45, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.38, landmark: false, summary: 'Cráter de suelo oscurísimo y liso cerca del limbo oeste, posible caldera volcánica.' },
+        { id: 'l53', code: 'L53', lunar100Num: 53, name: 'Lamont', type: 'Cuenca enterrada', lat: 4.4, lon: 23.7, diameterKm: 106, sunMin: 0.5, sunMax: 6, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.40, landmark: false, summary: 'Anillo fantasma de crestas bajas bajo Mare Tranquillitatis, visible solo bajo sol muy bajo.' },
+        { id: 'l54', code: 'L54', lunar100Num: 54, name: 'Rimae Hippalus', type: 'Rimae concéntricas', lat: -24.5, lon: -29.0, diameterKm: 240, sunMin: 0.8, sunMax: 8, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.44, landmark: false, summary: 'Arcos de grietas paralelos al borde oriental del Mare Humorum.' },
+        { id: 'l55', code: 'L55', lunar100Num: 55, name: 'Baco', type: 'Cráter liso antiguo', lat: -51.0, lon: 19.1, diameterKm: 69, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.38, landmark: false, summary: 'Cráter meridional con suelo sorprendentemente plano rodeado de terreno antiguo.' },
+        { id: 'l56', code: 'L56', lunar100Num: 56, name: 'Cuenca Australe', type: 'Cuenca antigua inundada', lat: -49.8, lon: 84.5, diameterKm: 880, sunMin: 1, sunMax: 15, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.65, landmark: false, summary: 'Gran cuenca en el limbo sureste moteada por numerosos cráteres de suelo oscuro.' },
+        { id: 'l57', code: 'L57', lunar100Num: 57, name: 'Reiner Gamma', type: 'Remolino magnético', lat: 7.7, lon: -59.2, diameterKm: 70, sunMin: 5, sunMax: 50, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.38, landmark: false, summary: 'Enigmática marca brillante sin relieve topográfico asociada a una anomalía magnética.' },
+        { id: 'l58', code: 'L58', lunar100Num: 58, name: 'Vallis Rheita', type: 'Cadena secundaria', lat: -42.5, lon: 51.5, diameterKm: 445, sunMin: 1, sunMax: 11, phasePref: 'both', apertureMinMm: 60, zoomDist: 1.50, landmark: false, summary: 'Vasto surco de 445 km formado por impactos secundarios encadenados de la cuenca Nectaris.' },
+        { id: 'l59', code: 'L59', lunar100Num: 59, name: 'Cuenca Schiller-Zucchius', type: 'Cuenca muy degradada', lat: -56.0, lon: -45.0, diameterKm: 335, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.52, landmark: false, summary: 'Antigua cuenca multianillo oculta a plena vista entre Schiller y Zucchius.' },
+        { id: 'l60', code: 'L60', lunar100Num: 60, name: 'Domo Kies Pi', type: 'Domo volcánico', lat: -26.9, lon: -24.2, diameterKm: 45, sunMin: 0.5, sunMax: 5.5, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.35, landmark: false, summary: 'Clásico domo volcánico bajo de 12 km de ancho junto al cráter inundado Kies, con cratercillo apical.' },
+        { id: 'l61', code: 'L61', lunar100Num: 61, name: 'Mösting A', type: 'Cráter simple de referencia', lat: -3.2, lon: -5.2, diameterKm: 13, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.34, landmark: false, summary: 'Pequeño cráter en cuenco usado históricamente como punto geodésico fundamental lunar.' },
+        { id: 'l62', code: 'L62', lunar100Num: 62, name: 'Mons Rümker', type: 'Gran meseta de domos', lat: 40.8, lon: -58.1, diameterKm: 70, sunMin: 0.5, sunMax: 7, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.40, landmark: false, summary: 'Meseta volcánica aislada en el norte de Procellarum cubierta por ~30 domos superpuestos.' },
+        { id: 'l63', code: 'L63', lunar100Num: 63, name: 'Escultura de Imbrium', type: 'Surcos radiales de eyección', lat: 11.0, lon: 12.0, diameterKm: 300, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.50, landmark: false, summary: 'Cicatrices lineales que apuntan radialmente hacia Imbrium sobre Boscovich y Julio César.' },
+        { id: 'l64', code: 'L64', lunar100Num: 64, name: 'Descartes (Apolo 16)', type: 'Región Apolo 16', lat: -11.7, lon: 15.7, diameterKm: 48, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.38, landmark: false, summary: 'Tierras altas donde alunizó Apolo 16; terreno brillante y ondulado de brechas de impacto.' },
+        { id: 'l65', code: 'L65', lunar100Num: 65, name: 'Domos de Hortensius', type: 'Campo de 6 domos', lat: 7.6, lon: -27.9, diameterKm: 10, sunMin: 0.5, sunMax: 5.5, phasePref: 'both', apertureMinMm: 120, zoomDist: 1.34, landmark: false, summary: 'Seis pequeños volcanes en escudo al norte de Hortensius, todo un reto con sol muy bajo.' },
+        { id: 'l66', code: 'L66', lunar100Num: 66, name: 'Rima Hadley (Apolo 15)', type: 'Canal de lava Apolo 15', lat: 25.0, lon: 3.0, diameterKm: 120, sunMin: 0.8, sunMax: 8, phasePref: 'both', apertureMinMm: 110, zoomDist: 1.36, landmark: false, summary: 'Sinuoso canal de lava al pie de los Apeninos, lugar de aterrizaje de la misión Apolo 15.' },
+        { id: 'l67', code: 'L67', lunar100Num: 67, name: 'Formación Fra Mauro (Apolo 14)', type: 'Eyecciones Apolo 14', lat: -3.6, lon: -17.5, diameterKm: 100, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.40, landmark: false, summary: 'Manto de eyecciones de Imbrium al norte de Fra Mauro donde alunizó Apolo 14.' },
+        { id: 'l68', code: 'L68', lunar100Num: 68, name: 'Flamsteed P (Surveyor 1)', type: 'Cráter fantasma', lat: -3.0, lon: -44.0, diameterKm: 112, sunMin: 0.5, sunMax: 7, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.40, landmark: false, summary: 'Anillo casi sumergido por basaltos jóvenes; en su interior descendió Surveyor 1 en 1966.' },
+        { id: 'l69', code: 'L69', lunar100Num: 69, name: 'Cráteres secundarios de Copérnico', type: 'Cadenas secundarias', lat: 19.6, lon: -19.1, diameterKm: 40, sunMin: 1, sunMax: 9, phasePref: 'both', apertureMinMm: 120, zoomDist: 1.36, landmark: false, summary: 'Enjambre de pequeños cráteres y trazos en V cerca de Pytheas excavados por bloques de Copérnico.' },
+        { id: 'l70', code: 'L70', lunar100Num: 70, name: 'Cuenca Humboldtianum', type: 'Cuenca multianillo', lat: 57.0, lon: 80.0, diameterKm: 650, sunMin: 1, sunMax: 15, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.62, landmark: false, summary: 'Gran cuenca en el limbo noreste, muy dependiente de una libración favorable.' },
+        { id: 'l71', code: 'L71', lunar100Num: 71, name: 'Manto oscuro de Sulpicius Gallus', type: 'Cenizas piroclásticas', lat: 19.6, lon: 11.6, diameterKm: 12, sunMin: 4, sunMax: 35, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.35, landmark: false, summary: 'Depósitos volcánicos muy oscuros al noroeste del cráter Sulpicius Gallus en el borde de Serenitatis.' },
+        { id: 'l72', code: 'L72', lunar100Num: 72, name: 'Halos oscuros de Atlas', type: 'Cráteres explosivos', lat: 46.7, lon: 44.4, diameterKm: 87, sunMin: 3, sunMax: 30, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.38, landmark: false, summary: 'Manchas oscuras y rimae en el interior del cráter Atlas originadas por vulcanismo piroclástico.' },
+        { id: 'l73', code: 'L73', lunar100Num: 73, name: 'Cuenca Smythii', type: 'Cuenca ecuatorial este', lat: -2.0, lon: 87.0, diameterKm: 740, sunMin: 1, sunMax: 15, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.65, landmark: false, summary: 'Cuenca plana en el limbo oriental extremo, visible únicamente en libraciones orientales.' },
+        { id: 'l74', code: 'L74', lunar100Num: 74, name: 'Copérnico H', type: 'Cráter de halo oscuro', lat: 6.9, lon: -18.3, diameterKm: 5, sunMin: 4, sunMax: 40, phasePref: 'both', apertureMinMm: 120, zoomDist: 1.33, landmark: false, summary: 'Pequeño cráter de impacto que perforó hasta exhumar basalto oscuro bajo eyecciones claras.' },
+        { id: 'l75', code: 'L75', lunar100Num: 75, name: 'Ptolemaeus B', type: 'Depresión "platillo"', lat: -8.0, lon: -0.8, diameterKm: 16, sunMin: 0.5, sunMax: 5.5, phasePref: 'both', apertureMinMm: 110, zoomDist: 1.35, landmark: false, summary: 'Sutil cráter fantasma en el suelo de Ptolomeo visible solo con luz sumamente oblicua.' },
+        { id: 'l76', code: 'L76', lunar100Num: 76, name: 'W. Bond', type: 'Cráter degradado', lat: 65.3, lon: 3.7, diameterKm: 158, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.44, landmark: false, summary: 'Enorme cráter septentrional escasamente definido, muy marcado por eyecciones de Imbrium.' },
+        { id: 'l77', code: 'L77', lunar100Num: 77, name: 'Rima Sirsalis', type: 'Larga rima lineal', lat: -15.7, lon: -61.7, diameterKm: 425, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.46, landmark: false, summary: 'La rima lineal más larga de la Luna (425 km), radial respecto a la cuenca Oceanus Procellarum.' },
+        { id: 'l78', code: 'L78', lunar100Num: 78, name: 'Lambert R', type: 'Cráter fantasma', lat: 23.8, lon: -20.6, diameterKm: 54, sunMin: 0.5, sunMax: 5.5, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.38, landmark: false, summary: 'Gran cráter sepultado en Mare Imbrium cuyas crestas apenas asoman 100 m sobre la lava.' },
+        { id: 'l79', code: 'L79', lunar100Num: 79, name: 'Sinus Aestuum', type: 'Manto volcánico oscuro', lat: 12.0, lon: -3.5, diameterKm: 90, sunMin: 4, sunMax: 40, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.44, landmark: false, summary: 'Extensa mancha oscura de depósitos piroclásticos al sureste de Eratóstenes.' },
+        { id: 'l80', code: 'L80', lunar100Num: 80, name: 'Cuenca Orientale', type: 'Cuenca multianillo (Limbo)', lat: -19.0, lon: -95.0, diameterKm: 930, sunMin: 1, sunMax: 18, phasePref: 'both', apertureMinMm: 80, zoomDist: 1.60, landmark: false, summary: 'La gran cuenca multianillo más joven y mejor conservada, observable solo en libraciones oeste.' },
+        { id: 'l81', code: 'L81', lunar100Num: 81, name: 'Hesíodo A', type: 'Cráter concéntrico', lat: -30.1, lon: -17.0, diameterKm: 15, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 120, zoomDist: 1.34, landmark: false, summary: 'El mejor ejemplo de cráter doble concéntrico (un anillo dentro de otro anillo).' },
+        { id: 'l82', code: 'L82', lunar100Num: 82, name: 'Linné', type: 'Cráter reciente de 2,4 km', lat: 27.7, lon: 11.8, diameterKm: 2.4, sunMin: 1, sunMax: 20, phasePref: 'both', apertureMinMm: 150, zoomDist: 1.32, landmark: false, summary: 'Famoso cráter minúsculo rodeado de un halo blanco brillante en Mare Serenitatis.' },
+        { id: 'l83', code: 'L83', lunar100Num: 83, name: 'Cratercillos de Plato', type: 'Test de resolución', lat: 51.6, lon: -9.4, diameterKm: 101, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 130, zoomDist: 1.38, landmark: false, summary: 'Clásico test de seeing y óptica: detectar los cráteres de 1–2 km en el fondo liso de Plato.' },
+        { id: 'l84', code: 'L84', lunar100Num: 84, name: 'Pitatus', type: 'Cráter con rimae concéntricas', lat: -29.8, lon: -13.5, diameterKm: 97, sunMin: 1, sunMax: 10, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.40, landmark: false, summary: 'Cráter inundado en el borde de Mare Nubium con delgadas grietas pegadas a su muro interno.' },
+        { id: 'l85', code: 'L85', lunar100Num: 85, name: 'Rayos de Langreno', type: 'Sistema de rayos envejecido', lat: -8.9, lon: 60.9, diameterKm: 132, sunMin: 3, sunMax: 30, phasePref: 'both', apertureMinMm: 70, zoomDist: 1.44, landmark: false, summary: 'Tenues rayos en proceso de oscurecimiento por meteorización espacial sobre Mare Fecunditatis.' },
+        { id: 'l86', code: 'L86', lunar100Num: 86, name: 'Rimae Prinz', type: 'Rimae volcánicas', lat: 27.0, lon: -43.0, diameterKm: 46, sunMin: 0.8, sunMax: 8, phasePref: 'both', apertureMinMm: 130, zoomDist: 1.36, landmark: false, summary: 'Canales de lava sinuosos al norte del cráter semidestruido Prinz y Montes Harbinger.' },
+        { id: 'l87', code: 'L87', lunar100Num: 87, name: 'Humboldt', type: 'Gran cráter con rimae', lat: -27.0, lon: 80.9, diameterKm: 207, sunMin: 1, sunMax: 14, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.48, landmark: false, summary: 'Espectacular cráter de 207 km en el limbo este con manchas oscuras y grietas radiales.' },
+        { id: 'l88', code: 'L88', lunar100Num: 88, name: 'Peary', type: 'Cráter del polo norte', lat: 88.6, lon: 33.0, diameterKm: 74, sunMin: -1, sunMax: 6, phasePref: 'both', apertureMinMm: 100, zoomDist: 1.42, landmark: false, summary: 'Cráter prácticamente sobre el polo norte lunar con picos casi en luz perpetua y fondo en sombra.' },
+        { id: 'l89', code: 'L89', lunar100Num: 89, name: 'Domo Valentine', type: 'Domo tectono-volcánico', lat: 30.5, lon: 10.1, diameterKm: 30, sunMin: 0.5, sunMax: 5.5, phasePref: 'both', apertureMinMm: 110, zoomDist: 1.36, landmark: false, summary: 'Famoso domo en forma de corazón junto a los Montes Caucasus, invisible salvo con luz rasante.' },
+        { id: 'l90', code: 'L90', lunar100Num: 90, name: 'Armstrong, Aldrin y Collins (Apolo 11)', type: 'Cráteres Apolo 11', lat: 1.3, lon: 23.7, diameterKm: 3, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 180, zoomDist: 1.33, landmark: false, summary: 'Trío de pequeños cráteres (2–5 km) alineados al norte de la zona de alunizaje de Apolo 11.' },
+        { id: 'l91', code: 'L91', lunar100Num: 91, name: 'Rimae De Gasparis', type: 'Red densa de rimae', lat: -25.9, lon: -50.7, diameterKm: 30, sunMin: 0.8, sunMax: 8, phasePref: 'both', apertureMinMm: 140, zoomDist: 1.36, landmark: false, summary: 'Entramado cruzado de grietas sobre el suelo fracturado del cráter De Gasparis.' },
+        { id: 'l92', code: 'L92', lunar100Num: 92, name: 'Valle de Gyldén', type: 'Escultura de Imbrium', lat: -5.1, lon: 0.7, diameterKm: 47, sunMin: 0.8, sunMax: 9, phasePref: 'both', apertureMinMm: 110, zoomDist: 1.36, landmark: false, summary: 'Profundo surco radial excavado por proyectiles rasantes de la cuenca Imbrium.' },
+        { id: 'l93', code: 'L93', lunar100Num: 93, name: 'Rayos oscuros de Dionysius', type: 'Rayos oscuros', lat: 2.8, lon: 17.3, diameterKm: 18, sunMin: 4, sunMax: 40, phasePref: 'both', apertureMinMm: 130, zoomDist: 1.35, landmark: false, summary: 'Raros rayos oscuros que contrastan sobre las eyecciones claras del borde de Tranquillitatis.' },
+        { id: 'l94', code: 'L94', lunar100Num: 94, name: 'Drygalski', type: 'Gran cráter polar sur', lat: -79.3, lon: -84.9, diameterKm: 162, sunMin: -1, sunMax: 8, phasePref: 'both', apertureMinMm: 110, zoomDist: 1.46, landmark: false, summary: 'Cráter gigante de 162 km cerca del polo sur lunar, accesible con libración sur/oeste favorable.' },
+        { id: 'l95', code: 'L95', lunar100Num: 95, name: 'Cuenca Procellarum', type: 'Megacuenca hipotética', lat: 23.0, lon: -15.0, diameterKm: 3200, sunMin: 2, sunMax: 40, phasePref: 'both', apertureMinMm: 0, zoomDist: 2.30, landmark: false, summary: 'Inmensa depresión volcánica occidental de 3.200 km que domina la cara visible de la Luna.' },
+        { id: 'l96', code: 'L96', lunar100Num: 96, name: 'Montes Leibnitz', type: 'Borde de Polo Sur-Aitken', lat: -85.0, lon: 30.0, diameterKm: 250, sunMin: -1, sunMax: 8, phasePref: 'both', apertureMinMm: 90, zoomDist: 1.50, landmark: false, summary: 'Picos altísimos en el limbo sur que corresponden al borde de la megacuenca Polo Sur-Aitken.' },
+        { id: 'l97', code: 'L97', lunar100Num: 97, name: 'Vallis Inghirami', type: 'Valle de eyección de Orientale', lat: -44.0, lon: -73.0, diameterKm: 140, sunMin: 1, sunMax: 12, phasePref: 'both', apertureMinMm: 120, zoomDist: 1.44, landmark: false, summary: 'Profundo valle radial al sureste de la cuenca Orientale esculpido por su eyección.' },
+        { id: 'l98', code: 'L98', lunar100Num: 98, name: 'Coladas de lava de Imbrium', type: 'Frentes de colada', lat: 32.8, lon: -22.0, diameterKm: 200, sunMin: 0.4, sunMax: 4.5, phasePref: 'both', apertureMinMm: 150, zoomDist: 1.46, landmark: false, summary: 'Lóbulos de antiguas coladas de lava de ~30 m de espesor detectables solo en el terminador extremo.' },
+        { id: 'l99', code: 'L99', lunar100Num: 99, name: 'Caldera Ina', type: 'Caldera volcánica joven', lat: 18.6, lon: 5.3, diameterKm: 3, sunMin: 1, sunMax: 15, phasePref: 'both', apertureMinMm: 200, zoomDist: 1.32, landmark: false, summary: 'Mínima depresión volcánica en forma de "D" (3 km) en Lacus Felicitatis; reto para ≥200 mm.' },
+        { id: 'l100', code: 'L100', lunar100Num: 100, name: 'Remolinos de Mare Marginis', type: 'Anomalía magnética (Limbo)', lat: 18.5, lon: 88.0, diameterKm: 250, sunMin: 4, sunMax: 45, phasePref: 'both', apertureMinMm: 150, zoomDist: 1.54, landmark: false, summary: 'El objetivo final L100: remolinos magnéticos brillantes en el limbo extremo este.' }
+    ];
+
+    const LUNAR_PRESETS_POC = [
+        {
+            id: 'now',
+            label: 'Ahora',
+            icon: 'fa-clock',
+            targetColong: null,
+            lat: 0,
+            lon: 0,
+            zoomDist: 3.15
+        },
+        {
+            id: 'lunar-x',
+            label: 'X y V Lunar',
+            icon: 'fa-xmark',
+            targetColong: 358.6,
+            windowHours: 1.75,
+            lat: -25.3,
+            lon: 0.9,
+            zoomDist: 1.48,
+            featureId: 'lunar-x'
+        },
+        {
+            id: 'golden-handle',
+            label: 'Mango Dorado',
+            icon: 'fa-moon',
+            targetColong: 34.2,
+            windowHours: 3.0,
+            lat: 44.1,
+            lon: -31.7,
+            zoomDist: 1.54,
+            featureId: 'golden-handle'
+        },
+        {
+            id: 'rupes-recta',
+            label: 'Rupes Recta',
+            icon: 'fa-slash',
+            targetColong: 9.5,
+            windowHours: 4.0,
+            lat: -22.1,
+            lon: -7.8,
+            zoomDist: 1.38,
+            featureId: 'rupes-recta'
+        },
+        {
+            id: 'clavius-tycho',
+            label: 'Clavius y Tycho',
+            icon: 'fa-bullseye',
+            targetColong: 14.5,
+            windowHours: 6.0,
+            lat: -51.5,
+            lon: -13.0,
+            zoomDist: 1.44,
+            featureId: 'l9'
+        },
+        {
+            id: 'copernicus',
+            label: 'Copérnico',
+            icon: 'fa-circle-dot',
+            targetColong: 21.5,
+            windowHours: 6.0,
+            lat: 9.7,
+            lon: -20.1,
+            zoomDist: 1.42,
+            featureId: 'l5'
+        }
+    ];
+
+    const LUNAR_AGENDA_EVENTS_POC = [
+        {
+            id: 'agenda-lunar-x',
+            title: 'X Lunar y V Lunar',
+            subtitle: 'Claroscuro breve (~3,5 h)',
+            kind: 'colongitude',
+            colong: 358.6,
+            windowHours: 1.75,
+            featureId: 'lunar-x',
+            zoomDist: 1.48
+        },
+        {
+            id: 'agenda-golden-handle',
+            title: 'Mango Dorado (Sinus Iridum)',
+            subtitle: 'Montes Jura iluminados',
+            kind: 'colongitude',
+            colong: 34.2,
+            windowHours: 3.0,
+            featureId: 'golden-handle',
+            zoomDist: 1.54
+        },
+        {
+            id: 'agenda-rupes-recta',
+            title: 'Rupes Recta (Muro Recto)',
+            subtitle: 'Sombra en aguja al amanecer',
+            kind: 'colongitude',
+            colong: 9.5,
+            windowHours: 4.0,
+            featureId: 'rupes-recta',
+            zoomDist: 1.38
+        },
+        {
+            id: 'agenda-clavius',
+            title: 'Clavius y Tycho (L9 / L6)',
+            subtitle: 'Arco de cráteres al amanecer',
+            kind: 'colongitude',
+            colong: 14.5,
+            windowHours: 5.0,
+            featureId: 'l9',
+            zoomDist: 1.44
+        },
+        {
+            id: 'agenda-copernicus',
+            title: 'Copérnico y Apeninos (L5 / L4)',
+            subtitle: 'Terrazas y sombras de crestas',
+            kind: 'colongitude',
+            colong: 21.5,
+            windowHours: 5.0,
+            featureId: 'l5',
+            zoomDist: 1.42
+        },
+        {
+            id: 'agenda-mare-orientale',
+            title: 'Cuenca Orientale (L80 · Lib. O)',
+            subtitle: 'Limbo oeste expuesto de noche',
+            kind: 'libration',
+            direction: 'west',
+            featureId: 'l80',
+            zoomDist: 1.58
+        }
+    ];
+
+    global.LUNAR_CATALOG_POC = LUNAR_CATALOG_POC;
+    global.LUNAR_PRESETS_POC = LUNAR_PRESETS_POC;
+    global.LUNAR_AGENDA_EVENTS_POC = LUNAR_AGENDA_EVENTS_POC;
+})(typeof window !== 'undefined' ? window : globalThis);
