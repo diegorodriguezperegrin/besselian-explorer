@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cosmos Mataró — Terminador Lunar 3D (LOLA 16-bit)</title>
+    <title>Lunar Terminator Explorer — Simulador del Terminador Lunar 3D | Cosmos Mataró</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -149,13 +149,13 @@
         #sidebar,
         #viz-panel {
             position: fixed;
-            top: 14px;
+            top: var(--cosmos-sidebar-offset, 15px);
             width: var(--cosmos-sidebar-width, 350px);
-            max-width: calc(100vw - 28px);
-            max-height: calc(100vh - 28px);
-            max-height: calc(100dvh - 28px);
+            max-width: calc(100vw - 30px);
+            max-height: calc(100vh - 30px);
+            max-height: calc(100dvh - 30px);
             background: var(--cosmos-bg-panel);
-            border: 1px solid var(--cosmos-border-strong);
+            border: 1px solid var(--cosmos-border);
             border-radius: var(--cosmos-radius-panel);
             backdrop-filter: blur(var(--cosmos-blur));
             -webkit-backdrop-filter: blur(var(--cosmos-blur));
@@ -166,23 +166,23 @@
             overflow: hidden;
             transition: transform 0.25s ease, opacity 0.25s ease;
         }
-        #sidebar { left: 14px; }
-        #viz-panel { right: 14px; }
+        #sidebar { left: var(--cosmos-sidebar-offset, 15px); }
+        #viz-panel { right: var(--cosmos-sidebar-offset, 15px); }
         #sidebar.collapsed {
-            transform: translateX(calc(-100% - 24px));
+            transform: translateX(calc(-100% - 30px));
             opacity: 0;
             pointer-events: none;
         }
         #viz-panel.collapsed {
-            transform: translateX(calc(100% + 24px));
+            transform: translateX(calc(100% + 30px));
             opacity: 0;
             pointer-events: none;
         }
 
         #reopen-sidebar-btn {
             position: fixed;
-            top: 14px;
-            left: 14px;
+            top: 15px;
+            left: 15px;
             z-index: 19;
             display: none;
         }
@@ -192,8 +192,8 @@
 
         #reopen-viz-btn {
             position: fixed;
-            top: 14px;
-            right: 14px;
+            top: 15px;
+            right: 15px;
             z-index: 19;
             display: none;
         }
@@ -201,48 +201,65 @@
             display: inline-flex;
         }
 
-        .sidebar-header {
+        .panel-header {
             flex-shrink: 0;
-            padding: 9px 14px 10px;
-            border-bottom: 1px solid var(--cosmos-border);
+            padding: 10px 14px 8px 14px;
             background: var(--cosmos-bg-panel-header);
+            backdrop-filter: blur(var(--cosmos-blur, 16px));
+            -webkit-backdrop-filter: blur(var(--cosmos-blur, 16px));
+            border-bottom: 1px solid var(--cosmos-border);
+            border-top-left-radius: var(--cosmos-radius-panel, 16px);
+            border-top-right-radius: var(--cosmos-radius-panel, 16px);
             display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        .sidebar-header-main {
-            display: flex;
-            align-items: center;
             justify-content: space-between;
+            align-items: flex-start;
             gap: 8px;
+            height: 46px;
+            box-sizing: border-box;
+            user-select: none;
         }
-        .sidebar-title-wrap h1,
-        .sidebar-title-wrap h2 {
-            margin: 0;
+        .panel-header h1,
+        .panel-header h2 {
             font-family: var(--cosmos-font-heading), sans-serif;
-            font-size: 0.96rem;
+            font-size: 1.15rem;
             font-weight: 700;
-            letter-spacing: -0.01em;
-            color: var(--cosmos-text-primary);
+            color: #f8fafc;
+            line-height: 1.2;
+            margin: 0;
+            white-space: nowrap;
+        }
+        .panel-header p {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--cosmos-accent-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-top: 2px;
+            margin-bottom: 0;
+            line-height: 1;
+        }
+        .panel-toggle {
+            cursor: pointer;
+            font-size: 0.82rem;
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            color: var(--cosmos-text-secondary);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             display: flex;
             align-items: center;
-            gap: 7px;
+            justify-content: center;
+            line-height: 1;
+            flex-shrink: 0;
+            padding: 0;
         }
-        .poc-badge {
-            font-size: 0.58rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 2px 6px;
-            border-radius: 5px;
-            background: rgba(56, 189, 248, 0.16);
-            border: 1px solid rgba(56, 189, 248, 0.35);
+        .panel-toggle:hover {
             color: var(--cosmos-accent-blue);
-            letter-spacing: 0.04em;
-        }
-        .sidebar-subtitle {
-            font-size: 0.69rem;
-            color: var(--cosmos-text-secondary);
-            margin-top: 2px;
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.35);
+            transform: scale(1.06);
         }
 
         .sidebar-body {
@@ -250,10 +267,10 @@
             min-height: 0;
             overflow-y: auto;
             overscroll-behavior: contain;
-            padding: 11px 13px 14px;
+            padding: 8px 14px 12px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .card {
@@ -263,6 +280,7 @@
             padding: 10px 11px;
         }
         .card-title {
+            font-family: var(--cosmos-font-heading), sans-serif;
             font-size: 0.71rem;
             font-weight: 700;
             text-transform: uppercase;
@@ -274,14 +292,193 @@
             justify-content: space-between;
             gap: 6px;
         }
-
-        /* Selector de observador */
-        .obs-search-wrap {
-            position: relative;
-            display: flex;
-            gap: 5px;
-            align-items: center;
+        .card-title i {
+            color: var(--cosmos-accent-blue);
         }
+
+        /* Cartucho flotante centrado de ubicación (estilo Solar Eclipse Explorer) */
+        .floating-top-search-container {
+            position: fixed;
+            top: 15px;
+            left: var(--center-x, 50%);
+            transform: translateX(-50%);
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            z-index: 30;
+            transition: left 0.25s ease, transform 0.25s ease, width 0.25s ease;
+        }
+        .floating-top-search-container.is-collapsed {
+            width: auto;
+            max-width: 340px;
+        }
+        .floating-top-search-container:not(.is-collapsed) {
+            width: min(calc(100vw - 24px), 360px);
+        }
+        .floating-top-search-container > div {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .search-box-unified {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(11, 19, 41, 0.90);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.38);
+            border-radius: 20px;
+            height: 34px;
+            padding: 0 4px 0 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            gap: 5px;
+            box-sizing: border-box;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 100%;
+        }
+        .floating-top-search-container.is-collapsed .search-box-unified {
+            width: auto;
+            border-radius: 20px;
+            padding: 0 4px 0 8px;
+        }
+        .floating-top-search-container:not(.is-collapsed) .search-box-unified {
+            width: 100%;
+            border-radius: 10px;
+            padding: 0 6px 0 10px;
+            border-color: rgba(56, 189, 248, 0.6);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 14px rgba(56, 189, 248, 0.25);
+        }
+        .search-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: transparent;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            padding: 2px 4px 2px 0;
+            color: #f1f5f9;
+            font-family: var(--cosmos-font-body), system-ui, sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            max-width: 185px;
+            user-select: none;
+            transition: color 0.15s ease;
+        }
+        .search-pill-btn:hover { color: #38bdf8; }
+        .search-pill-btn:hover .pill-search-icon {
+            color: #38bdf8;
+            transform: scale(1.15);
+        }
+        .pill-pin-icon {
+            color: #38bdf8;
+            font-size: 0.76rem;
+            flex-shrink: 0;
+        }
+        .pill-label-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 145px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .pill-search-icon {
+            color: #94a3b8;
+            font-size: 0.68rem;
+            flex-shrink: 0;
+            transition: color 0.15s ease, transform 0.15s ease;
+        }
+        .floating-top-search-container.is-collapsed .search-input-wrapper,
+        .floating-top-search-container.is-collapsed .search-close-btn {
+            display: none !important;
+        }
+        .floating-top-search-container:not(.is-collapsed) .search-pill-btn {
+            display: none !important;
+        }
+        .search-input-wrapper {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+            gap: 4px;
+        }
+        .search-input-icon {
+            color: #38bdf8;
+            font-size: 0.78rem;
+            flex-shrink: 0;
+            margin-right: 2px;
+        }
+        .search-input-wrapper input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f8fafc;
+            font-size: 0.78rem;
+            font-family: var(--cosmos-font-body), system-ui, sans-serif;
+            padding: 0;
+            margin: 0;
+        }
+        .search-actions-segmented-group {
+            display: inline-flex;
+            align-items: center;
+            height: 24px;
+            background: rgba(56, 189, 248, 0.06);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+        .search-action-segment-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-width: 24px;
+            padding: 0 6px;
+            background: transparent;
+            border: none;
+            border-right: 1px solid rgba(56, 189, 248, 0.20);
+            color: #94a3b8;
+            font-size: 0.66rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            line-height: 1;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .search-action-segment-btn:last-child { border-right: none; }
+        .search-action-segment-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            color: #ffffff;
+        }
+        .search-close-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #94a3b8;
+            font-size: 0.80rem;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: color 0.15s ease, background 0.15s ease;
+            flex-shrink: 0;
+        }
+        .search-close-btn:hover {
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Selector de observador (catálogo y coordenadas manuales) */
         .obs-input {
             flex: 1;
             min-width: 0;
@@ -299,16 +496,17 @@
         }
         .obs-dropdown {
             position: absolute;
-            top: calc(100% + 4px);
+            top: calc(100% + 5px);
             left: 0;
             right: 0;
-            max-height: 220px;
+            max-height: 240px;
             overflow-y: auto;
-            background: rgba(10, 15, 26, 0.98);
-            border: 1px solid var(--cosmos-border-active);
-            border-radius: 9px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
-            z-index: 40;
+            background: rgba(11, 19, 41, 0.97);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+            z-index: 45;
             display: none;
             padding: 4px;
         }
@@ -341,22 +539,39 @@
             font-size: 0.62rem;
             color: var(--cosmos-text-dim);
         }
-        .obs-meta-row {
-            margin-top: 6px;
+        .obs-tele-footer {
+            margin-top: 7px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            font-family: var(--cosmos-font-mono), monospace;
+            font-size: 0.64rem;
+            color: var(--cosmos-text-secondary);
+        }
+        .obs-tele-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-family: var(--cosmos-font-mono), monospace;
-            font-size: 0.66rem;
-            color: var(--cosmos-text-secondary);
+            gap: 6px;
         }
         .custom-obs-panel {
-            margin-top: 8px;
-            padding-top: 8px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(calc(100vw - 24px), 330px);
+            background: rgba(11, 19, 41, 0.97);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+            padding: 10px;
+            z-index: 45;
             display: none;
             flex-direction: column;
-            gap: 6px;
+            gap: 7px;
         }
         .custom-obs-panel.open { display: flex; }
         .custom-obs-grid {
@@ -467,6 +682,32 @@
         }
 
         /* Agenda observable */
+        .agenda-header-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .agenda-filter-chip {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            background: rgba(250, 204, 21, 0.14);
+            color: #fef08a;
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: none;
+            letter-spacing: 0;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .agenda-filter-chip:hover {
+            background: rgba(250, 204, 21, 0.24);
+            border-color: var(--cosmos-accent-gold);
+        }
         .agenda-list {
             display: flex;
             flex-direction: column;
@@ -486,6 +727,10 @@
         .agenda-item:hover {
             border-color: rgba(56, 189, 248, 0.5);
             background: rgba(56, 189, 248, 0.09);
+        }
+        .agenda-item.active {
+            border-color: var(--cosmos-accent-blue);
+            background: rgba(56, 189, 248, 0.14);
         }
         .agenda-top {
             display: flex;
@@ -810,12 +1055,12 @@
             gap: 8px;
         }
 
-        /* Barra superior central */
+        /* Barra superior central (debajo del cartucho de ubicación) */
         #top-right-bar {
             position: fixed;
-            top: 14px;
-            left: var(--top-bar-left, 378px);
-            right: var(--top-bar-right, 378px);
+            top: 57px;
+            left: var(--top-bar-left, 380px);
+            right: var(--top-bar-right, 380px);
             z-index: 18;
             display: flex;
             align-items: center;
@@ -886,8 +1131,8 @@
         /* Pila inferior derecha: Brújula + Inspector */
         #bottom-right-stack {
             position: fixed;
-            right: var(--bottom-stack-right, 378px);
-            bottom: 14px;
+            right: var(--bottom-stack-right, 380px);
+            bottom: 15px;
             z-index: 18;
             display: flex;
             flex-direction: column;
@@ -919,7 +1164,7 @@
 
         #feature-hud {
             width: 348px;
-            max-width: var(--hud-max-width, calc(100vw - 756px));
+            max-width: var(--hud-max-width, calc(100vw - 760px));
             background: var(--cosmos-bg-panel);
             border: 1px solid var(--cosmos-border-strong);
             border-radius: 12px;
@@ -1037,8 +1282,23 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         @media (max-width: 900px) {
-            #top-right-bar {
+            .floating-top-search-container {
                 top: 56px;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+            .floating-top-search-container.is-collapsed {
+                max-width: calc(100vw - 20px);
+            }
+            .floating-top-search-container:not(.is-collapsed) {
+                width: calc(100vw - 20px);
+                max-width: 360px;
+            }
+            .search-box-unified {
+                height: 36px;
+            }
+            #top-right-bar {
+                top: 100px;
                 left: 12px;
                 right: 12px;
                 justify-content: center;
@@ -1073,28 +1333,69 @@
         <div id="inspect-pin"></div>
     </div>
 
-    <aside id="sidebar" class="cosmos-scroll">
-        <div class="sidebar-header">
-            <div class="cosmos-panel-toprow">
-                <a href="index.html" class="cosmos-guide-btn" style="text-decoration:none;">
-                    <i class="fas fa-arrow-left" style="color:var(--cosmos-accent-blue);"></i>
-                    <span>Portal</span>
-                </a>
-                <div class="cosmos-lang-group" title="Idioma">
-                    <i class="fas fa-globe cosmos-lang-icon"></i>
-                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')">ES</button>
-                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')">CA</button>
-                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
-                </div>
-            </div>
-            <div class="sidebar-header-main">
-                <div class="sidebar-title-wrap">
-                    <h1><i class="fas fa-moon" style="color: #facc15;"></i> <span>Terminador Lunar 3D</span> <span class="poc-badge">64 ppd</span></h1>
-                    <div class="sidebar-subtitle">Observador topocéntrico · Sombras reales en GPU</div>
-                </div>
-                <button id="btn-hide-panel" class="icon-btn" style="width:26px;height:26px;border-radius:6px;" title="Ocultar panel">
-                    <i class="fas fa-chevron-left"></i>
+    <!-- Buscador Superior Flotante de Ubicación (estilo Solar Eclipse Explorer) -->
+    <div id="location-search-container" class="floating-top-search-container is-collapsed">
+        <div>
+            <div class="search-box-unified">
+                <button type="button" id="search-pill-toggle" class="search-pill-btn" onclick="expandLocationSearch()" title="Clic para buscar ciudad u observatorio...">
+                    <i class="fa-solid fa-location-dot pill-pin-icon" aria-hidden="true"></i>
+                    <span id="search-pill-label" class="pill-label-text">Elegir ubicación...</span>
+                    <i class="fa-solid fa-magnifying-glass pill-search-icon" aria-hidden="true"></i>
                 </button>
+
+                <div id="search-input-wrapper" class="search-input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-input-icon" aria-hidden="true"></i>
+                    <input type="text" id="observer-input" placeholder="Buscar ciudad u observatorio..." autocomplete="off" />
+                    <button type="button" id="observer-search-clear" style="display: none; background: none; border: none; color: #94a3b8; cursor: pointer; padding: 0 4px; font-size: 0.78rem; flex-shrink: 0;" title="Limpiar"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <div class="search-actions-segmented-group" role="group" aria-label="Acciones rápidas de ubicación">
+                    <button type="button" id="btn-gps" class="search-action-segment-btn" title="Usar ubicación GPS del dispositivo" aria-label="Usar ubicación GPS del dispositivo">
+                        <i class="fa-solid fa-location-crosshairs"></i>
+                    </button>
+                    <button type="button" id="btn-custom-obs" class="search-action-segment-btn" title="Introducir Lat / Lon manualmente" aria-label="Introducir Lat / Lon manualmente">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                </div>
+
+                <button type="button" id="observer-search-close" class="search-close-btn" onclick="collapseLocationSearch()" title="Plegar buscador" aria-label="Plegar buscador">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="observer-dropdown" class="obs-dropdown cosmos-scroll"></div>
+
+            <div id="custom-obs-panel" class="custom-obs-panel">
+                <div class="custom-obs-grid">
+                    <div class="mini-field">
+                        <label>Latitud (°)</label>
+                        <input type="number" id="custom-lat" step="0.01" min="-90" max="90" />
+                    </div>
+                    <div class="mini-field">
+                        <label>Longitud (°E)</label>
+                        <input type="number" id="custom-lon" step="0.01" min="-180" max="180" />
+                    </div>
+                    <div class="mini-field">
+                        <label>Altitud (m)</label>
+                        <input type="number" id="custom-elev" step="10" min="0" max="6000" />
+                    </div>
+                </div>
+                <button type="button" id="btn-apply-custom-obs" class="btn-chip" style="width:100%;">
+                    <i class="fas fa-check"></i> Aplicar coordenadas
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <aside id="sidebar" class="cosmos-scroll">
+        <div class="panel-header">
+            <div>
+                <h1 data-no-i18n>Lunar Terminator Explorer</h1>
+                <p data-no-i18n>COSMOS MATARÓ</p>
+            </div>
+            <div class="cosmos-header-actions">
+                <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                <button type="button" class="panel-toggle" id="btn-hide-panel" title="Minimizar panel" aria-label="Minimizar panel principal"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
             </div>
         </div>
 
@@ -1123,74 +1424,12 @@
                         <div class="tele-sub" id="val-pq">P --° · q --°</div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Agenda Observable -->
-            <div class="card">
-                <div class="card-title">
-                    <span><i class="fas fa-calendar-check"></i> <span id="agenda-title">Agenda Observable</span></span>
-                    <span style="font-size:0.64rem;color:#34d399;">Hora local</span>
-                </div>
-                <div id="agenda-list" class="agenda-list"></div>
-            </div>
-        </div>
-    </aside>
-
-    <button id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
-        <i class="fas fa-moon" style="color:#facc15;"></i> <span>Terminador</span>
-    </button>
-
-    <aside id="viz-panel" class="cosmos-scroll" role="region" aria-label="Panel de Visualización">
-        <div class="sidebar-header">
-            <div class="sidebar-header-main">
-                <div class="sidebar-title-wrap">
-                    <h2><i class="fas fa-sliders" style="color: var(--cosmos-accent-blue);"></i> <span>Visualización</span></h2>
-                </div>
-                <button id="btn-hide-viz-panel" class="icon-btn" style="width:26px;height:26px;border-radius:6px;" title="Ocultar panel" aria-label="Minimizar panel de visualización">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
-            </div>
-        </div>
-
-        <div class="sidebar-body cosmos-scroll">
-            <!-- Ubicación del observador -->
-            <div class="card">
-                <div class="card-title">
-                    <span><i class="fas fa-location-dot"></i> Observador</span>
-                    <span id="obs-tz-badge" style="font-family:var(--cosmos-font-mono),monospace;font-size:0.65rem;color:#38bdf8;">UTC+1</span>
-                </div>
-                <div class="obs-search-wrap">
-                    <input type="text" id="observer-input" class="obs-input" placeholder="Buscar ciudad u observatorio..." autocomplete="off" />
-                    <button id="btn-gps" class="icon-btn" title="Usar ubicación GPS del dispositivo">
-                        <i class="fas fa-crosshairs"></i>
-                    </button>
-                    <button id="btn-custom-obs" class="icon-btn" title="Introducir Lat / Lon manualmente">
-                        <i class="fas fa-gear"></i>
-                    </button>
-                    <div id="observer-dropdown" class="obs-dropdown cosmos-scroll"></div>
-                </div>
-                <div class="obs-meta-row">
-                    <span id="obs-coords-label">41.54° N · 2.45° E · 28 m</span>
-                    <span id="obs-rise-set">Orto --:-- · Ocaso --:--</span>
-                </div>
-                <div id="custom-obs-panel" class="custom-obs-panel">
-                    <div class="custom-obs-grid">
-                        <div class="mini-field">
-                            <label>Latitud (°)</label>
-                            <input type="number" id="custom-lat" step="0.01" min="-90" max="90" />
-                        </div>
-                        <div class="mini-field">
-                            <label>Longitud (°E)</label>
-                            <input type="number" id="custom-lon" step="0.01" min="-180" max="180" />
-                        </div>
-                        <div class="mini-field">
-                            <label>Altitud (m)</label>
-                            <input type="number" id="custom-elev" step="10" min="0" max="6000" />
-                        </div>
+                <div class="obs-tele-footer">
+                    <div class="obs-tele-row">
+                        <span id="obs-coords-label">41.54° N · 2.45° E · 28 m</span>
+                        <span id="obs-tz-badge" style="color:#38bdf8;font-weight:700;">UTC+1</span>
                     </div>
-                    <button id="btn-apply-custom-obs" class="btn-chip" style="width:100%;">
-                        <i class="fas fa-check"></i> Aplicar coordenadas
-                    </button>
+                    <div id="obs-rise-set">Orto --:-- · Ocaso --:--</div>
                 </div>
             </div>
 
@@ -1205,6 +1444,41 @@
                 </label>
                 <div class="preset-grid" id="preset-grid"></div>
                 <div id="preset-notice" class="preset-notice"></div>
+            </div>
+
+            <!-- Agenda Observable -->
+            <div class="card">
+                <div class="card-title">
+                    <span><i class="fas fa-calendar-check"></i> <span id="agenda-title">Agenda Observable</span></span>
+                    <span class="agenda-header-right">
+                        <button type="button" id="agenda-filter-chip" class="agenda-filter-chip" title="Quitar filtro y ver todos los fenómenos"></button>
+                        <span style="font-size:0.64rem;color:#34d399;">Hora local</span>
+                    </span>
+                </div>
+                <div id="agenda-list" class="agenda-list"></div>
+            </div>
+        </div>
+    </aside>
+
+    <button id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
+        <i class="fas fa-moon" style="color:#facc15;"></i> <span>Terminador</span>
+    </button>
+
+    <aside id="viz-panel" class="cosmos-scroll" role="region" aria-label="Panel de Visualización">
+        <div class="panel-header">
+            <h2>Visualización</h2>
+            <button type="button" class="panel-toggle" id="btn-hide-viz-panel" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+
+        <div class="sidebar-body cosmos-scroll">
+            <!-- Fila superior unificada: Selector de Idioma discreto (ES/CA/EN) -->
+            <div class="cosmos-panel-toprow">
+                <div class="cosmos-lang-group" id="lang-selector" role="group" aria-label="Idioma" data-no-i18n>
+                    <i class="fa-solid fa-globe cosmos-lang-icon" aria-hidden="true"></i>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
+                </div>
             </div>
 
             <!-- Control temporal -->
@@ -1346,7 +1620,6 @@
         <button id="btn-earth-view" class="hud-pill hud-btn" title="Alinear vista real desde tu ubicación (libración + inclinación del cielo)">
             <i class="fas fa-compass" style="color:#38bdf8;"></i> Vista Cielo Local
         </button>
-        <button class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" style="width:32px;height:32px;border-radius:999px;"></button>
         <div class="hud-pill" id="fps-pill" style="font-family:var(--cosmos-font-mono),monospace;">
             LROC + LOLA 4K
         </div>
@@ -1407,11 +1680,11 @@
     <script src="vendor/OrbitControls.js"></script>
     <script src="observer_locations.js"></script>
     <script src="lunar_ephemeris.js"></script>
-    <script src="lunar_catalog_poc.js"></script>
+    <script src="lunar_catalog_poc.js?v=20261211_v2"></script>
     <script src="lunar_hd_patches.js"></script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js"></script>
-    <script src="i18n_lunar_terminator.js"></script>
+    <script src="i18n_lunar_terminator.js?v=20261211_v2"></script>
     <script>
         (function () {
             'use strict';
@@ -1472,6 +1745,7 @@
                 opticsMode: 'normal',
                 skyFrame: 'local',
                 observableOnly: true,
+                agendaFilter: 'all',
                 showLabels: true,
                 camAnim: null,
                 currentRollRad: 0
@@ -1510,8 +1784,8 @@
                 const vizPanel = document.getElementById('viz-panel');
                 const leftOpen = w > 900 && sidebar && !sidebar.classList.contains('collapsed');
                 const rightOpen = w > 900 && vizPanel && !vizPanel.classList.contains('collapsed');
-                const leftW = leftOpen ? ((sidebar.offsetWidth || 350) + 14) : 0;
-                const rightW = rightOpen ? ((vizPanel.offsetWidth || 350) + 14) : 0;
+                const leftW = leftOpen ? ((sidebar.offsetWidth || 350) + 15) : 0;
+                const rightW = rightOpen ? ((vizPanel.offsetWidth || 350) + 15) : 0;
                 const shiftX = Math.round((rightW - leftW) / 2);
                 if (shiftX !== 0) {
                     camera.setViewOffset(w, h, shiftX, 0, w, h);
@@ -2040,25 +2314,77 @@
             );
 
             // =========================================================================
-            // 2. GESTIÓN DE OBSERVADOR (CATÁLOGO, GPS Y PERSONALIZADO)
+            // 2. GESTIÓN DE OBSERVADOR (CARTUCHO FLOTANTE, CATÁLOGO, GPS Y MANUAL)
             // =========================================================================
+            const locContainer = document.getElementById('location-search-container');
             const obsInput = document.getElementById('observer-input');
             const obsDropdown = document.getElementById('observer-dropdown');
+            const obsClearBtn = document.getElementById('observer-search-clear');
+            const customObsPanel = document.getElementById('custom-obs-panel');
+
+            function expandLocationSearch() {
+                if (!locContainer) return;
+                customObsPanel.classList.remove('open');
+                locContainer.classList.remove('is-collapsed');
+                obsInput.value = '';
+                obsClearBtn.style.display = 'none';
+                renderObserverDropdown('');
+                obsDropdown.style.display = 'block';
+                setTimeout(() => obsInput.focus(), 40);
+            }
+            window.expandLocationSearch = expandLocationSearch;
+
+            function collapseLocationSearch() {
+                if (!locContainer) return;
+                locContainer.classList.add('is-collapsed');
+                obsDropdown.style.display = 'none';
+            }
+            window.collapseLocationSearch = collapseLocationSearch;
 
             function normalizeText(s) {
                 return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             }
 
+            function parseDirectCoords(raw) {
+                const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(raw || '');
+                if (!m) return null;
+                const lat = parseFloat(m[1]);
+                const lon = parseFloat(m[2]);
+                if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+                return { lat, lon };
+            }
+
             function renderObserverDropdown(query) {
                 const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
-                const q = normalizeText((query || '').trim());
+                const rawQ = (query || '').trim();
+                const q = normalizeText(rawQ);
+                const coordHit = parseDirectCoords(rawQ);
                 let matches = catalog.filter(p => !q || normalizeText(p.name).startsWith(q));
                 if (matches.length === 0 && q) {
                     matches = catalog.filter(p => normalizeText(p.name).includes(q));
                 }
 
                 obsDropdown.innerHTML = '';
-                if (matches.length === 0) {
+                if (coordHit) {
+                    const cItem = document.createElement('div');
+                    cItem.className = 'obs-item';
+                    cItem.innerHTML = `<span><i class="fas fa-map-pin" style="color:#38bdf8;margin-right:6px;"></i>Usar coordenadas: ${coordHit.lat.toFixed(2)}°, ${coordHit.lon.toFixed(2)}°</span>`;
+                    cItem.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || state.observer.tz || 'UTC';
+                        setObserver({
+                            name: `Personalizado (${coordHit.lat.toFixed(2)}°, ${coordHit.lon.toFixed(2)}°)`,
+                            lat: coordHit.lat,
+                            lon: coordHit.lon,
+                            elev: 0,
+                            tz: browserTz
+                        }, false);
+                        collapseLocationSearch();
+                    });
+                    obsDropdown.appendChild(cItem);
+                }
+
+                if (matches.length === 0 && !coordHit) {
                     const empty = document.createElement('div');
                     empty.style.cssText = 'padding:8px;font-size:0.73rem;color:#94a3b8;';
                     empty.textContent = 'Sin coincidencias. Usa ⚙️ para fijar Lat/Lon.';
@@ -2082,7 +2408,7 @@
                     item.addEventListener('mousedown', (e) => {
                         e.preventDefault();
                         setObserver(Object.assign({}, loc));
-                        obsDropdown.style.display = 'none';
+                        collapseLocationSearch();
                     });
                     obsDropdown.appendChild(item);
                 });
@@ -2103,6 +2429,11 @@
 
             function syncObserverUI() {
                 const obs = state.observer;
+                const city = shortCityName(obs);
+                const pillLabel = document.getElementById('search-pill-label');
+                const pillToggle = document.getElementById('search-pill-toggle');
+                if (pillLabel) pillLabel.textContent = city;
+                if (pillToggle) pillToggle.title = `${obs.name} — Clic para buscar ciudad u observatorio...`;
                 obsInput.value = obs.name;
                 const latStr = `${Math.abs(obs.lat).toFixed(2)}° ${obs.lat >= 0 ? 'N' : 'S'}`;
                 const lonStr = `${Math.abs(obs.lon).toFixed(2)}° ${obs.lon >= 0 ? 'E' : 'O'}`;
@@ -2110,29 +2441,42 @@
                 document.getElementById('custom-lat').value = Number(obs.lat).toFixed(4);
                 document.getElementById('custom-lon').value = Number(obs.lon).toFixed(4);
                 document.getElementById('custom-elev').value = Math.round(obs.elev || 0);
-                const city = shortCityName(obs);
                 document.getElementById('lbl-obs-only').textContent = `Solo visibles de noche desde ${city}`;
                 document.getElementById('agenda-title').textContent = `Agenda Observable (${city})`;
             }
 
             obsInput.addEventListener('focus', () => {
-                obsInput.select();
-                renderObserverDropdown('');
-                obsDropdown.style.display = 'block';
-            });
-            obsInput.addEventListener('input', () => {
                 renderObserverDropdown(obsInput.value);
                 obsDropdown.style.display = 'block';
             });
-            obsInput.addEventListener('blur', () => {
-                setTimeout(() => {
-                    obsDropdown.style.display = 'none';
-                    obsInput.value = state.observer.name;
-                }, 150);
+            obsInput.addEventListener('input', () => {
+                obsClearBtn.style.display = obsInput.value ? 'inline-flex' : 'none';
+                renderObserverDropdown(obsInput.value);
+                obsDropdown.style.display = 'block';
+            });
+            obsInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    collapseLocationSearch();
+                }
+            });
+            obsClearBtn.addEventListener('click', () => {
+                obsInput.value = '';
+                obsClearBtn.style.display = 'none';
+                renderObserverDropdown('');
+                obsDropdown.style.display = 'block';
+                obsInput.focus();
+            });
+            document.addEventListener('pointerdown', (e) => {
+                if (locContainer && !locContainer.contains(e.target)) {
+                    collapseLocationSearch();
+                    customObsPanel.classList.remove('open');
+                }
             });
 
-            document.getElementById('btn-custom-obs').addEventListener('click', () => {
-                document.getElementById('custom-obs-panel').classList.toggle('open');
+            document.getElementById('btn-custom-obs').addEventListener('click', (e) => {
+                e.stopPropagation();
+                collapseLocationSearch();
+                customObsPanel.classList.toggle('open');
             });
 
             document.getElementById('btn-apply-custom-obs').addEventListener('click', () => {
@@ -2148,16 +2492,17 @@
                     elev,
                     tz: state.observer.tz || browserTz
                 }, false);
-                document.getElementById('custom-obs-panel').classList.remove('open');
+                customObsPanel.classList.remove('open');
             });
 
-            document.getElementById('btn-gps').addEventListener('click', () => {
+            document.getElementById('btn-gps').addEventListener('click', (e) => {
+                e.stopPropagation();
                 if (!navigator.geolocation) return;
                 const btn = document.getElementById('btn-gps');
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
-                        btn.innerHTML = '<i class="fas fa-crosshairs"></i>';
+                        btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i>';
                         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
                         setObserver({
                             name: 'Mi ubicación (GPS)',
@@ -2166,9 +2511,10 @@
                             elev: pos.coords.altitude || 0,
                             tz
                         }, true);
+                        collapseLocationSearch();
                     },
                     () => {
-                        btn.innerHTML = '<i class="fas fa-crosshairs"></i>';
+                        btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i>';
                     },
                     { enableHighAccuracy: false, timeout: 8000 }
                 );
@@ -2205,7 +2551,7 @@
                 const grid = document.getElementById('preset-grid');
                 window.LUNAR_PRESETS_POC.forEach((preset) => {
                     const btn = document.createElement('button');
-                    btn.className = 'btn-chip' + (preset.id === 'now' ? ' active' : '');
+                    btn.className = 'btn-chip' + (preset.id === 'all' ? ' active' : '');
                     btn.dataset.presetId = preset.id;
                     btn.innerHTML = `<i class="fas ${preset.icon}"></i><span>${preset.label}</span>`;
                     btn.addEventListener('click', () => applyPreset(preset));
@@ -2231,14 +2577,29 @@
                 el.style.display = 'block';
             }
 
+            function resetAgendaFilter() {
+                state.agendaFilter = 'all';
+                setActivePresetBtn('all');
+                refreshAgenda();
+            }
+
+            document.getElementById('agenda-filter-chip').addEventListener('click', resetAgendaFilter);
+
             function applyPreset(preset) {
-                setActivePresetBtn(preset.id);
+                if (!preset) return;
+                if (preset.isFilterAll) {
+                    resetAgendaFilter();
+                    return;
+                }
+
                 state.isPlaying = false;
                 updatePlayButton();
                 const tz = state.observer.tz || 'UTC';
                 const city = shortCityName(state.observer);
 
-                if (preset.targetColong === null) {
+                if (preset.id === 'now') {
+                    state.agendaFilter = 'all';
+                    setActivePresetBtn('now');
                     state.baseDate = new Date();
                     state.hoursOffset = 0;
                     state.daysOffset = 0;
@@ -2246,13 +2607,39 @@
                     syncTimeControls();
                     updateSimulation();
                     alignCameraToEarth(false);
+                    refreshAgenda();
                     return;
                 }
+
+                if (state.agendaFilter === preset.id) {
+                    resetAgendaFilter();
+                    return;
+                }
+
+                state.agendaFilter = preset.id;
+                setActivePresetBtn(preset.id);
+                refreshAgenda();
 
                 const LE = window.LunarEphemeris;
                 let chosenDate = null;
 
-                if (state.observableOnly) {
+                if (preset.kind === 'libration') {
+                    const res = LE.findNextObservableLibration(new Date(), preset.direction || 'west', state.observer);
+                    const hit = state.observableOnly ? (res.nextObservable || res.nextAny) : (res.nextAny || res.nextObservable);
+                    if (hit) {
+                        chosenDate = hit.date;
+                        const o = hit.obs;
+                        const localTxt = LE.formatDisplayDateTimeInTz(chosenDate, tz);
+                        showPresetNotice(
+                            res.nextObservable && state.observableOnly
+                                ? `Próxima noche observable en ${city}: ${localTxt} · Luna ${o.moonAltDeg.toFixed(0)}° ${o.moonCompass} (${o.skyLabel.toLowerCase()}).`
+                                : `${preset.label} · ${localTxt} (${o.visibilityLabel} · Luna ${o.moonAltDeg.toFixed(0)}°).`,
+                            !(res.nextObservable && o.isObservable)
+                        );
+                    } else {
+                        chosenDate = new Date();
+                    }
+                } else if (state.observableOnly) {
                     const res = LE.findNextObservableColongitude(new Date(), preset.targetColong, state.observer, {
                         windowHours: preset.windowHours || 2.5
                     });
@@ -2303,6 +2690,17 @@
             function refreshAgenda() {
                 const token = ++agendaToken;
                 const listEl = document.getElementById('agenda-list');
+                const filterChip = document.getElementById('agenda-filter-chip');
+                const activeFilter = state.agendaFilter || 'all';
+                if (filterChip) {
+                    if (activeFilter === 'all') {
+                        filterChip.style.display = 'none';
+                    } else {
+                        const presetObj = (window.LUNAR_PRESETS_POC || []).find(p => p.id === activeFilter);
+                        filterChip.innerHTML = `<span>${presetObj ? presetObj.label : activeFilter}</span> <i class="fas fa-xmark"></i>`;
+                        filterChip.style.display = 'inline-flex';
+                    }
+                }
                 listEl.innerHTML = '<div style="font-size:0.72rem;color:#94a3b8;padding:4px;">Calculando próximas ventanas nocturnas...</div>';
 
                 setTimeout(() => {
@@ -2312,29 +2710,72 @@
                     const tz = obs.tz || 'UTC';
                     const now = new Date();
                     const rows = [];
+                    const events = window.LUNAR_AGENDA_EVENTS_POC || [];
 
-                    (window.LUNAR_AGENDA_EVENTS_POC || []).forEach((ev) => {
-                        let res;
-                        if (ev.kind === 'libration') {
-                            res = LE.findNextObservableLibration(now, ev.direction || 'west', obs);
-                        } else {
-                            res = LE.findNextObservableColongitude(now, ev.colong, obs, {
-                                windowHours: ev.windowHours || 2.5
-                            });
+                    if (activeFilter === 'all') {
+                        events.forEach((ev) => {
+                            let res;
+                            if (ev.kind === 'libration') {
+                                res = LE.findNextObservableLibration(now, ev.direction || 'west', obs);
+                            } else {
+                                res = LE.findNextObservableColongitude(now, ev.colong, obs, {
+                                    windowHours: ev.windowHours || 2.5
+                                });
+                            }
+                            const hit = state.observableOnly ? (res.nextObservable || res.nextAny) : (res.nextAny || res.nextObservable);
+                            if (hit) {
+                                rows.push({
+                                    ev,
+                                    isObservable: !!(hit.obs && hit.obs.isObservable),
+                                    date: hit.date,
+                                    obs: hit.obs
+                                });
+                            }
+                        });
+                    } else {
+                        const ev = events.find(x => x.presetId === activeFilter);
+                        if (ev) {
+                            const maxOccurrences = ev.kind === 'libration' ? 4 : 6;
+                            let cursor = new Date(now.getTime());
+                            let lastSeenMs = 0;
+                            for (let k = 0; k < maxOccurrences; k++) {
+                                let res;
+                                if (ev.kind === 'libration') {
+                                    res = LE.findNextObservableLibration(cursor, ev.direction || 'west', obs);
+                                } else {
+                                    res = LE.findNextObservableColongitude(cursor, ev.colong, obs, {
+                                        windowHours: ev.windowHours || 2.5
+                                    });
+                                }
+                                const hit = state.observableOnly ? (res.nextObservable || res.nextAny) : (res.nextAny || res.nextObservable);
+                                if (!hit) break;
+                                const hitMs = hit.date.getTime();
+                                if (hitMs <= lastSeenMs + 3 * 86400 * 1000) {
+                                    cursor = new Date(hitMs + (ev.kind === 'libration' ? 22 : 12) * 86400 * 1000);
+                                    continue;
+                                }
+                                lastSeenMs = hitMs;
+                                rows.push({
+                                    ev,
+                                    isObservable: !!(hit.obs && hit.obs.isObservable),
+                                    date: hit.date,
+                                    obs: hit.obs
+                                });
+                                cursor = new Date(hitMs + (ev.kind === 'libration' ? 20 : 10) * 86400 * 1000);
+                            }
                         }
-                        const hit = res.nextObservable || res.nextAny;
-                        if (hit) {
-                            rows.push({
-                                ev,
-                                isObservable: !!res.nextObservable,
-                                date: hit.date,
-                                obs: hit.obs
-                            });
-                        }
-                    });
+                    }
 
                     rows.sort((a, b) => a.date.getTime() - b.date.getTime());
                     listEl.innerHTML = '';
+
+                    if (rows.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.style.cssText = 'font-size:0.72rem;color:#94a3b8;padding:6px;text-align:center;';
+                        empty.textContent = 'Sin próximas ventanas encontradas.';
+                        listEl.appendChild(empty);
+                        return;
+                    }
 
                     rows.forEach(({ ev, isObservable, date, obs: st }) => {
                         const row = document.createElement('div');
@@ -2353,9 +2794,11 @@
                             </div>
                         `;
                         row.addEventListener('click', () => {
+                            listEl.querySelectorAll('.agenda-item').forEach(el => el.classList.remove('active'));
+                            row.classList.add('active');
                             state.isPlaying = false;
                             updatePlayButton();
-                            setActivePresetBtn('');
+                            if (ev.presetId) setActivePresetBtn(ev.presetId);
                             state.baseDate = new Date(date.getTime());
                             state.hoursOffset = 0;
                             state.daysOffset = 0;
@@ -3006,11 +3449,13 @@
             });
 
             document.getElementById('btn-now').addEventListener('click', () => {
-                applyPreset(window.LUNAR_PRESETS_POC[0]);
+                const nowPreset = (window.LUNAR_PRESETS_POC || []).find(p => p.id === 'now');
+                if (nowPreset) applyPreset(nowPreset);
             });
 
             document.getElementById('chk-observable-only').addEventListener('change', (e) => {
                 state.observableOnly = e.target.checked;
+                refreshAgenda();
             });
 
             document.getElementById('chk-raymarch').addEventListener('change', (e) => {
@@ -3079,17 +3524,19 @@
                 if (w > 900) {
                     const leftOpen = sidebar && !sidebar.classList.contains('collapsed');
                     const rightOpen = vizPanel && !vizPanel.classList.contains('collapsed');
-                    const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 28) : 14;
-                    const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 28) : 14;
-                    const topBarLeft = leftOpen ? leftInset : Math.max(155, (reopenLeft ? reopenLeft.offsetWidth : 0) + 28);
-                    const topBarRight = rightOpen ? rightInset : Math.max(165, (reopenRight ? reopenRight.offsetWidth : 0) + 28);
+                    const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 30) : 15;
+                    const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 30) : 15;
+                    const topBarLeft = leftOpen ? leftInset : Math.max(155, (reopenLeft ? reopenLeft.offsetWidth : 0) + 30);
+                    const topBarRight = rightOpen ? rightInset : Math.max(165, (reopenRight ? reopenRight.offsetWidth : 0) + 30);
                     rootStyle.setProperty('--top-bar-left', `${topBarLeft}px`);
                     rootStyle.setProperty('--top-bar-right', `${topBarRight}px`);
+                    rootStyle.setProperty('--center-x', `${Math.round(leftInset + (w - leftInset - rightInset) / 2)}px`);
                     rootStyle.setProperty('--bottom-stack-right', `${rightInset}px`);
                     rootStyle.setProperty('--hud-max-width', `${Math.max(220, w - leftInset - rightInset)}px`);
                 } else {
                     rootStyle.removeProperty('--top-bar-left');
                     rootStyle.removeProperty('--top-bar-right');
+                    rootStyle.removeProperty('--center-x');
                     rootStyle.removeProperty('--bottom-stack-right');
                     rootStyle.removeProperty('--hud-max-width');
                 }

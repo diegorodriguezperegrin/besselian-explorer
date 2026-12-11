@@ -107,8 +107,19 @@
             'Visualización': 'Visualització',
             'Terminador': 'Terminador',
             'Minimizar panel de visualización': 'Minimitzar panell de visualització',
+            'Minimizar panel': 'Minimitzar panell',
+            'Minimizar panel principal': 'Minimitzar panell principal',
             'Abrir panel de visualización': 'Obrir panell de visualització',
-            'Abrir panel principal': 'Obrir panell principal'
+            'Abrir panel principal': 'Obrir panell principal',
+            'Todos': 'Tots',
+            'Cuenca Orientale': 'Conca Orientale',
+            'Elegir ubicación...': 'Triar ubicació...',
+            'Clic para buscar ciudad u observatorio...': 'Clic per cercar ciutat o observatori...',
+            'Plegar buscador': 'Plegar cercador',
+            'Limpiar': 'Netejar',
+            'Acciones rápidas de ubicación': 'Accions ràpides d\'ubicació',
+            'Quitar filtro y ver todos los fenómenos': 'Treure filtre i veure tots els fenòmens',
+            'Sin próximas ventanas encontradas.': 'Sense properes finestres trobades.'
         },
         en: {
             'Portal': 'Portal',
@@ -212,8 +223,19 @@
             'Visualización': 'Visualization',
             'Terminador': 'Terminator',
             'Minimizar panel de visualización': 'Minimize visualization panel',
+            'Minimizar panel': 'Minimize panel',
+            'Minimizar panel principal': 'Minimize main panel',
             'Abrir panel de visualización': 'Open visualization panel',
-            'Abrir panel principal': 'Open main panel'
+            'Abrir panel principal': 'Open main panel',
+            'Todos': 'All',
+            'Cuenca Orientale': 'Mare Orientale',
+            'Elegir ubicación...': 'Choose location...',
+            'Clic para buscar ciudad u observatorio...': 'Click to search city or observatory...',
+            'Plegar buscador': 'Collapse search',
+            'Limpiar': 'Clear',
+            'Acciones rápidas de ubicación': 'Quick location actions',
+            'Quitar filtro y ver todos los fenómenos': 'Clear filter and view all phenomena',
+            'Sin próximas ventanas encontradas.': 'No upcoming windows found.'
         }
     };
 
@@ -237,7 +259,9 @@
             [/^Visible de día · (.+)$/, 'Visible de dia · $1'],
             [/^Bajo el horizonte · (.+)$/, 'Sota l\'horitzó · $1'],
             [/^Muy baja en horizonte · (.+)$/, 'Molt baixa a l\'horitzó · $1'],
-            [/^En crepúsculo · (.+)$/, 'Al crepuscle · $1']
+            [/^En crepúsculo · (.+)$/, 'Al crepuscle · $1'],
+            [/^Usar coordenadas: (.+)$/, 'Usar coordenades: $1'],
+            [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Clic per cercar ciutat o observatori...']
         ],
         en: [
             [/^Solo visibles de noche desde (.+)$/, 'Nighttime visible only from $1'],
@@ -258,15 +282,17 @@
             [/^Visible de día · (.+)$/, 'Daytime visible · $1'],
             [/^Bajo el horizonte · (.+)$/, 'Below horizon · $1'],
             [/^Muy baja en horizonte · (.+)$/, 'Low altitude · $1'],
-            [/^En crepúsculo · (.+)$/, 'In twilight · $1']
+            [/^En crepúsculo · (.+)$/, 'In twilight · $1'],
+            [/^Usar coordenadas: (.+)$/, 'Use coordinates: $1'],
+            [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Click to search city or observatory...']
         ]
     };
 
     window.CosmosI18n.init({
         pageTitle: {
-            es: 'Cosmos Mataró — Terminador Lunar 3D (LOLA 16-bit)',
-            ca: 'Cosmos Mataró — Terminador Lunar 3D (LOLA 16-bit)',
-            en: 'Cosmos Mataró — 3D Lunar Terminator Explorer (LOLA 16-bit)'
+            es: 'Lunar Terminator Explorer — Simulador del Terminador Lunar 3D | Cosmos Mataró',
+            ca: 'Lunar Terminator Explorer — Simulador del Terminador Lunar 3D | Cosmos Mataró',
+            en: 'Lunar Terminator Explorer — 3D Lunar Terminator Simulator | Cosmos Mataró'
         },
         exact,
         patterns

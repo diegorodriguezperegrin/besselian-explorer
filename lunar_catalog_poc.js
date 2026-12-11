@@ -185,6 +185,12 @@
 
     const LUNAR_PRESETS_POC = [
         {
+            id: 'all',
+            label: 'Todos',
+            icon: 'fa-list',
+            isFilterAll: true
+        },
+        {
             id: 'now',
             label: 'Ahora',
             icon: 'fa-clock',
@@ -247,12 +253,24 @@
             lon: -20.1,
             zoomDist: 1.42,
             featureId: 'l5'
+        },
+        {
+            id: 'mare-orientale',
+            label: 'Cuenca Orientale',
+            icon: 'fa-circle-half-stroke',
+            kind: 'libration',
+            direction: 'west',
+            lat: -19.4,
+            lon: -92.8,
+            zoomDist: 1.58,
+            featureId: 'l80'
         }
     ];
 
     const LUNAR_AGENDA_EVENTS_POC = [
         {
             id: 'agenda-lunar-x',
+            presetId: 'lunar-x',
             title: 'X Lunar y V Lunar',
             subtitle: 'Claroscuro breve (~3,5 h)',
             kind: 'colongitude',
@@ -263,6 +281,7 @@
         },
         {
             id: 'agenda-golden-handle',
+            presetId: 'golden-handle',
             title: 'Mango Dorado (Sinus Iridum)',
             subtitle: 'Montes Jura iluminados',
             kind: 'colongitude',
@@ -273,6 +292,7 @@
         },
         {
             id: 'agenda-rupes-recta',
+            presetId: 'rupes-recta',
             title: 'Rupes Recta (Muro Recto)',
             subtitle: 'Sombra en aguja al amanecer',
             kind: 'colongitude',
@@ -283,6 +303,7 @@
         },
         {
             id: 'agenda-clavius',
+            presetId: 'clavius-tycho',
             title: 'Clavius y Tycho (L9 / L6)',
             subtitle: 'Arco de cráteres al amanecer',
             kind: 'colongitude',
@@ -293,6 +314,7 @@
         },
         {
             id: 'agenda-copernicus',
+            presetId: 'copernicus',
             title: 'Copérnico y Apeninos (L5 / L4)',
             subtitle: 'Terrazas y sombras de crestas',
             kind: 'colongitude',
@@ -303,6 +325,7 @@
         },
         {
             id: 'agenda-mare-orientale',
+            presetId: 'mare-orientale',
             title: 'Cuenca Orientale (L80 · Lib. O)',
             subtitle: 'Limbo oeste expuesto de noche',
             kind: 'libration',
