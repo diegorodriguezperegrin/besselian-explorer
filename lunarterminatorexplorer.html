@@ -194,11 +194,34 @@
         }
         .top-nav-bar > * { pointer-events: auto; }
 
-        #reopen-sidebar-btn,
-        #reopen-viz-btn,
-        #reopen-dock-btn,
-        #reopen-l100-btn {
+        .reopen-btn {
+            background: var(--cosmos-bg-panel);
+            backdrop-filter: blur(var(--cosmos-blur, 16px));
+            -webkit-backdrop-filter: blur(var(--cosmos-blur, 16px));
+            border: 1px solid var(--cosmos-border);
+            color: var(--cosmos-text-primary);
+            font-family: var(--cosmos-font-heading), sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            height: 38px;
+            box-sizing: border-box;
+            padding: 0 13px;
+            border-radius: 16px;
+            cursor: pointer;
             display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            line-height: 1;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+            user-select: none;
+        }
+        .reopen-btn:hover {
+            border-color: var(--cosmos-accent-blue);
+            color: var(--cosmos-accent-blue);
+            background: rgba(15, 23, 42, 0.98);
         }
 
         /* Panel flotante separable para Catálogo Lunar 100 */
@@ -1562,17 +1585,17 @@
     </div>
 
     <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
-        <button type="button" id="reopen-sidebar-btn" class="cosmos-pill-btn" title="Abrir panel principal">
-            <i class="fas fa-moon" style="color:var(--cosmos-accent-blue);"></i> <span>Terminador</span>
+        <button type="button" id="reopen-sidebar-btn" class="reopen-btn" title="Abrir panel principal">
+            <i class="fas fa-moon" aria-hidden="true"></i> <span>Terminador</span>
         </button>
-        <button type="button" id="reopen-viz-btn" class="cosmos-pill-btn" title="Abrir panel de visualización">
-            <i class="fas fa-sliders" style="color:var(--cosmos-accent-blue);"></i> <span>Visualización</span>
+        <button type="button" id="reopen-viz-btn" class="reopen-btn" title="Abrir panel de visualización">
+            <i class="fas fa-sliders" aria-hidden="true"></i> <span>Visualización</span>
         </button>
-        <button type="button" id="reopen-dock-btn" class="cosmos-pill-btn" title="Abrir/Cerrar Reproductor">
-            <i class="fa-solid fa-play" style="color:var(--cosmos-accent-blue);"></i> <span>Reproducción</span>
+        <button type="button" id="reopen-dock-btn" class="reopen-btn" title="Abrir/Cerrar Reproductor">
+            <i class="fa-solid fa-play" aria-hidden="true"></i> <span>Reproducción</span>
         </button>
-        <button type="button" id="reopen-l100-btn" class="cosmos-pill-btn" title="Abrir Catálogo Lunar 100">
-            <i class="fa-solid fa-binoculars" style="color:var(--cosmos-accent-blue);"></i> <span>Lunar 100</span>
+        <button type="button" id="reopen-l100-btn" class="reopen-btn" title="Abrir Catálogo Lunar 100">
+            <i class="fa-solid fa-binoculars" aria-hidden="true"></i> <span>Lunar 100</span>
         </button>
     </nav>
 
