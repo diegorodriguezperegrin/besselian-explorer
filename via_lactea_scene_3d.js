@@ -48,6 +48,7 @@ const State = {
     galacticGrid: true,
     milkyWayArms: true,
     eclipticPlane: true,
+    heliosphere: true,
     nearbyStars: true,
     vectorsGroup: true,
     velocityVector: true,
@@ -2327,6 +2328,212 @@ velocityVectorGroup.add(vCone);
 scene.add(velocityVectorGroup);
 
 // ==========================================================================
+// HELIOSFERA, ARCO DE CHOQUE (BOW SHOCK) Y LÍNEAS DE VIENTO CÓSMICO
+// ==========================================================================
+const heliosphereGroup = new THREE.Group();
+
+// 1. Burbuja de la heliopausa deformada (nariz comprimida en +Z, cola cometaria en -Z)
+const helioBubbleGeo = new THREE.SphereGeometry(1, 56, 40);
+{
+  const posAttr = helioBubbleGeo.attributes.position;
+  const R_TRANS = 49.0;
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i);
+    const y = posAttr.getY(i);
+    const z = posAttr.getZ(i);
+    if (z >= 0) {
+      const rScale = R_TRANS * (1.0 - 0.05 * z * z);
+      posAttr.setXYZ(i, x * rScale, y * rScale, z * 45.0);
+    } else {
+      const t = -z;
+      const rScale = R_TRANS * (1.0 - 0.36 * Math.pow(t, 1.35));
+      posAttr.setXYZ(i, x * rScale, y * rScale, -t * 145.0);
+    }
+  }
+  posAttr.needsUpdate = true;
+  helioBubbleGeo.computeVertexNormals();
+}
+
+const helioBubbleMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  uniforms: {
+    uNoseColor: { value: new THREE.Color(0x5eead4) },
+    uTailColor: { value: new THREE.Color(0x2563eb) }
+  },
+  vertexShader: `
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+    varying float vLocalZ;
+    void main() {
+      vLocalZ = position.z;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vNormalView = normalize(normalMatrix * normal);
+      vViewDir = normalize(-mvPos.xyz);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uNoseColor;
+    uniform vec3 uTailColor;
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+    varying float vLocalZ;
+    void main() {
+      float ndotv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
+      float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.5);
+      float noseFactor = smoothstep(-135.0, 40.0, vLocalZ);
+      float tailFade = smoothstep(-145.0, -55.0, vLocalZ);
+      vec3 col = mix(uTailColor, uNoseColor, noseFactor);
+      float alpha = fresnel * (0.10 + 0.30 * noseFactor) * (0.25 + 0.75 * tailFade);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `
+});
+
+const helioBubbleMesh = new THREE.Mesh(helioBubbleGeo, helioBubbleMat);
+helioBubbleMesh.frustumCulled = false;
+heliosphereGroup.add(helioBubbleMesh);
+
+// 2. Arco de choque interestelar (Bow Shock) frente a la heliopausa (+Z)
+const bowShockGeo = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
+bowShockGeo.rotateX(Math.PI / 2);
+{
+  const posAttr = bowShockGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i);
+    const y = posAttr.getY(i);
+    const z = posAttr.getZ(i);
+    posAttr.setXYZ(i, x * 63.0, y * 63.0, 55.0 + (z - 1.0) * 60.0);
+  }
+  posAttr.needsUpdate = true;
+  bowShockGeo.computeVertexNormals();
+}
+
+const bowShockMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  uniforms: {
+    uColor: { value: new THREE.Color(0xa78bfa) }
+  },
+  vertexShader: `
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+    varying float vLocalZ;
+    void main() {
+      vLocalZ = position.z;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vNormalView = normalize(normalMatrix * normal);
+      vViewDir = normalize(-mvPos.xyz);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+    varying float vLocalZ;
+    void main() {
+      float ndotv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
+      float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.1);
+      float rimFade = smoothstep(7.0, 32.0, vLocalZ);
+      float alpha = (0.04 + 0.24 * fresnel) * rimFade;
+      gl_FragColor = vec4(uColor, alpha);
+    }
+  `
+});
+
+const bowShockMesh = new THREE.Mesh(bowShockGeo, bowShockMat);
+bowShockMesh.frustumCulled = false;
+heliosphereGroup.add(bowShockMesh);
+
+// 3. Líneas de flujo del viento cósmico interestelar rodeando la heliosfera (sin partículas)
+const heliosphereWindMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 },
+    uColor: { value: new THREE.Color(0x93c5fd) }
+  },
+  vertexShader: `
+    attribute float aProgress;
+    attribute float aPhase;
+    varying float vProgress;
+    varying float vPhase;
+    void main() {
+      vProgress = aProgress;
+      vPhase = aPhase;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColor;
+    varying float vProgress;
+    varying float vPhase;
+    void main() {
+      float endFade = smoothstep(0.0, 0.14, vProgress) * (1.0 - smoothstep(0.76, 1.0, vProgress));
+      float flow = fract(vProgress * 2.2 - uTime * 0.45 + vPhase);
+      float pulse = smoothstep(0.0, 0.25, flow) * (1.0 - smoothstep(0.25, 0.72, flow));
+      float alpha = endFade * (0.11 + 0.34 * pulse);
+      gl_FragColor = vec4(uColor, alpha);
+    }
+  `
+});
+
+{
+  const STREAM_RINGS = [
+    { count: 8, baseR: 17.0, deflect: 42.0, phaseOffset: 0.0 },
+    { count: 8, baseR: 34.0, deflect: 26.0, phaseOffset: 0.5 }
+  ];
+  const SEGMENTS = 48;
+  const Z_START = 92.0;
+  const Z_END = -125.0;
+
+  STREAM_RINGS.forEach((ring, ringIdx) => {
+    for (let s = 0; s < ring.count; s++) {
+      const phi = (s / ring.count) * Math.PI * 2 + ringIdx * (Math.PI / ring.count);
+      const cosP = Math.cos(phi);
+      const sinP = Math.sin(phi);
+      const positions = new Float32Array((SEGMENTS + 1) * 3);
+      const progressArr = new Float32Array(SEGMENTS + 1);
+      const phaseArr = new Float32Array(SEGMENTS + 1);
+      const streamPhase = ring.phaseOffset + (s / ring.count);
+
+      for (let k = 0; k <= SEGMENTS; k++) {
+        const p = k / SEGMENTS;
+        const z = Z_START + (Z_END - Z_START) * p;
+        // Desviación suave alrededor de la heliopausa
+        const obstacleEnvelope = Math.exp(-Math.pow((z + 8.0) / 56.0, 2.0));
+        const tailConverge = z < 0 ? 1.0 - 0.18 * Math.min(1.0, -z / 125.0) : 1.0;
+        const r = ring.baseR * tailConverge + ring.deflect * obstacleEnvelope;
+
+        positions[k * 3]     = r * cosP;
+        positions[k * 3 + 1] = r * sinP;
+        positions[k * 3 + 2] = z;
+        progressArr[k] = p;
+        phaseArr[k] = streamPhase;
+      }
+
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      lineGeo.setAttribute('aProgress', new THREE.BufferAttribute(progressArr, 1));
+      lineGeo.setAttribute('aPhase', new THREE.BufferAttribute(phaseArr, 1));
+      const windLine = new THREE.Line(lineGeo, heliosphereWindMat);
+      windLine.frustumCulled = false;
+      heliosphereGroup.add(windLine);
+    }
+  });
+}
+
+scene.add(heliosphereGroup);
+
+// ==========================================================================
 // ESTRELLAS PRÓXIMAS (ENTORNO SOLAR CO-MÓVIL EN COORDENADAS GALÁCTICAS l, b)
 // ==========================================================================
 const NEARBY_STARS_CONFIG = [
@@ -2739,6 +2946,8 @@ function syncSceneAtCurrentTime() {
 
   velocityVectorGroup.position.copy(currentSunPos);
   velocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
+  heliosphereGroup.position.copy(currentSunPos);
+  heliosphereGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
   nearbyStarsGroup.position.copy(currentSunPos);
   nearbyStarsGroup.rotation.y = -thetaGal;
 
@@ -2841,6 +3050,8 @@ function computeSimulationStep(dt) {
 
   velocityVectorGroup.position.copy(currentSunPos);
   velocityVectorGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
+  heliosphereGroup.position.copy(currentSunPos);
+  heliosphereGroup.quaternion.setFromUnitVectors(Z_AXIS, currentSunVel);
 
   for (let i = 0; i < planets.length; i++) {
     const p = planets[i];
@@ -3197,6 +3408,9 @@ function animate(currentTime) {
     }
     sgrAEhtMesh.quaternion.copy(camera.quaternion);
   }
+  if (typeof heliosphereWindMat !== 'undefined' && State.isPlaying) {
+    heliosphereWindMat.uniforms.uTime.value += dt * Math.min(State.simSpeed, 6.0);
+  }
   // Orientación y adaptación de exposición del bulbo galáctico al acercarse a Sagitario A*
   if (typeof milkyWayGroup !== 'undefined') {
     const camDistCore = camera.position.length();
@@ -3377,6 +3591,8 @@ function toggleLayer(layerName, isChecked) {
     milkyWayGroup.visible = isChecked;
   } else if (layerName === 'eclipticPlane') {
     eclipticPlaneGroup.visible = isChecked;
+  } else if (layerName === 'heliosphere') {
+    heliosphereGroup.visible = isChecked;
   } else if (layerName === 'nearbyStars') {
     nearbyStarsGroup.visible = isChecked;
   } else if (layerName === 'vectorsGroup' || layerName === 'earthVelocityVector' || layerName === 'earthRotAxis' || layerName === 'eclipticAxis' || layerName === 'earthPrecessionCircles' || layerName === 'velocityVector') {
