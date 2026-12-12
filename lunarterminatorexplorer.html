@@ -767,37 +767,42 @@
             font-size: 0.71rem;
         }
 
-        /* Telemetría rápida en tabla de 2 columnas (estilo SEE) */
+        /* Telemetría rápida en tabla de 2 columnas (mismas medidas y colores que SEE/LEE) */
         .tele-stat-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 2px 10px;
+            gap: 2px 8px;
         }
         .tele-stat-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 4px;
-            min-height: 22px;
-            padding: 1px 2px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            height: 21px;
+            max-height: 21px;
+            min-height: 21px;
+            box-sizing: border-box;
+            padding: 0 2px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 0.75rem;
+            line-height: 20px;
             min-width: 0;
         }
         .tele-stat-lbl {
-            color: var(--cosmos-text-dim);
-            font-size: 0.68rem;
+            color: var(--cosmos-text-secondary, #94a3b8);
+            font-size: 0.72rem;
             font-weight: 400;
-            line-height: 1.25;
+            line-height: 20px;
             white-space: nowrap;
             flex-shrink: 0;
         }
         .tele-stat-val {
-            color: var(--cosmos-text-primary);
-            font-family: var(--cosmos-font-mono), monospace;
-            font-size: 0.71rem;
-            font-weight: 600;
-            line-height: 1.25;
+            color: #f8fafc;
+            font-weight: 400;
+            font-size: 0.75rem;
             text-align: right;
+            font-family: var(--cosmos-font-body, inherit);
+            line-height: 20px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -2344,6 +2349,19 @@
             const loadingOverlay = document.getElementById('loading-overlay');
             const loadingDetail = document.getElementById('loading-detail');
             const texLoader = new THREE.TextureLoader();
+            texLoader.setCrossOrigin('anonymous');
+            const LTE_ASSET_CDN_BASE = 'https://cdn.jsdelivr.net/gh/diegorodriguezperegrin/besselian-explorer@main/';
+
+            function loadTexWithCdnFallback(relPath, onLoad, onError) {
+                const cdnUrl = LTE_ASSET_CDN_BASE + relPath.replace(/^\.\//, '');
+                if (window.location.protocol === 'file:') {
+                    texLoader.load(cdnUrl, onLoad, undefined, onError);
+                    return;
+                }
+                texLoader.load(relPath, onLoad, undefined, () => {
+                    texLoader.load(cdnUrl, onLoad, undefined, onError);
+                });
+            }
 
             function extractDemUint16FromImage(img) {
                 try {
@@ -2449,7 +2467,7 @@
                     }
                 };
 
-                texLoader.load(p.demUrl, (tex) => {
+                loadTexWithCdnFallback(p.demUrl, (tex) => {
                     tex.minFilter = THREE.NearestFilter;
                     tex.magFilter = THREE.NearestFilter;
                     tex.generateMipmaps = false;
@@ -2458,9 +2476,9 @@
                     demTex = tex;
                     if (tex.image) cpuDem = extractDemUint16FromImage(tex.image);
                     finishIfReady();
-                }, undefined, () => { patchLoading.delete(p.id); });
+                }, () => { patchLoading.delete(p.id); });
 
-                texLoader.load(p.albedoUrl, (tex) => {
+                loadTexWithCdnFallback(p.albedoUrl, (tex) => {
                     tex.minFilter = THREE.LinearMipmapLinearFilter;
                     tex.magFilter = THREE.LinearFilter;
                     tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -2468,7 +2486,7 @@
                     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
                     albedoTex = tex;
                     finishIfReady();
-                }, undefined, () => { patchLoading.delete(p.id); });
+                }, () => { patchLoading.delete(p.id); });
             }
 
             function bilinearFromBuffer(buf, u, vTopDown) {
@@ -2538,7 +2556,7 @@
                 }
             }
 
-            texLoader.load(
+            loadTexWithCdnFallback(
                 'assets/moon_poc/moon_albedo_4k.jpg',
                 (tex) => {
                     tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -2551,14 +2569,13 @@
                     loadingDetail.textContent = 'Albedo LROC 4K listo; cargando DEM LOLA 16-bit...';
                     checkTexturesReady();
                 },
-                undefined,
                 (err) => {
                     loadingDetail.textContent = 'Error cargando albedo 4K. Abre mediante servidor HTTP local.';
                     console.error(err);
                 }
             );
 
-            texLoader.load(
+            loadTexWithCdnFallback(
                 'assets/moon_poc/moon_dem_4k_rg16.png',
                 (tex) => {
                     tex.minFilter = THREE.NearestFilter;
@@ -2575,7 +2592,6 @@
                     updateFeatureHud();
                     checkTexturesReady();
                 },
-                undefined,
                 (err) => {
                     loadingDetail.textContent = 'Error cargando DEM LOLA 16-bit. Abre mediante servidor HTTP local.';
                     console.error(err);
