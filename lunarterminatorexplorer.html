@@ -767,45 +767,42 @@
             font-size: 0.71rem;
         }
 
-        /* Telemetría rápida */
-        .telemetry-grid {
+        /* Telemetría rápida en tabla de 2 columnas (estilo SEE) */
+        .tele-stat-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 6px;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px 10px;
         }
-        .tele-box {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            border-radius: 8px;
-            padding: 6px 8px;
-        }
-        .tele-box-wide {
-            grid-column: span 2;
-        }
-        .tele-split-row {
+        .tele-stat-row {
             display: flex;
             justify-content: space-between;
-            align-items: baseline;
-            gap: 6px;
+            align-items: center;
+            gap: 4px;
+            min-height: 22px;
+            padding: 1px 2px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            min-width: 0;
         }
-        .tele-label {
-            font-size: 0.61rem;
+        .tele-stat-lbl {
             color: var(--cosmos-text-dim);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+            font-size: 0.68rem;
+            font-weight: 400;
+            line-height: 1.25;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
-        .tele-value {
-            font-family: var(--cosmos-font-mono), monospace;
-            font-size: 0.79rem;
-            font-weight: 700;
+        .tele-stat-val {
             color: var(--cosmos-text-primary);
-            margin-top: 1px;
-        }
-        .tele-sub {
             font-family: var(--cosmos-font-mono), monospace;
-            font-size: 0.62rem;
-            color: var(--cosmos-text-secondary);
-            margin-top: 1px;
+            font-size: 0.71rem;
+            font-weight: 600;
+            line-height: 1.25;
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+            font-variant-numeric: tabular-nums;
         }
 
         /* Presets */
@@ -1612,42 +1609,72 @@
         </div>
 
         <div class="sidebar-body cosmos-scroll">
-            <!-- Telemetría instantánea -->
+            <!-- Telemetría instantánea (tabla 2 columnas estilo SEE) -->
             <div class="card">
-                <div class="telemetry-grid">
-                    <div class="tele-box">
-                        <div class="tele-label">Luna en tu cielo</div>
-                        <div class="tele-value" id="val-altaz">--° · Az --°</div>
-                        <div class="tele-sub" id="val-sky-state">--</div>
+                <div class="tele-stat-grid">
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Altura de la Luna sobre el horizonte">Altura Luna</span>
+                        <span class="tele-stat-val" id="val-moon-alt">--°</span>
                     </div>
-                    <div class="tele-box">
-                        <div class="tele-label">Colongitud · Fase</div>
-                        <div class="tele-value" id="val-colong-phase">--° · --%</div>
-                        <div class="tele-sub" id="val-age">Edad -- d</div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Acimut de la Luna">Acimut</span>
+                        <span class="tele-stat-val" id="val-moon-az">--°</span>
                     </div>
-                    <div class="tele-box">
-                        <div class="tele-label">Libración Topocéntrica</div>
-                        <div class="tele-value" id="val-libration">--° / --°</div>
-                        <div class="tele-sub" id="val-diurnal-lib">Diurna Δ --°</div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Estado de iluminación del cielo">Cielo</span>
+                        <span class="tele-stat-val" id="val-sky-state">--</span>
                     </div>
-                    <div class="tele-box">
-                        <div class="tele-label">Inclinación Cenit (P−q)</div>
-                        <div class="tele-value" id="val-zenith-tilt">--°</div>
-                        <div class="tele-sub" id="val-pq">P --° · q --°</div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Altura del Sol sobre el horizonte">Altura Sol</span>
+                        <span class="tele-stat-val" id="val-sun-alt">--°</span>
                     </div>
-                    <div class="tele-box tele-box-wide">
-                        <div class="tele-split-row">
-                            <span class="tele-label">Distancia Topocéntrica</span>
-                            <span class="tele-label">Diámetro aparente</span>
-                        </div>
-                        <div class="tele-split-row">
-                            <span class="tele-value" id="val-topo-dist">-- km</span>
-                            <span class="tele-value" id="val-ang-diam">--′</span>
-                        </div>
-                        <div class="tele-split-row">
-                            <span class="tele-sub" id="val-diurnal-dist">Rotación Δ -- km</span>
-                            <span class="tele-sub" id="val-geo-dist">Geoc. -- km</span>
-                        </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Colongitud selenográfica del terminador">Colongitud</span>
+                        <span class="tele-stat-val" id="val-colong">--°</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Fracción iluminada del disco lunar">Fase</span>
+                        <span class="tele-stat-val" id="val-phase">--%</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Edad lunar desde la última Luna Nueva">Edad lunar</span>
+                        <span class="tele-stat-val" id="val-age">-- d</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Diámetro aparente topocéntrico">Diámetro</span>
+                        <span class="tele-stat-val" id="val-ang-diam">--′</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Libración topocéntrica (longitud / latitud)">Libración</span>
+                        <span class="tele-stat-val" id="val-libration">--° / --°</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Libración diurna topocéntrica">Lib. Δ</span>
+                        <span class="tele-stat-val" id="val-diurnal-lib">--°</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Inclinación cenital del polo norte lunar (P − q)">Cenit (P−q)</span>
+                        <span class="tele-stat-val" id="val-zenith-tilt">--°</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Ángulo de posición del eje (P) y ángulo paraláctico (q)">P · q</span>
+                        <span class="tele-stat-val" id="val-pq">--° · --°</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Distancia topocéntrica al centro de la Luna">Dist. topo.</span>
+                        <span class="tele-stat-val" id="val-topo-dist">-- km</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Distancia geocéntrica al centro de la Luna">Dist. geoc.</span>
+                        <span class="tele-stat-val" id="val-geo-dist">-- km</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Variación de distancia por rotación terrestre">Rotación Δ</span>
+                        <span class="tele-stat-val" id="val-diurnal-dist">-- km</span>
+                    </div>
+                    <div class="tele-stat-row">
+                        <span class="tele-stat-lbl" title="Próximo orto y ocaso lunar">Orto / Ocaso</span>
+                        <span class="tele-stat-val" id="obs-rise-set">--:-- · --:--</span>
                     </div>
                 </div>
                 <div class="obs-tele-footer">
@@ -1655,7 +1682,6 @@
                         <span id="obs-coords-label">41.54° N · 2.45° E · 28 m</span>
                         <span id="obs-tz-badge" style="color:#38bdf8;font-weight:700;">UTC+1</span>
                     </div>
-                    <div id="obs-rise-set">Orto --:-- · Ocaso --:--</div>
                 </div>
             </div>
 
@@ -3650,30 +3676,33 @@
                 const tz = state.observer.tz || 'UTC';
                 const riseTxt = state.riseSet && state.riseSet.nextRise ? LE.formatTimeShortInTz(state.riseSet.nextRise, tz) : '--:--';
                 const setTxt = state.riseSet && state.riseSet.nextSet ? LE.formatTimeShortInTz(state.riseSet.nextSet, tz) : '--:--';
-                document.getElementById('obs-rise-set').textContent = `Orto ${riseTxt} · Ocaso ${setTxt}`;
+                document.getElementById('obs-rise-set').textContent = `${riseTxt} · ${setTxt}`;
 
                 const altSign = ls.moonAltDeg >= 0 ? '+' : '';
-                document.getElementById('val-altaz').textContent = `${altSign}${ls.moonAltDeg.toFixed(1)}° · Az ${Math.round(ls.moonAzDeg)}° ${ls.moonCompass}`;
-                document.getElementById('val-sky-state').textContent = `${ls.skyLabel} (Sol ${ls.sunAltDeg >= 0 ? '+' : ''}${ls.sunAltDeg.toFixed(0)}°)`;
-                document.getElementById('val-colong-phase').textContent = `${ls.colongitudeDeg.toFixed(2)}° · ${(ls.illuminatedFraction * 100).toFixed(1)}%`;
-                document.getElementById('val-age').textContent = `Edad ${ls.ageDays.toFixed(1)} d`;
+                document.getElementById('val-moon-alt').textContent = `${altSign}${ls.moonAltDeg.toFixed(1)}°`;
+                document.getElementById('val-moon-az').textContent = `${Math.round(ls.moonAzDeg)}° ${ls.moonCompass}`;
+                document.getElementById('val-sky-state').textContent = ls.skyLabel;
+                document.getElementById('val-sun-alt').textContent = `${ls.sunAltDeg >= 0 ? '+' : ''}${ls.sunAltDeg.toFixed(0)}°`;
+                document.getElementById('val-colong').textContent = `${ls.colongitudeDeg.toFixed(2)}°`;
+                document.getElementById('val-phase').textContent = `${(ls.illuminatedFraction * 100).toFixed(1)}%`;
+                document.getElementById('val-age').textContent = `${ls.ageDays.toFixed(1)} d`;
 
                 const tLon = `${ls.topoLibrationLonDeg >= 0 ? '+' : ''}${ls.topoLibrationLonDeg.toFixed(1)}°`;
                 const tLat = `${ls.topoLibrationLatDeg >= 0 ? '+' : ''}${ls.topoLibrationLatDeg.toFixed(1)}°`;
                 document.getElementById('val-libration').textContent = `${tLon} / ${tLat}`;
-                document.getElementById('val-diurnal-lib').textContent = `Diurna Δ ${ls.diurnalLibrationLonDeg >= 0 ? '+' : ''}${ls.diurnalLibrationLonDeg.toFixed(2)}° / ${ls.diurnalLibrationLatDeg >= 0 ? '+' : ''}${ls.diurnalLibrationLatDeg.toFixed(2)}°`;
+                document.getElementById('val-diurnal-lib').textContent = `${ls.diurnalLibrationLonDeg >= 0 ? '+' : ''}${ls.diurnalLibrationLonDeg.toFixed(2)}° / ${ls.diurnalLibrationLatDeg >= 0 ? '+' : ''}${ls.diurnalLibrationLatDeg.toFixed(2)}°`;
 
                 const zSign = ls.zenithNorthAngleDeg >= 0 ? '+' : '';
                 document.getElementById('val-zenith-tilt').textContent = `${zSign}${ls.zenithNorthAngleDeg.toFixed(1)}°`;
-                document.getElementById('val-pq').textContent = `P ${ls.axisPosAngleDeg >= 0 ? '+' : ''}${ls.axisPosAngleDeg.toFixed(1)}° · q ${ls.parallacticAngleDeg >= 0 ? '+' : ''}${ls.parallacticAngleDeg.toFixed(1)}°`;
+                document.getElementById('val-pq').textContent = `${ls.axisPosAngleDeg >= 0 ? '+' : ''}${ls.axisPosAngleDeg.toFixed(1)}° · ${ls.parallacticAngleDeg >= 0 ? '+' : ''}${ls.parallacticAngleDeg.toFixed(1)}°`;
 
                 const fmtKm = (km) => Math.round(km).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
                 const dDelta = Math.round(ls.diurnalDistDeltaKm || 0);
                 const dSign = dDelta >= 0 ? '+' : '−';
                 document.getElementById('val-topo-dist').textContent = `${fmtKm(ls.topoMoonDistKm)} km`;
                 document.getElementById('val-ang-diam').textContent = `${ls.moonAngularDiamArcmin.toFixed(2)}′`;
-                document.getElementById('val-diurnal-dist').textContent = `Rotación Δ ${dSign}${fmtKm(Math.abs(dDelta))} km`;
-                document.getElementById('val-geo-dist').textContent = `Geoc. ${fmtKm(ls.moonDistKm)} km`;
+                document.getElementById('val-diurnal-dist').textContent = `${dSign}${fmtKm(Math.abs(dDelta))} km`;
+                document.getElementById('val-geo-dist').textContent = `${fmtKm(ls.moonDistKm)} km`;
 
                 applyTopocentricDistanceScale(ls);
 
