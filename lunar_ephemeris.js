@@ -210,18 +210,19 @@
         }
     }
 
-    function formatDateTimeLocalInTz(date, tz) {
+    function formatDateTimeLocalInTz(date, tz, includeSeconds = false) {
         const d = (date instanceof Date) ? date : new Date(date);
         const offMin = getTimeZoneOffsetMinutes(d, tz);
         const shifted = new Date(d.getTime() + offMin * 60000);
         const pad = (n) => String(n).padStart(2, '0');
-        return (
+        const base = (
             shifted.getUTCFullYear() + '-' +
             pad(shifted.getUTCMonth() + 1) + '-' +
             pad(shifted.getUTCDate()) + 'T' +
             pad(shifted.getUTCHours()) + ':' +
             pad(shifted.getUTCMinutes())
         );
+        return includeSeconds ? `${base}:${pad(shifted.getUTCSeconds())}` : base;
     }
 
     function formatTimeShortInTz(date, tz) {
@@ -252,9 +253,9 @@
     }
 
     function parseDateTimeLocalInTz(str, tz) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(str || '');
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(str || '');
         if (!m) return new Date();
-        const wallUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0);
+        const wallUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
         if (!tz || tz === 'UTC') return new Date(wallUtc);
         const off1 = getTimeZoneOffsetMinutes(new Date(wallUtc), tz);
         const guess1 = wallUtc - off1 * 60000;

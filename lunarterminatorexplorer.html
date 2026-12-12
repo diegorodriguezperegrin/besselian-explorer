@@ -1922,7 +1922,7 @@
             </div>
         </div>
         <div class="time-row" style="margin-bottom:0;">
-            <input type="datetime-local" id="dt-input" class="time-input" />
+            <input type="datetime-local" id="dt-input" class="time-input" step="1" />
             <button id="btn-play" class="icon-btn" title="Animar avance de sombras (+1h/s)">
                 <i class="fas fa-play"></i>
             </button>
@@ -3736,7 +3736,7 @@
                 const eff = getEffectiveDate();
                 const tz = state.observer.tz || 'UTC';
                 const LE = window.LunarEphemeris;
-                document.getElementById('dt-input').value = LE.formatDateTimeLocalInTz(eff, tz);
+                document.getElementById('dt-input').value = LE.formatDateTimeLocalInTz(eff, tz, true);
                 const tzLabel = LE.getTzOffsetLabel(eff, tz);
                 document.getElementById('obs-tz-badge').textContent = tzLabel;
                 document.getElementById('time-card-title').textContent = `Hora Local (${tzLabel})`;
