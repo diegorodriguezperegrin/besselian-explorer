@@ -328,6 +328,70 @@
         .dock-title {
             font-family: var(--cosmos-font-heading), sans-serif;
             font-size: 0.72rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sky-live-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.69rem;
+            color: var(--cosmos-text-secondary, #94a3b8);
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .sky-live-check input {
+            accent-color: #ef4444;
+            cursor: pointer;
+            margin: 0;
+        }
+        .live-indicator-badge {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            border-radius: 20px;
+            padding: 1px 7px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .live-indicator-badge.active {
+            display: inline-flex;
+            animation: blinkLiveBadge 2s infinite ease-in-out;
+        }
+        @keyframes blinkLiveBadge {
+            0%, 100% { border-color: rgba(239, 68, 68, 0.35); box-shadow: 0 0 6px rgba(239, 68, 68, 0.15); }
+            50% { border-color: rgba(239, 68, 68, 0.78); box-shadow: 0 0 10px rgba(239, 68, 68, 0.38); }
+        }
+        .live-led {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 6px #ef4444;
+            flex-shrink: 0;
+            animation: blinkLiveLed 1.2s infinite ease-in-out;
+        }
+        @keyframes blinkLiveLed {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.85); }
+        }
+        .live-text {
+            font-family: var(--cosmos-font-heading), sans-serif;
+            font-size: 0.62rem;
+            font-weight: 700;
+            color: #ef4444;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            animation: blinkLiveText 1.2s infinite ease-in-out;
+        }
+        @keyframes blinkLiveText {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -1848,8 +1912,14 @@
     <!-- Cápsula flotante de reproducción temporal (centrada abajo, estilo SEE) -->
     <aside id="playback-dock" class="playback-dock" role="region" aria-label="Reproducción">
         <div class="playback-dock-top" title="Arrastrar para mover (doble clic para centrar)">
-            <span class="dock-title"><i class="fa-solid fa-clock" style="color:var(--cosmos-accent-blue);"></i> <span id="time-card-title">Hora Local</span> <span id="timelapse-status" style="font-family:var(--cosmos-font-mono),monospace;font-size:0.65rem;color:#38bdf8;"></span></span>
-            <button type="button" class="panel-toggle" id="btn-hide-dock" title="Minimizar reproductor" aria-label="Minimizar reproductor temporal" style="width:24px;height:24px;font-size:0.75rem;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <span class="dock-title"><i class="fa-solid fa-clock" style="color:var(--cosmos-accent-blue);"></i> <span id="time-card-title">Hora Local</span> <span id="timelapse-status" style="font-family:var(--cosmos-font-mono),monospace;font-size:0.65rem;color:#38bdf8;"></span><span id="live-indicator-badge" class="live-indicator-badge active" title="Modo en vivo (clic para pausar)"><span class="live-led"></span><span class="live-text">EN VIVO</span></span></span>
+            <div style="display:inline-flex;align-items:center;gap:6px;">
+                <label class="sky-live-check" title="Sincronizar en tiempo real con el reloj">
+                    <input type="checkbox" id="chk-live-mode" checked />
+                    <span>En vivo</span>
+                </label>
+                <button type="button" class="panel-toggle" id="btn-hide-dock" title="Minimizar reproductor" aria-label="Minimizar reproductor temporal" style="width:24px;height:24px;font-size:0.75rem;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            </div>
         </div>
         <div class="time-row" style="margin-bottom:0;">
             <input type="datetime-local" id="dt-input" class="time-input" />
@@ -1999,6 +2069,7 @@
                 hoursOffset: 0,
                 daysOffset: 0,
                 isPlaying: false,
+                isLive: true,
                 lastFrameMs: performance.now(),
                 lunarState: null,
                 riseSet: null,
@@ -2878,6 +2949,7 @@
                 }
 
                 state.isPlaying = false;
+                setLiveMode(false);
                 updatePlayButton();
                 const tz = state.observer.tz || 'UTC';
                 const city = shortCityName(state.observer);
@@ -2885,16 +2957,13 @@
                 if (preset.id === 'now') {
                     state.agendaFilter = 'all';
                     setActivePresetBtn('now');
-                    state.baseDate = new Date();
-                    state.hoursOffset = 0;
-                    state.daysOffset = 0;
+                    setLiveMode(true, { alignCamera: true });
                     showPresetNotice('');
-                    syncTimeControls();
-                    updateSimulation();
-                    alignCameraToEarth(false);
                     refreshAgenda();
                     return;
                 }
+
+                setLiveMode(false);
 
                 if (state.agendaFilter === preset.id) {
                     resetAgendaFilter();
@@ -3082,6 +3151,7 @@
                             listEl.querySelectorAll('.agenda-item').forEach(el => el.classList.remove('active'));
                             row.classList.add('active');
                             state.isPlaying = false;
+                            setLiveMode(false);
                             updatePlayButton();
                             if (ev.presetId) setActivePresetBtn(ev.presetId);
                             state.baseDate = new Date(date.getTime());
@@ -3415,6 +3485,7 @@
                 const labelMode = isMorning ? 'Amanecer (+3°)' : 'Atardecer (+3°)';
 
                 state.isPlaying = false;
+                setLiveMode(false);
                 updatePlayButton();
                 setActivePresetBtn('');
 
@@ -3730,6 +3801,29 @@
                 updateCatalogList();
             }
 
+            function updateLiveBadge() {
+                const badge = document.getElementById('live-indicator-badge');
+                const chk = document.getElementById('chk-live-mode');
+                if (badge) badge.classList.toggle('active', !!state.isLive);
+                if (chk) chk.checked = !!state.isLive;
+            }
+
+            function setLiveMode(enabled, opts = {}) {
+                state.isLive = !!enabled;
+                if (state.isLive) {
+                    state.isPlaying = false;
+                    updatePlayButton();
+                    state.baseDate = new Date();
+                    state.hoursOffset = 0;
+                    state.daysOffset = 0;
+                    lastLiveTickMs = performance.now();
+                    syncTimeControls();
+                    updateSimulation();
+                    if (opts.alignCamera) alignCameraToEarth(false);
+                }
+                updateLiveBadge();
+            }
+
             function updatePlayButton() {
                 const btn = document.getElementById('btn-play');
                 const status = document.getElementById('timelapse-status');
@@ -3738,8 +3832,17 @@
                 status.textContent = state.isPlaying ? '+1h / seg' : '';
             }
 
+            document.getElementById('chk-live-mode').addEventListener('change', (e) => {
+                setLiveMode(e.target.checked);
+            });
+
+            document.getElementById('live-indicator-badge').addEventListener('click', () => {
+                setLiveMode(!state.isLive);
+            });
+
             document.getElementById('dt-input').addEventListener('change', (e) => {
                 if (!e.target.value) return;
+                setLiveMode(false);
                 const tz = state.observer.tz || 'UTC';
                 state.baseDate = window.LunarEphemeris.parseDateTimeLocalInTz(e.target.value, tz);
                 state.hoursOffset = 0;
@@ -3751,6 +3854,7 @@
             });
 
             document.getElementById('slider-hours').addEventListener('input', (e) => {
+                setLiveMode(false);
                 state.hoursOffset = parseFloat(e.target.value);
                 setActivePresetBtn('');
                 syncTimeControls();
@@ -3758,6 +3862,7 @@
             });
 
             document.getElementById('slider-days').addEventListener('input', (e) => {
+                setLiveMode(false);
                 state.daysOffset = parseFloat(e.target.value);
                 setActivePresetBtn('');
                 syncTimeControls();
@@ -3765,6 +3870,7 @@
             });
 
             document.getElementById('btn-play').addEventListener('click', () => {
+                if (!state.isPlaying) setLiveMode(false);
                 state.isPlaying = !state.isPlaying;
                 updatePlayButton();
             });
@@ -3772,6 +3878,7 @@
             document.getElementById('btn-now').addEventListener('click', () => {
                 const nowPreset = (window.LUNAR_PRESETS_POC || []).find(p => p.id === 'now');
                 if (nowPreset) applyPreset(nowPreset);
+                else setLiveMode(true, { alignCamera: true });
             });
 
             document.getElementById('chk-observable-only').addEventListener('change', (e) => {
@@ -4210,6 +4317,7 @@
             let fpsFrames = 0;
             let fpsLastMs = performance.now();
             let lastSimUpdateMs = 0;
+            let lastLiveTickMs = 0;
             let lastPatchCheckMs = 0;
 
             function animate(nowMs) {
@@ -4229,6 +4337,13 @@
                         uniforms.uSunDir.value.set(ls.sunVec.x, ls.sunVec.y, ls.sunVec.z).normalize();
                         applyTopocentricDistanceScale(ls);
                     }
+                } else if (state.isLive && nowMs - lastLiveTickMs >= 1000) {
+                    lastLiveTickMs = nowMs;
+                    state.baseDate = new Date();
+                    state.hoursOffset = 0;
+                    state.daysOffset = 0;
+                    syncTimeControls();
+                    updateSimulation();
                 }
 
                 if (state.camAnim) {
