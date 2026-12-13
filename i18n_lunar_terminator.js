@@ -151,7 +151,24 @@
             'Separar en ventana flotante': 'Separar en finestra flotant',
             'Acoplar al panel izquierdo': 'Acoblar al panell esquerre',
             'Minimizar ventana': 'Minimitzar finestra',
-            'Abrir Catálogo Lunar 100': 'Obrir Catàleg Lunar 100'
+            'Abrir Catálogo Lunar 100': 'Obrir Catàleg Lunar 100',
+            'Claroscuro breve (~3,5 h)': 'Clarobscur breu (~3,5 h)',
+            'Montes Jura iluminados': 'Monts Jura il·luminats',
+            'Sombra en aguja al amanecer': 'Ombra en agulla a l\'alba',
+            'Arco de cráteres al amanecer': 'Arc de cràters a l\'alba',
+            'Terrazas y sombras de crestas': 'Terrasses i ombres de crestes',
+            'Limbo oeste expuesto de noche': 'Limbe oest exposat de nit',
+            'Las crestas iluminadas entre Werner, Blanchinus y Purbach forman una "X" brillante sobre el terminador durante ~4 horas.': 'Les crestes il·luminades entre Werner, Blanchinus i Purbach formen una "X" brillant sobre el terminador durant ~4 hores.',
+            'Simultánea a la X Lunar: la pared iluminada de Ukert y dos dorsales dibujan una "V" nítida al norte del ecuador.': 'Simultània a la X Lunar: la paret il·luminada d\'Ukert i dues dorsals dibuixen una "V" nítida al nord de l\'equador.',
+            'Los Montes Jura brillan como un arco dorado suspendido en la oscuridad antes de que el Sol ilumine el fondo de la bahía.': 'Els Monts Jura brillen com un arc daurat suspès en la foscor abans que el Sol il·lumini el fons de la badia.',
+            'Escarpadura de 110 km: al amanecer proyecta una aguja negra recta; al atardecer lunar resplandece como un filamento blanco.': 'Escarpadura de 110 km: a l\'alba projecta una agulla negra recta; a l\'ocàs lunar resplendeix com un filament blanc.',
+            'Cerrar ficha': 'Tancar fitxa',
+            'Arrastrar para mover (doble clic para devolver a su sitio)': 'Arrossegar per moure (doble clic per tornar al seu lloc)',
+            'Retroceder 1 día': 'Retrocedir 1 dia',
+            'Avanzar 1 día': 'Avançar 1 dia',
+            'Centrar vista desde la Tierra': 'Centrar vista des de la Terra',
+            'Ver próximas ventanas en Agenda': 'Veure properes finestres a l\'Agenda',
+            'Velocidad de reproducción (clic para ciclar)': 'Velocitat de reproducció (clic per canviar)'
         },
         en: {
             'Portal': 'Portal',
@@ -299,7 +316,24 @@
             'Separar en ventana flotante': 'Detach into floating window',
             'Acoplar al panel izquierdo': 'Dock to left panel',
             'Minimizar ventana': 'Minimize window',
-            'Abrir Catálogo Lunar 100': 'Open Lunar 100 Catalog'
+            'Abrir Catálogo Lunar 100': 'Open Lunar 100 Catalog',
+            'Claroscuro breve (~3,5 h)': 'Brief clair-obscur (~3.5 h)',
+            'Montes Jura iluminados': 'Sunlit Montes Jura arc',
+            'Sombra en aguja al amanecer': 'Needle shadow at sunrise',
+            'Arco de cráteres al amanecer': 'Crater arc at sunrise',
+            'Terrazas y sombras de crestas': 'Terraces and ridge shadows',
+            'Limbo oeste expuesto de noche': 'Western limb exposed at night',
+            'Las crestas iluminadas entre Werner, Blanchinus y Purbach forman una "X" brillante sobre el terminador durante ~4 horas.': 'Sunlit ridges between Werner, Blanchinus, and Purbach form a bright "X" along the terminator for ~4 hours.',
+            'Simultánea a la X Lunar: la pared iluminada de Ukert y dos dorsales dibujan una "V" nítida al norte del ecuador.': 'Simultaneous with the Lunar X: Ukert\'s sunlit rim and two ridges trace a sharp "V" north of the equator.',
+            'Los Montes Jura brillan como un arco dorado suspendido en la oscuridad antes de que el Sol ilumine el fondo de la bahía.': 'Montes Jura glow as a golden arc suspended in darkness before sunlight reaches the bay floor.',
+            'Escarpadura de 110 km: al amanecer proyecta una aguja negra recta; al atardecer lunar resplandece como un filamento blanco.': '110 km fault scarp: casts a straight black needle shadow at sunrise and gleams as a white filament at sunset.',
+            'Cerrar ficha': 'Close card',
+            'Arrastrar para mover (doble clic para devolver a su sitio)': 'Drag to move (double-click to reset position)',
+            'Retroceder 1 día': 'Step back 1 day',
+            'Avanzar 1 día': 'Step forward 1 day',
+            'Centrar vista desde la Tierra': 'Center Earth view',
+            'Ver próximas ventanas en Agenda': 'View upcoming windows in Agenda',
+            'Velocidad de reproducción (clic para ciclar)': 'Playback speed (click to cycle)'
         }
     };
 
@@ -326,7 +360,9 @@
             [/^En crepúsculo · (.+)$/, 'Al crepuscle · $1'],
             [/^Usar coordenadas: (.+)$/, 'Usar coordenades: $1'],
             [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Clic per cercar ciutat o observatori...'],
-            [/^Rotación Δ (.+)$/, 'Rotació Δ $1']
+            [/^Rotación Δ (.+)$/, 'Rotació Δ $1'],
+            [/^Luna (-?\d+)° (.+)$/, 'Lluna $1° $2'],
+            [/^Ver próximas (\d+) fechas de (.+)$/, 'Veure properes $1 dates de $2']
         ],
         en: [
             [/^Solo visibles de noche desde (.+)$/, 'Nighttime visible only from $1'],
@@ -351,7 +387,9 @@
             [/^Usar coordenadas: (.+)$/, 'Use coordinates: $1'],
             [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Click to search city or observatory...'],
             [/^Rotación Δ (.+)$/, 'Rotation Δ $1'],
-            [/^Geoc\. (.+)$/, 'Geo. $1']
+            [/^Geoc\. (.+)$/, 'Geo. $1'],
+            [/^Luna (-?\d+)° (.+)$/, 'Moon $1° $2'],
+            [/^Ver próximas (\d+) fechas de (.+)$/, 'View next $1 dates for $2']
         ]
     };
 
