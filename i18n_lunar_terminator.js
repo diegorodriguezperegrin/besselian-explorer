@@ -333,7 +333,7 @@
             'Exageración topográfica': 'Relief exaggeration',
             '1.0× (Real)': '1.0× (True)',
             'Catálogo Lunar 100': 'Lunar 100 Catalog',
-            'Agenda y Catálogo Lunar 100': 'Lunar 100 Agenda & Catalog',
+            'Agenda y Catálogo Lunar 100': 'Agenda & Lunar 100 Catalog',
             'Catálogo': 'Catalog',
             'Buscar L15, Clavius, domo, rima...': 'Search L15, Clavius, dome, rille...',
             'Todo el equipo': 'All equipment',
