@@ -691,46 +691,63 @@
      */
     function findNextObservableLibration(startDate, direction, observer, opts) {
         const cfg = opts || {};
-        const minMoonAlt = cfg.minMoonAlt != null ? cfg.minMoonAlt : 12;
+        const isWest = direction === 'west';
+        const targetLat = cfg.lat != null ? cfg.lat : (isWest ? -19.4 : 18.0);
+        const targetLon = cfg.lon != null ? cfg.lon : (isWest ? -92.8 : 59.0);
+        const minSunElev = cfg.minSunElev != null ? cfg.minSunElev : 1.0;
+        const minMoonAlt = cfg.minMoonAlt != null ? cfg.minMoonAlt : 10;
         const maxSunAlt = cfg.maxSunAlt != null ? cfg.maxSunAlt : -6;
         const startMs = (startDate instanceof Date) ? startDate.getTime() : new Date(startDate).getTime();
-        const stepMs = 4 * 3600 * 1000;
-        const totalSteps = Math.ceil((180 * 24) / 4);
-        const isWest = direction === 'west';
+        const stepMs = 3 * 3600 * 1000;
+        const totalSteps = Math.ceil((365 * 24) / 3);
 
         let bestObs = null;
         let bestScore = -1e9;
         let bestAny = null;
         let bestAnyLib = -1e9;
+        let bestAnyGood = null;
+        let bestAnyGoodLib = -1e9;
+        let anyGoodClosed = false;
 
         for (let i = 0; i <= totalSteps; i++) {
             const d = new Date(startMs + i * stepMs);
             const st = computeLunarState(d);
-            const libMag = isWest ? -st.librationLonDeg : st.librationLonDeg;
-            const minIllum = isWest ? 0.55 : 0.20;
+            const light = getFeatureLighting(targetLat, targetLon, st);
+            if (light.sunElevDeg < minSunElev) continue;
 
-            if (libMag > bestAnyLib && st.illuminatedFraction >= minIllum) {
+            const libMag = isWest ? -st.librationLonDeg : st.librationLonDeg;
+
+            if (!anyGoodClosed) {
+                if (libMag >= 4.5 && libMag > bestAnyGoodLib) {
+                    bestAnyGoodLib = libMag;
+                    bestAnyGood = { date: d, obs: computeObserverState(d, observer) };
+                } else if (bestAnyGood && d.getTime() > bestAnyGood.date.getTime() + 3 * 86400 * 1000) {
+                    anyGoodClosed = true;
+                }
+            }
+            if (!bestAnyGood && libMag > bestAnyLib) {
                 bestAnyLib = libMag;
                 bestAny = { date: d, obs: computeObserverState(d, observer) };
             }
 
-            if (libMag >= 5.2 && st.illuminatedFraction >= minIllum) {
+            if (libMag >= 4.2) {
                 const obs = computeObserverState(d, observer);
+                const topoLight = getFeatureLighting(targetLat, targetLon, obs);
                 const topoMag = isWest ? -obs.topoLibrationLonDeg : obs.topoLibrationLonDeg;
-                if (topoMag >= 5.5 && obs.moonAltDeg >= minMoonAlt && obs.sunAltDeg <= maxSunAlt) {
-                    const score = topoMag * 10 + Math.min(obs.moonAltDeg, 50) * 0.2 - i * 0.015;
+                if (topoMag >= 5.0 && topoLight.isVisibleFromEarth && topoLight.sunElevDeg >= minSunElev && obs.moonAltDeg >= minMoonAlt && obs.sunAltDeg <= maxSunAlt) {
+                    const score = topoMag * 10 + Math.min(obs.moonAltDeg, 50) * 0.2 - Math.max(0, topoLight.sunElevDeg - 25) * 0.12 - i * 0.01;
                     if (score > bestScore) {
                         bestScore = score;
                         bestObs = { date: d, peakDate: d, offsetHours: 0, obs };
                     }
                     // Devolver el primer ciclo favorable tras encontrar su máximo cercano
-                    if (bestObs && i * stepMs > (bestObs.date.getTime() - startMs) + 3 * 86400 * 1000) {
+                    if (bestObs && d.getTime() > bestObs.date.getTime() + 3 * 86400 * 1000) {
                         break;
                     }
                 }
             }
         }
-        return { nextAny: bestAny, nextObservable: bestObs };
+        return { nextAny: bestAnyGood || bestAny, nextObservable: bestObs };
     }
 
     /**

@@ -271,7 +271,7 @@
         {
             id: 'agenda-lunar-x',
             presetId: 'lunar-x',
-            title: 'X Lunar y V Lunar',
+            title: 'Lunar X & V (CL1 / CL2)',
             subtitle: 'Claroscuro breve (~3,5 h)',
             kind: 'colongitude',
             colong: 358.6,
@@ -282,7 +282,7 @@
         {
             id: 'agenda-golden-handle',
             presetId: 'golden-handle',
-            title: 'Mango Dorado (Sinus Iridum)',
+            title: 'Sinus Iridum (CL3 / L14)',
             subtitle: 'Montes Jura iluminados',
             kind: 'colongitude',
             colong: 34.2,
@@ -293,7 +293,7 @@
         {
             id: 'agenda-rupes-recta',
             presetId: 'rupes-recta',
-            title: 'Rupes Recta (Muro Recto)',
+            title: 'Rupes Recta (CL4 / L15)',
             subtitle: 'Sombra en aguja al amanecer',
             kind: 'colongitude',
             colong: 9.5,
@@ -304,7 +304,7 @@
         {
             id: 'agenda-clavius',
             presetId: 'clavius-tycho',
-            title: 'Clavius y Tycho (L9 / L6)',
+            title: 'Clavius & Tycho (L9 / L6)',
             subtitle: 'Arco de cráteres al amanecer',
             kind: 'colongitude',
             colong: 14.5,
@@ -315,7 +315,7 @@
         {
             id: 'agenda-copernicus',
             presetId: 'copernicus',
-            title: 'Copérnico y Apeninos (L5 / L4)',
+            title: 'Copernicus & Montes Apenninus (L5 / L4)',
             subtitle: 'Terrazas y sombras de crestas',
             kind: 'colongitude',
             colong: 21.5,
@@ -326,7 +326,7 @@
         {
             id: 'agenda-mare-orientale',
             presetId: 'mare-orientale',
-            title: 'Cuenca Orientale (L80 · Lib. O)',
+            title: 'Mare Orientale (L80 · Lib. W)',
             subtitle: 'Limbo oeste expuesto de noche',
             kind: 'libration',
             direction: 'west',
