@@ -4,6 +4,53 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lunar Terminator Explorer — Simulador del Terminador Lunar 3D | Cosmos Mataró</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050811'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%231e293b'/%3E%3Cpath d='M32 14 A18 18 0 0 1 32 50 Z' fill='%23e2e8f0'/%3E%3Cline x1='32' y1='14' x2='32' y2='50' stroke='%2338bdf8' stroke-width='1.5' opacity='0.65'/%3E%3C/svg%3E" />
+    <meta name="description" content="Simulador astronómico 3D del terminador lunar con topografía real NASA LOLA y albedo LROC: fases, libración, sombras rasantes en cráteres y catálogo Lunar 100 por Cosmos Mataró." />
+    <link rel="canonical" href="https://diegorodriguezperegrin.github.io/besselian-explorer/lunarterminatorexplorer.html" />
+    <meta name="theme-color" content="#04070f" />
+    <meta name="author" content="Cosmos Mataró" />
+
+    <!-- Open Graph / Facebook / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cosmos Mataró" />
+    <meta property="og:locale" content="ca_ES" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://diegorodriguezperegrin.github.io/besselian-explorer/lunarterminatorexplorer.html" />
+    <meta property="og:title" content="Lunar Terminator Explorer — Simulador del Terminador Lunar 3D | Cosmos Mataró" />
+    <meta property="og:description" content="Simulador astronómico 3D del terminador lunar con topografía NASA LOLA y albedo LROC: sombras rasantes, libración y catálogo Lunar 100." />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Lunar Terminator Explorer — Simulador del Terminador Lunar 3D | Cosmos Mataró" />
+    <meta name="twitter:description" content="Simulador astronómico 3D del terminador lunar con topografía NASA LOLA, sombras rasantes y catálogo Lunar 100." />
+
+    <!-- Datos estructurados JSON-LD -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Lunar Terminator Explorer",
+      "alternateName": "Simulador del Terminador Lunar 3D — Cosmos Mataró",
+      "url": "https://diegorodriguezperegrin.github.io/besselian-explorer/lunarterminatorexplorer.html",
+      "description": "Simulador astronómico 3D del terminador lunar con topografía real NASA LOLA y albedo LROC: fases, libración, sombras rasantes en cráteres y catálogo Lunar 100.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires WebGL and JavaScript",
+      "inLanguage": ["ca", "es", "en"],
+      "isAccessibleForFree": true,
+      "author": {
+        "@type": "Organization",
+        "name": "Cosmos, Grup d'Astronomia de Mataró",
+        "url": "https://www.cosmosmataro.org"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cosmos, Grup d'Astronomia de Mataró",
+        "url": "https://www.cosmosmataro.org"
+      }
+    }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -2196,7 +2243,7 @@
                 </div>
                 <div class="slider-group" style="margin-top:9px;">
                     <div class="slider-head">
-                        <span>Exageración topográfica</span>
+                        <label for="slider-relief">Exageración topográfica</label>
                         <span class="val" id="lbl-relief">1.0× (Real)</span>
                     </div>
                     <input type="range" id="slider-relief" min="0.5" max="2.5" step="0.1" value="1.0" />
@@ -2213,7 +2260,7 @@
             <button type="button" class="panel-toggle" id="btn-hide-dock" title="Minimizar reproductor" aria-label="Minimizar reproductor temporal" style="width:24px;height:24px;font-size:0.75rem;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         </div>
         <div class="time-row" style="margin-bottom:0;">
-            <input type="datetime-local" id="dt-input" class="time-input" step="1" />
+            <input type="datetime-local" id="dt-input" class="time-input" step="1" aria-labelledby="time-card-title" />
         </div>
         <div class="playback-dock-bottom">
             <span id="speed-indicator-badge" class="speed-indicator-badge" title="Velocidad de reproducción (clic para ciclar)">1x</span>
