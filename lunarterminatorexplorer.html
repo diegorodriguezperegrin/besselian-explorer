@@ -2220,16 +2220,16 @@
 
                 <div class="toggle-list" style="margin-top:10px;">
                     <label class="toggle-row">
-                        <span>Sombras 3D reales (Raymarching LOLA)</span>
-                        <input type="checkbox" id="chk-raymarch" checked />
-                    </label>
-                    <label class="toggle-row">
                         <span>Luz cenicienta (Earthshine)</span>
                         <input type="checkbox" id="chk-earthshine" checked />
                     </label>
                     <label class="toggle-row">
                         <span>Etiquetas de accidentes</span>
                         <input type="checkbox" id="chk-labels" checked />
+                    </label>
+                    <label class="toggle-row" id="labels-optimal-row">
+                        <span>Sólo etiquetas de óptimos</span>
+                        <input type="checkbox" id="chk-labels-optimal-only" />
                     </label>
                     <div class="slider-group" id="labels-opacity-group" style="margin:2px 0 6px;">
                         <div class="slider-head">
@@ -2249,6 +2249,10 @@
                     <label class="toggle-row">
                         <span>Modo Noche Rojo (campo)</span>
                         <input type="checkbox" id="chk-night-red" />
+                    </label>
+                    <label class="toggle-row">
+                        <span>Sombras 3D reales (Raymarching LOLA)</span>
+                        <input type="checkbox" id="chk-raymarch" checked />
                     </label>
                 </div>
                 <div class="slider-group" style="margin-top:9px;">
@@ -2430,6 +2434,7 @@
                 unifiedTab: 'agenda',
                 l100Detached: false,
                 showLabels: true,
+                optimalLabelsOnly: false,
                 showHudOnClick: true,
                 camAnim: null,
                 currentRollRad: 0,
@@ -4062,7 +4067,9 @@
                 labelNodes.forEach((node) => {
                     const dot = node.vec.dot(camDir);
                     const isSelected = !state.inspectedPoint && state.selectedFeature && state.selectedFeature.id === node.feat.id;
-                    const eligibleZoom = isSelected || node.isOptimal || node.feat.landmark || camDist < 2.15;
+                    const eligibleZoom = state.optimalLabelsOnly
+                        ? (isSelected || node.isOptimal)
+                        : (isSelected || node.isOptimal || node.feat.landmark || camDist < 2.15);
                     if (!state.showLabels || dot < 0.16 || !eligibleZoom) {
                         node.el.style.display = 'none';
                         return;
@@ -4343,8 +4350,16 @@
                 state.showLabels = e.target.checked;
                 const grp = document.getElementById('labels-opacity-group');
                 const sld = document.getElementById('slider-labels-transparency');
+                const optRow = document.getElementById('labels-optimal-row');
+                const optChk = document.getElementById('chk-labels-optimal-only');
                 if (sld) sld.disabled = !state.showLabels;
                 if (grp) grp.style.opacity = state.showLabels ? '1' : '0.45';
+                if (optChk) optChk.disabled = !state.showLabels;
+                if (optRow) optRow.style.opacity = state.showLabels ? '1' : '0.45';
+            });
+
+            document.getElementById('chk-labels-optimal-only').addEventListener('change', (e) => {
+                state.optimalLabelsOnly = e.target.checked;
             });
 
             document.getElementById('slider-labels-transparency').addEventListener('input', (e) => {
