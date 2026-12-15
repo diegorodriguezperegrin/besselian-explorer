@@ -99,6 +99,9 @@
             overflow: hidden;
             z-index: 4;
         }
+        #labels-overlay.is-fully-transparent .moon-label {
+            pointer-events: none;
+        }
 
         .moon-label {
             position: absolute;
@@ -2228,6 +2231,13 @@
                         <span>Etiquetas de accidentes</span>
                         <input type="checkbox" id="chk-labels" checked />
                     </label>
+                    <div class="slider-group" id="labels-opacity-group" style="margin:2px 0 6px;">
+                        <div class="slider-head">
+                            <label for="slider-labels-transparency">Transparencia de rótulos</label>
+                            <span class="val" id="lbl-labels-transparency">0%</span>
+                        </div>
+                        <input type="range" id="slider-labels-transparency" min="0" max="100" step="5" value="0" />
+                    </div>
                     <label class="toggle-row">
                         <span>Mostrar ficha al hacer clic</span>
                         <input type="checkbox" id="chk-show-hud-on-click" checked />
@@ -2246,7 +2256,7 @@
                         <label for="slider-relief">Exageración topográfica</label>
                         <span class="val" id="lbl-relief">1.0× (Real)</span>
                     </div>
-                    <input type="range" id="slider-relief" min="0.5" max="2.5" step="0.1" value="1.0" />
+                    <input type="range" id="slider-relief" min="1.0" max="2.5" step="0.1" value="1.0" />
                 </div>
             </div>
             <div class="viz-panel-footer" id="fps-pill">LROC + LOLA 4K</div>
@@ -4331,6 +4341,18 @@
 
             document.getElementById('chk-labels').addEventListener('change', (e) => {
                 state.showLabels = e.target.checked;
+                const grp = document.getElementById('labels-opacity-group');
+                const sld = document.getElementById('slider-labels-transparency');
+                if (sld) sld.disabled = !state.showLabels;
+                if (grp) grp.style.opacity = state.showLabels ? '1' : '0.45';
+            });
+
+            document.getElementById('slider-labels-transparency').addEventListener('input', (e) => {
+                const transp = parseInt(e.target.value, 10) || 0;
+                const opacity = Math.max(0, Math.min(1, (100 - transp) / 100));
+                labelsOverlay.style.opacity = String(opacity);
+                labelsOverlay.classList.toggle('is-fully-transparent', transp >= 100);
+                document.getElementById('lbl-labels-transparency').textContent = `${transp}%`;
             });
 
             document.getElementById('chk-show-hud-on-click').addEventListener('change', (e) => {
