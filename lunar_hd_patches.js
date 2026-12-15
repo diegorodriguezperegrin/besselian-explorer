@@ -15,12 +15,12 @@
         "width": 960,
         "height": 704,
         "metersPerPixel": 435,
-        "demUrl": "assets/moon_poc/patches/lunar_x_rupes_recta_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/lunar_x_rupes_recta_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/lunar_x_rupes_recta_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/lunar_x_rupes_recta_albedo.webp"
     },
     {
         "id": "sinus_iridum",
-        "label": "Sinus Iridum (Mango Dorado)",
+        "label": "Sinus Iridum (Golden Handle)",
         "latMin": 41.0,
         "latMax": 51.0,
         "lonMin": -37.0,
@@ -28,8 +28,8 @@
         "width": 768,
         "height": 640,
         "metersPerPixel": 329,
-        "demUrl": "assets/moon_poc/patches/sinus_iridum_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/sinus_iridum_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/sinus_iridum_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/sinus_iridum_albedo.webp"
     },
     {
         "id": "plato_alpes",
@@ -41,8 +41,8 @@
         "width": 1088,
         "height": 640,
         "metersPerPixel": 311,
-        "demUrl": "assets/moon_poc/patches/plato_alpes_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/plato_alpes_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/plato_alpes_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/plato_alpes_albedo.webp"
     },
     {
         "id": "clavius",
@@ -54,8 +54,8 @@
         "width": 768,
         "height": 512,
         "metersPerPixel": 251,
-        "demUrl": "assets/moon_poc/patches/clavius_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/clavius_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/clavius_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/clavius_albedo.webp"
     },
     {
         "id": "tycho",
@@ -67,12 +67,12 @@
         "width": 640,
         "height": 512,
         "metersPerPixel": 347,
-        "demUrl": "assets/moon_poc/patches/tycho_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/tycho_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/tycho_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/tycho_albedo.webp"
     },
     {
         "id": "copernicus",
-        "label": "Copérnico",
+        "label": "Copernicus",
         "latMin": 6.0,
         "latMax": 14.0,
         "lonMin": -24.0,
@@ -80,8 +80,8 @@
         "width": 576,
         "height": 512,
         "metersPerPixel": 467,
-        "demUrl": "assets/moon_poc/patches/copernicus_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/copernicus_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/copernicus_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/copernicus_albedo.webp"
     },
     {
         "id": "lunar_v_hyginus",
@@ -93,12 +93,12 @@
         "width": 704,
         "height": 512,
         "metersPerPixel": 469,
-        "demUrl": "assets/moon_poc/patches/lunar_v_hyginus_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/lunar_v_hyginus_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/lunar_v_hyginus_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/lunar_v_hyginus_albedo.webp"
     },
     {
         "id": "aristarchus_schroteri",
-        "label": "Aristarco y Vallis Schröteri",
+        "label": "Aristarchus y Vallis Schröteri",
         "latMin": 21.0,
         "latMax": 29.0,
         "lonMin": -54.0,
@@ -106,8 +106,8 @@
         "width": 640,
         "height": 512,
         "metersPerPixel": 429,
-        "demUrl": "assets/moon_poc/patches/aristarchus_schroteri_dem_rg16.png",
-        "albedoUrl": "assets/moon_poc/patches/aristarchus_schroteri_albedo.jpg"
+        "demUrl": "assets/moon_poc/patches/aristarchus_schroteri_dem_rg16.webp",
+        "albedoUrl": "assets/moon_poc/patches/aristarchus_schroteri_albedo.webp"
     }
 ];
 })(typeof window !== 'undefined' ? window : globalThis);
