@@ -49,7 +49,7 @@
             id: 'golden-handle',
             code: 'CL3',
             lunar100Num: null,
-            name: 'Golden Handle (Sinus Iridum)',
+            name: 'Manecilla dorada (Sinus Iridum)',
             type: 'Claroscuro',
             lat: 44.1,
             lon: -31.7,
@@ -212,7 +212,7 @@
         },
         {
             id: 'golden-handle',
-            label: 'Golden Handle',
+            label: 'Manecilla dorada',
             icon: 'fa-moon',
             targetColong: 34.2,
             windowHours: 3.0,

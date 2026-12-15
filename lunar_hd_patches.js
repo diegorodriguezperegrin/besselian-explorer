@@ -20,7 +20,7 @@
     },
     {
         "id": "sinus_iridum",
-        "label": "Sinus Iridum (Golden Handle)",
+        "label": "Sinus Iridum (Manecilla dorada)",
         "latMin": 41.0,
         "latMax": 51.0,
         "lonMin": -37.0,
