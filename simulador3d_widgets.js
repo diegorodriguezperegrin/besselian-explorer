@@ -38,18 +38,57 @@
         }
 
 // --- 10. INTERFAZ DE USUARIO E INTERACCIÓN ---
+        const TIME_SPEED_STEPS = [0.25, 0.5, 1, 2, 5, 10];
+
+        function formatTimeScaleLabel(v) {
+            if (Math.abs(v - Math.round(v)) < 1e-6) return `${Math.round(v)}x`;
+            return `${Number(v.toFixed(2))}x`;
+        }
+
+        function updateSpeedUI() {
+            const valEl = document.getElementById('val-time-scale');
+            if (valEl) valEl.innerText = formatTimeScaleLabel(multipliers.timeScale);
+            const rewBtn = document.getElementById('btn-rewind');
+            const fastBtn = document.getElementById('btn-fast-forward');
+            if (rewBtn) rewBtn.style.opacity = (multipliers.timeScale <= TIME_SPEED_STEPS[0] + 1e-6) ? '0.4' : '1';
+            if (fastBtn) fastBtn.style.opacity = (multipliers.timeScale >= TIME_SPEED_STEPS[TIME_SPEED_STEPS.length - 1] - 1e-6) ? '0.4' : '1';
+        }
+
         function togglePlay() {
             isPlaying = !isPlaying;
             const btn = document.getElementById('btn-play');
             if (btn) {
-                btn.innerHTML = isPlaying ? '<i class="fa-solid fa-pause" style="margin-right: 4px;"></i> Pausar' : '<i class="fa-solid fa-play" style="margin-right: 4px;"></i> Reanudar';
-                btn.className = isPlaying ? "btn btn-primary" : "btn btn-primary btn-danger";
+                btn.innerHTML = isPlaying
+                    ? '<i class="fa-solid fa-pause" aria-hidden="true"></i>'
+                    : '<i class="fa-solid fa-play" aria-hidden="true"></i>';
+                btn.className = 'player-segment-btn play-main';
             }
         }
 
         function updateTimeScale(val) {
             multipliers.timeScale = parseFloat(val);
-            document.getElementById('val-time-scale').innerText = multipliers.timeScale.toFixed(1) + 'x';
+            updateSpeedUI();
+        }
+
+        function changeTimeScaleStep(dir) {
+            const cur = multipliers.timeScale;
+            let idx = TIME_SPEED_STEPS.findIndex(s => Math.abs(s - cur) < 1e-6);
+            let nextIdx = 2; // 1x por defecto
+            if (idx !== -1) {
+                nextIdx = Math.max(0, Math.min(TIME_SPEED_STEPS.length - 1, idx + dir));
+            } else if (dir > 0) {
+                nextIdx = TIME_SPEED_STEPS.findIndex(s => s > cur + 1e-6);
+                if (nextIdx === -1) nextIdx = TIME_SPEED_STEPS.length - 1;
+            } else {
+                nextIdx = 0;
+                for (let i = TIME_SPEED_STEPS.length - 1; i >= 0; i--) {
+                    if (TIME_SPEED_STEPS[i] < cur - 1e-6) {
+                        nextIdx = i;
+                        break;
+                    }
+                }
+            }
+            updateTimeScale(TIME_SPEED_STEPS[nextIdx]);
         }
 
         function updateSpeed(type, val) {
@@ -215,6 +254,24 @@
             updatePositionsAndTilts();
         }
 
+        function updateMoonOrbitScale(val) {
+            const scale = Math.max(1.0, Math.min(3.0, parseFloat(val) || 1.0));
+            currentScale.moonOrbitRadius = VISUAL_SCALE.moonOrbitRadius * scale;
+            const label = document.getElementById('val-moon-orbit-scale');
+            if (label) label.innerText = scale.toFixed(1) + 'x';
+            if (typeof updateShadowFrustum === 'function') updateShadowFrustum();
+            if (typeof eclipseSectorsMesh !== 'undefined' && eclipseSectorsMesh) {
+                scene.remove(eclipseSectorsMesh);
+                if (typeof dispose3DObject === 'function') dispose3DObject(eclipseSectorsMesh);
+                eclipseSectorsMesh = createEclipseSectorsMesh();
+                eclipseSectorsMesh.visible = showHelpers.eclipseSectors;
+                eclipseSectorsMesh.rotation.y = states.precessionMoon;
+                scene.add(eclipseSectorsMesh);
+            }
+            if (typeof clearTrajectoryTrails === 'function') clearTrajectoryTrails();
+            updatePositionsAndTilts();
+        }
+
         function updateNutationAmplitude(val) {
             nutationAmplitude = parseFloat(val);
             document.getElementById('val-nutation-amplitude').innerText = parseFloat(val).toFixed(1) + '°';
@@ -275,20 +332,24 @@
             isPlaying = true;
             
             // Reset sliders UI
-            document.getElementById('slider-time-scale').value = 1.0;
+            const sliderTimeScale = document.getElementById('slider-time-scale');
+            if (sliderTimeScale) sliderTimeScale.value = 1.0;
             document.getElementById('slider-obliq-earth').value = 23.4;
             document.getElementById('slider-inc-moon').value = 5.1;
 
             // Reset labels UI
-            document.getElementById('val-time-scale').innerText = '1.0x';
+            updateTimeScale(1.0);
             document.getElementById('val-obliq-earth').innerText = '23.4°';
             document.getElementById('val-inc-moon').innerText = '5.1°';
             document.getElementById('slider-ecc-moon').value = 0.055;
             document.getElementById('val-ecc-moon').innerText = '0.055';
 
             document.getElementById('check-tidal-lock').checked = true;
-            document.getElementById('btn-play').innerText = "Pausar";
-            document.getElementById('btn-play').className = "btn btn-primary";
+            const btnPlay = document.getElementById('btn-play');
+            if (btnPlay) {
+                btnPlay.innerHTML = '<i class="fa-solid fa-pause" aria-hidden="true"></i>';
+                btnPlay.className = 'player-segment-btn play-main';
+            }
             
             // Starfield and Celestial Grid reset
             if (document.getElementById('check-show-constellations')) document.getElementById('check-show-constellations').checked = true;
@@ -308,9 +369,23 @@
             
             // Scale reset
             currentScale = { ...VISUAL_SCALE };
+            const moonOrbitScaleSlider = document.getElementById('slider-moon-orbit-scale');
+            if (moonOrbitScaleSlider) moonOrbitScaleSlider.value = 1.0;
+            const moonOrbitScaleVal = document.getElementById('val-moon-orbit-scale');
+            if (moonOrbitScaleVal) moonOrbitScaleVal.innerText = '1.0x';
+            if (typeof eclipseSectorsMesh !== 'undefined' && eclipseSectorsMesh) {
+                scene.remove(eclipseSectorsMesh);
+                if (typeof dispose3DObject === 'function') dispose3DObject(eclipseSectorsMesh);
+                eclipseSectorsMesh = createEclipseSectorsMesh();
+                eclipseSectorsMesh.visible = showHelpers.eclipseSectors;
+                eclipseSectorsMesh.rotation.y = states.precessionMoon;
+                scene.add(eclipseSectorsMesh);
+            }
             
             // Reset shadow camera properties
-            if (shadowLight && shadowLight.shadow && shadowLight.shadow.camera) {
+            if (typeof updateShadowFrustum === 'function') {
+                updateShadowFrustum();
+            } else if (shadowLight && shadowLight.shadow && shadowLight.shadow.camera) {
                 shadowLight.shadow.camera.left = -35;
                 shadowLight.shadow.camera.right = 35;
                 shadowLight.shadow.camera.top = 35;
@@ -407,12 +482,68 @@
         const btnToggleRight = document.getElementById('btn-toggle-right');
         const btnReopenLeft = document.getElementById('btn-reopen-left');
         const btnReopenRight = document.getElementById('btn-reopen-right');
+        const btnReopenDock = document.getElementById('btn-reopen-dock');
 
         function syncTopNavPosition() {
-            if (!panelLeft) return;
-            const leftOpen = panelLeft.style.display !== 'none';
-            const rightClosed = panelRight && panelRight.style.display === 'none';
-            panelLeft.classList.toggle('has-left-pills', !!(leftOpen && rightClosed));
+            const navBar = document.getElementById('top-nav-bar');
+            const dock = document.getElementById('playback-dock');
+            const leftOpen = !!(panelLeft && panelLeft.style.display !== 'none');
+            const rightOpen = !!(panelRight && panelRight.style.display !== 'none');
+            const dockOpen = !!(dock && !dock.classList.contains('collapsed'));
+            const isSmall = window.innerWidth <= 900;
+
+            if (btnReopenLeft) btnReopenLeft.style.display = leftOpen ? 'none' : 'inline-flex';
+            if (btnReopenRight) btnReopenRight.style.display = rightOpen ? 'none' : 'inline-flex';
+            if (btnReopenDock) btnReopenDock.style.display = dockOpen ? 'none' : 'inline-flex';
+
+            if (!navBar) return;
+            navBar.style.left = '15px';
+
+            if (leftOpen && panelLeft) {
+                if (btnReopenLeft) {
+                    btnReopenLeft.style.position = '';
+                    btnReopenLeft.style.top = '';
+                    btnReopenLeft.style.left = '';
+                    btnReopenLeft.style.zIndex = '';
+                }
+                if (!isSmall && (!rightOpen || !dockOpen)) {
+                    const targetMaxH = `${Math.max(220, window.innerHeight - 30 - (navBar.offsetHeight || 40) - 8)}px`;
+                    if (panelLeft.style.maxHeight !== targetMaxH) panelLeft.style.maxHeight = targetMaxH;
+                } else if (panelLeft.style.maxHeight) {
+                    panelLeft.style.maxHeight = '';
+                }
+                const sideBottom = panelLeft.offsetTop + panelLeft.offsetHeight;
+                navBar.style.top = `${sideBottom + 8}px`;
+            } else if (isSmall && rightOpen && panelRight) {
+                if (panelLeft && panelLeft.style.maxHeight) panelLeft.style.maxHeight = '';
+                if (btnReopenLeft) {
+                    btnReopenLeft.style.position = 'fixed';
+                    btnReopenLeft.style.top = '15px';
+                    btnReopenLeft.style.left = '15px';
+                    btnReopenLeft.style.zIndex = '1350';
+                }
+                const rightBottom = panelRight.offsetTop + panelRight.offsetHeight;
+                navBar.style.top = `${rightBottom + 8}px`;
+            } else {
+                if (panelLeft && panelLeft.style.maxHeight) panelLeft.style.maxHeight = '';
+                if (btnReopenLeft) {
+                    btnReopenLeft.style.position = '';
+                    btnReopenLeft.style.top = '';
+                    btnReopenLeft.style.left = '';
+                    btnReopenLeft.style.zIndex = '';
+                }
+                navBar.style.top = '15px';
+            }
+        }
+
+        function togglePlaybackDock(open) {
+            const dock = document.getElementById('playback-dock');
+            if (dock) {
+                dock.classList.toggle('collapsed', !open);
+                if (open && typeof clampPlaybackDock === 'function') clampPlaybackDock();
+            }
+            if (btnReopenDock) btnReopenDock.style.display = open ? 'none' : 'inline-flex';
+            syncTopNavPosition();
         }
 
         function openLeftPanel() {
@@ -448,7 +579,106 @@
         }
 
         window.addEventListener('resize', syncTopNavPosition);
+        if (typeof ResizeObserver !== 'undefined') {
+            let navRaf = 0;
+            const ro = new ResizeObserver(() => {
+                if (navRaf) cancelAnimationFrame(navRaf);
+                navRaf = requestAnimationFrame(() => {
+                    navRaf = 0;
+                    syncTopNavPosition();
+                });
+            });
+            if (panelLeft) ro.observe(panelLeft);
+            if (panelRight) ro.observe(panelRight);
+        }
         syncTopNavPosition();
+        updateSpeedUI();
+
+        function clampPlaybackDock() {
+            const dock = document.getElementById('playback-dock');
+            if (!dock || !dock.classList.contains('is-user-dragged')) return;
+            const rect = dock.getBoundingClientRect();
+            const maxL = Math.max(8, window.innerWidth - rect.width - 8);
+            const maxT = Math.max(8, window.innerHeight - rect.height - 8);
+            const l = Math.min(Math.max(8, parseFloat(dock.style.left) || rect.left), maxL);
+            const t = Math.min(Math.max(8, parseFloat(dock.style.top) || rect.top), maxT);
+            dock.style.left = `${l}px`;
+            dock.style.top = `${t}px`;
+        }
+
+        (function setupPlaybackDockDrag() {
+            const dock = document.getElementById('playback-dock');
+            const handle = dock ? dock.querySelector('.playback-dock-top') : null;
+            if (!dock || !handle) return;
+
+            function resetDockPosition() {
+                dock.classList.remove('is-user-dragged');
+                dock.style.left = '';
+                dock.style.top = '';
+                dock.style.right = '';
+                dock.style.bottom = '';
+                dock.style.transform = '';
+            }
+
+            handle.addEventListener('dblclick', (e) => {
+                if (e.target.closest('button, .panel-toggle')) return;
+                resetDockPosition();
+            });
+
+            let lastTapTime = 0;
+            handle.addEventListener('touchend', (e) => {
+                if (e.target.closest('button, .panel-toggle')) return;
+                const now = Date.now();
+                if (now - lastTapTime < 350) {
+                    resetDockPosition();
+                    lastTapTime = 0;
+                } else {
+                    lastTapTime = now;
+                }
+            }, { passive: true });
+
+            let dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
+            handle.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button, .panel-toggle')) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                const rect = dock.getBoundingClientRect();
+                sx = e.clientX; sy = e.clientY;
+                sl = rect.left; st = rect.top;
+                dragging = true;
+                document.body.classList.add('is-dragging-panel');
+                dock.classList.add('is-user-dragged');
+                handle.classList.add('is-dragging');
+                handle.setPointerCapture(e.pointerId);
+                dock.style.left = `${sl}px`;
+                dock.style.top = `${st}px`;
+                dock.style.right = 'auto';
+                dock.style.bottom = 'auto';
+                dock.style.transform = 'none';
+                e.preventDefault();
+            });
+            handle.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const rect = dock.getBoundingClientRect();
+                const maxL = Math.max(8, window.innerWidth - rect.width - 8);
+                const maxT = Math.max(8, window.innerHeight - rect.height - 8);
+                const nl = Math.min(Math.max(8, sl + (e.clientX - sx)), maxL);
+                const nt = Math.min(Math.max(8, st + (e.clientY - sy)), maxT);
+                dock.style.left = `${nl}px`;
+                dock.style.top = `${nt}px`;
+            });
+            const stopDrag = (e) => {
+                if (!dragging) return;
+                dragging = false;
+                document.body.classList.remove('is-dragging-panel');
+                handle.classList.remove('is-dragging');
+                if (handle.hasPointerCapture && handle.hasPointerCapture(e.pointerId)) {
+                    handle.releasePointerCapture(e.pointerId);
+                }
+            };
+            handle.addEventListener('pointerup', stopDrag);
+            handle.addEventListener('pointercancel', stopDrag);
+            window.addEventListener('resize', clampPlaybackDock);
+        })();
 
         // Clickable help popover on .has-help labels (in addition to native hover title)
         (function setupLabelHelpPopover() {
@@ -890,11 +1120,14 @@ if (typeof window !== 'undefined') {
     window.clearEventLog = clearEventLog;
     window.togglePlay = togglePlay;
     window.updateTimeScale = updateTimeScale;
+    window.changeTimeScaleStep = changeTimeScaleStep;
+    window.togglePlaybackDock = togglePlaybackDock;
     window.updateSpeed = updateSpeed;
     window.toggleTidalLock = toggleTidalLock;
     window.updateAngle = updateAngle;
     window.toggleHelper = toggleHelper;
     window.updateBarycenter = updateBarycenter;
+    window.updateMoonOrbitScale = updateMoonOrbitScale;
     window.updateEarthPrecessionRate = updateEarthPrecessionRate;
     window.updateNutationAmplitude = updateNutationAmplitude;
     window.updateStarBrightness = updateStarBrightness;

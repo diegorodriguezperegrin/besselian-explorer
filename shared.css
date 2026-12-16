@@ -751,6 +751,10 @@ input:focus, select:focus {
     pointer-events: none !important;
 }
 
+.playback-dock.is-user-dragged.collapsed {
+    transform: translateY(40px) !important;
+}
+
 .playback-dock-top {
     display: flex;
     justify-content: space-between;

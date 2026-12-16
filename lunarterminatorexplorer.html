@@ -383,8 +383,8 @@
             bottom: calc(15px + env(safe-area-inset-bottom, 0px));
             left: var(--dock-center-x, 50%);
             transform: translateX(-50%);
-            width: min(calc(100vw - 24px), var(--dock-max-width, 360px));
-            max-width: var(--dock-max-width, 360px);
+            width: min(calc(100vw - 24px), var(--dock-max-width, 350px));
+            max-width: var(--dock-max-width, 350px);
             z-index: 24;
             background: var(--cosmos-bg-panel);
             backdrop-filter: blur(var(--cosmos-blur, 16px));
@@ -1938,18 +1938,23 @@
                 transform: translateY(calc(100% + 24px));
             }
             .top-nav-bar {
-                top: 12px !important;
-                left: 12px !important;
                 flex-direction: row;
+                align-items: center;
                 flex-wrap: wrap;
                 max-width: calc(100vw - 24px);
-                gap: 8px;
+                gap: 6px;
+            }
+            .reopen-btn {
+                padding: 0 11px;
+                font-size: 0.76rem;
+                height: 36px;
+                border-radius: 12px;
             }
             .playback-dock:not(.is-user-dragged) {
                 left: 50%;
                 bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-                width: min(calc(100vw - 24px), 360px);
-                max-width: 360px;
+                width: min(calc(100vw - 24px), 350px);
+                max-width: 350px;
             }
             body.mobile-panel-open .playback-dock {
                 opacity: 0;
@@ -4613,29 +4618,37 @@
                         : rightInset + (bottomStack ? (bottomStack.offsetWidth || 350) + 12 : 362);
                     let effectiveLeft = leftInset;
                     const anyLeftNavVisible = !leftOpen || !rightOpen || !dockOpen || (state.l100Detached && !l100FloatOpen);
+                    const anyOtherNavVisible = !rightOpen || !dockOpen || (state.l100Detached && !l100FloatOpen);
+
+                    if (reopenLeft) {
+                        reopenLeft.style.position = '';
+                        reopenLeft.style.top = '';
+                        reopenLeft.style.left = '';
+                        reopenLeft.style.zIndex = '';
+                    }
 
                     if (navBar) {
-                        if (leftOpen && anyLeftNavVisible) {
-                            const sideBottom = sidebar.offsetTop + sidebar.offsetHeight;
-                            const navH = navBar.offsetHeight || 40;
-                            if (sideBottom + 8 + navH <= h - 10) {
-                                navBar.style.left = '15px';
-                                navBar.style.top = `${sideBottom + 8}px`;
-                            } else {
-                                navBar.style.left = `${leftInset}px`;
-                                navBar.style.top = '15px';
-                                effectiveLeft = Math.max(leftInset, leftInset + (navBar.offsetWidth || 0) + 14);
+                        if (leftOpen && sidebar) {
+                            if (anyOtherNavVisible) {
+                                const targetMaxH = `${Math.max(240, h - 30 - (navBar.offsetHeight || 40) - 8)}px`;
+                                if (sidebar.style.maxHeight !== targetMaxH) sidebar.style.maxHeight = targetMaxH;
+                            } else if (sidebar.style.maxHeight) {
+                                sidebar.style.maxHeight = '';
                             }
+                            navBar.style.left = '15px';
+                            const sideBottom = sidebar.offsetTop + sidebar.offsetHeight;
+                            navBar.style.top = `${sideBottom + 8}px`;
                         } else {
+                            if (sidebar && sidebar.style.maxHeight) sidebar.style.maxHeight = '';
                             navBar.style.left = '15px';
                             navBar.style.top = '15px';
-                            if (!leftOpen) {
+                            if (!leftOpen && anyLeftNavVisible) {
                                 effectiveLeft = Math.max(165, (navBar.offsetWidth || 0) + 30);
                             }
                         }
                     }
 
-                    const dockMaxW = Math.max(240, Math.min(360, w - leftInset - bottomRightInset - 10));
+                    const dockMaxW = Math.max(240, Math.min(350, w - leftInset - bottomRightInset - 10));
                     rootStyle.setProperty('--top-bar-left', `${effectiveLeft}px`);
                     rootStyle.setProperty('--top-bar-right', `${rightInset}px`);
                     rootStyle.setProperty('--center-x', `${Math.round(effectiveLeft + (w - effectiveLeft - rightInset) / 2)}px`);
@@ -4647,9 +4660,37 @@
                     clampFloatingPanel(document.getElementById('feature-hud'));
                     clampFloatingPanel(document.getElementById('sky-compass-hud'));
                 } else {
+                    if (sidebar && sidebar.style.maxHeight) sidebar.style.maxHeight = '';
                     if (navBar) {
-                        navBar.style.left = '';
-                        navBar.style.top = '';
+                        navBar.style.left = '15px';
+                        if (leftOpen && sidebar) {
+                            if (reopenLeft) {
+                                reopenLeft.style.position = '';
+                                reopenLeft.style.top = '';
+                                reopenLeft.style.left = '';
+                                reopenLeft.style.zIndex = '';
+                            }
+                            const sideBottom = sidebar.offsetTop + sidebar.offsetHeight;
+                            navBar.style.top = `${sideBottom + 8}px`;
+                        } else if ((rightOpen && vizPanel) || (l100FloatOpen && l100Float)) {
+                            const activePanel = (rightOpen && vizPanel) ? vizPanel : l100Float;
+                            if (reopenLeft) {
+                                reopenLeft.style.position = 'fixed';
+                                reopenLeft.style.top = '15px';
+                                reopenLeft.style.left = '15px';
+                                reopenLeft.style.zIndex = '1350';
+                            }
+                            const panelBottom = activePanel.offsetTop + activePanel.offsetHeight;
+                            navBar.style.top = `${panelBottom + 8}px`;
+                        } else {
+                            if (reopenLeft) {
+                                reopenLeft.style.position = '';
+                                reopenLeft.style.top = '';
+                                reopenLeft.style.left = '';
+                                reopenLeft.style.zIndex = '';
+                            }
+                            navBar.style.top = '15px';
+                        }
                     }
                     if (vizPanel) vizPanel.style.maxHeight = '';
                     if (bottomStack) bottomStack.style.right = '';
@@ -4795,6 +4836,20 @@
                 syncPanelLayout();
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
+            if (typeof ResizeObserver !== 'undefined') {
+                let layoutRaf = 0;
+                const panelRo = new ResizeObserver(() => {
+                    if (layoutRaf) cancelAnimationFrame(layoutRaf);
+                    layoutRaf = requestAnimationFrame(() => {
+                        layoutRaf = 0;
+                        syncPanelLayout();
+                    });
+                });
+                const sb = document.getElementById('sidebar');
+                const vp = document.getElementById('viz-panel');
+                if (sb) panelRo.observe(sb);
+                if (vp) panelRo.observe(vp);
+            }
 
             controls.addEventListener('start', () => { state.camAnim = null; });
 

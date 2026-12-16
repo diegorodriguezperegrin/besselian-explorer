@@ -77,9 +77,17 @@ function updateTopNavButtonsState() {
                 }
             }
 
+            const anyOtherPillVisible = (!setOpen || !dockOpen || (showLimbBtn && !limbOpen));
+
             if (navBar) {
                 navBar.style.left = '15px';
                 if (sideOpen && sidePanel) {
+                    if (!isSmall && anyOtherPillVisible) {
+                        const targetMaxH = `${Math.max(240, window.innerHeight - 30 - (navBar.offsetHeight || 40) - 8)}px`;
+                        if (sidePanel.style.maxHeight !== targetMaxH) sidePanel.style.maxHeight = targetMaxH;
+                    } else if (sidePanel.style.maxHeight) {
+                        sidePanel.style.maxHeight = '';
+                    }
                     const sideBottom = sidePanel.offsetTop + sidePanel.offsetHeight;
                     navBar.style.top = `${sideBottom + 8}px`;
                     if (btnSide) {
@@ -89,6 +97,7 @@ function updateTopNavButtonsState() {
                         btnSide.style.zIndex = '';
                     }
                 } else if (isSmall && ((setOpen && setPanel) || (limbOpen && limbPanel))) {
+                    if (sidePanel && sidePanel.style.maxHeight) sidePanel.style.maxHeight = '';
                     const activePanel = (setOpen && setPanel) ? setPanel : limbPanel;
                     if (btnSide) {
                         btnSide.style.position = 'fixed';
@@ -99,6 +108,7 @@ function updateTopNavButtonsState() {
                     const panelBottom = activePanel.offsetTop + activePanel.offsetHeight;
                     navBar.style.top = `${panelBottom + 8}px`;
                 } else {
+                    if (sidePanel && sidePanel.style.maxHeight) sidePanel.style.maxHeight = '';
                     if (btnSide) {
                         btnSide.style.position = '';
                         btnSide.style.top = '';

@@ -559,24 +559,6 @@ html, body {
             border-radius: 4px;
         }
 
-        /* Floating Reopen Buttons (Top Left, matching Solar Eclipse Explorer) */
-        .top-nav-bar {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            z-index: 40;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 8px;
-            pointer-events: none;
-            transition: left 0.25s ease, top 0.25s ease;
-        }
-        .control-panel.has-left-pills {
-            top: 62px;
-            max-height: calc(100vh - 77px);
-        }
-
         /* Collapsed Panel styles (unificado 26x26px con Solar/Lunar Eclipse Explorer) */
         .panel-toggle {
             cursor: pointer;
@@ -667,7 +649,7 @@ html, body {
             }
             .camera-presets {
                 top: auto;
-                bottom: 15px;
+                bottom: 88px;
             }
             .back-btn {
                 left: auto;
@@ -685,7 +667,7 @@ html, body {
                 height: auto;
                 max-height: 40vh;
                 top: auto;
-                bottom: 15px;
+                bottom: 88px;
             }
         }
 
@@ -951,4 +933,28 @@ html, body {
             padding: 2px 6px;
             border-radius: 4px;
             border: 1px solid rgba(255, 223, 0, 0.3);
+        }
+
+        /* Reproductor inferior compacto (estilo SEE / LEE) */
+        .stl-playback-dock {
+            z-index: 30;
+        }
+        .stl-dock-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-heading);
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .stl-speed-badge {
+            font-family: var(--font-mono, monospace);
+            font-size: 0.74rem;
+            color: var(--accent-blue);
+            font-weight: 600;
+            padding: 0 3px;
+            min-width: 34px;
+            display: inline-block;
+            text-align: center;
         }

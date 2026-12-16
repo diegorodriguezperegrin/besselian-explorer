@@ -985,6 +985,7 @@
                 opacity: 0.85
             });
             moonOrbitLine = new THREE.Line(moonOrbitGeom, materialMoonOrbit);
+            moonOrbitLine.frustumCulled = false;
             moonOrbitGroup.add(moonOrbitLine);
             
             // Re-create Tour 3D Markers
@@ -1005,6 +1006,7 @@
                 opacity: 0.65
             });
             lineOfApsides = new THREE.Line(apsidesGeom, materialApsides);
+            lineOfApsides.frustumCulled = false;
             lineOfApsides.computeLineDistances();
             lineOfApsides.visible = showHelpers.orbits;
             moonOrbitGroup.add(lineOfApsides);
