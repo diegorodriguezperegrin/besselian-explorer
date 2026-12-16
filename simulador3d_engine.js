@@ -183,6 +183,7 @@
         var sunGroup, earthGroup, earthPrecessionGroup, earthTiltGroup, moonPrecessionGroup, moonOrbitGroup, moonGroup, moonTiltGroup;
         var ambientLight, pointLight, shadowLight;
         var earthOrbitLine, moonOrbitLine;
+        var earthOrbitArrow, moonOrbitArrow;
         var earthAxisLine, eclipticAxisLine, moonOrbitAxisLine, moonAxisLine;
         var moonDepthLine; // Vertical depth vector for Moon
         var sunCoronaSprite;
@@ -231,6 +232,7 @@
         const _vTmp = new THREE.Vector3();
         const _vYAxis = new THREE.Vector3(0, 1, 0);
         const _vZAxis = new THREE.Vector3(0, 0, 1);
+        const _vOrbitArrowDir = new THREE.Vector3();
 
         class TrajectoryTrail {
             constructor(hexColor, maxPoints) {
@@ -951,25 +953,32 @@
 
             // Orbit lines (circular paths)
             const materialOrbit = new THREE.LineBasicMaterial({
-                color: 0xff0000,
+                color: 0x34d399,
                 transparent: true,
-                opacity: 0.5,
+                opacity: 0.85,
                 linewidth: 2
             });
             
             // Earth Orbit Line
             const earthOrbitGeom = new THREE.BufferGeometry();
             const earthOrbitPoints = [];
-            const segments = 128;
-            for (let i = 0; i <= segments; i++) {
-                const theta = (i / segments) * Math.PI * 2;
+            const earthSegments = 360;
+            for (let i = 0; i <= earthSegments; i++) {
+                const theta = (i / earthSegments) * Math.PI * 2;
                 earthOrbitPoints.push(new THREE.Vector3(Math.cos(theta) * currentScale.earthOrbitRadius, 0, -Math.sin(theta) * currentScale.earthOrbitRadius));
             }
             earthOrbitGeom.setFromPoints(earthOrbitPoints);
             earthOrbitLine = new THREE.Line(earthOrbitGeom, materialOrbit);
+            earthOrbitArrow = new THREE.Mesh(
+                new THREE.ConeGeometry(0.18, 0.65, 16),
+                new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.92, depthWrite: false })
+            );
+            earthOrbitArrow.frustumCulled = false;
+            earthOrbitLine.add(earthOrbitArrow);
             scene.add(earthOrbitLine);
             
             // Moon Orbit Line
+            const segments = 128;
             const moonOrbitGeom = new THREE.BufferGeometry();
             const moonOrbitPosArray = new Float32Array((segments + 1) * 3);
             for (let i = 0; i <= segments; i++) {
@@ -980,12 +989,18 @@
             }
             moonOrbitGeom.setAttribute('position', new THREE.BufferAttribute(moonOrbitPosArray, 3));
             const materialMoonOrbit = new THREE.LineBasicMaterial({
-                color: 0xc084fc,
+                color: 0x38bdf8,
                 transparent: true,
-                opacity: 0.85
+                opacity: 0.70
             });
             moonOrbitLine = new THREE.Line(moonOrbitGeom, materialMoonOrbit);
             moonOrbitLine.frustumCulled = false;
+            moonOrbitArrow = new THREE.Mesh(
+                new THREE.ConeGeometry(0.12, 0.44, 16),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, depthWrite: false })
+            );
+            moonOrbitArrow.frustumCulled = false;
+            moonOrbitLine.add(moonOrbitArrow);
             moonOrbitGroup.add(moonOrbitLine);
             
             // Re-create Tour 3D Markers
@@ -1106,8 +1121,8 @@
             moonOrbitGroup.add(earthMoonBarLine);
 
             // Trajectory Trails
-            earthTrail = new TrajectoryTrail(0x38bdf8, MAX_TRAJ_POINTS);
-            moonTrail = new TrajectoryTrail(0xc084fc, MAX_TRAJ_POINTS);
+            earthTrail = new TrajectoryTrail(0x34d399, MAX_TRAJ_POINTS);
+            moonTrail = new TrajectoryTrail(0x38bdf8, MAX_TRAJ_POINTS);
             barycenterTrail = new TrajectoryTrail(0xf59e0b, MAX_TRAJ_POINTS);
 
             earthTrail.setVisible(showHelpers.trajectoryTrails);
@@ -1760,12 +1775,23 @@
                 0,
                 -Math.sin(states.orbitEarth) * currentScale.earthOrbitRadius
             );
+
+            if (earthOrbitArrow && earthOrbitLine && earthOrbitLine.visible) {
+                const thetaArrow = states.orbitEarth + (currentScale.earthRadius * 1.9) / currentScale.earthOrbitRadius;
+                earthOrbitArrow.position.set(
+                    Math.cos(thetaArrow) * currentScale.earthOrbitRadius,
+                    0,
+                    -Math.sin(thetaArrow) * currentScale.earthOrbitRadius
+                );
+                _vOrbitArrowDir.set(-Math.sin(thetaArrow), 0, -Math.cos(thetaArrow)).normalize();
+                earthOrbitArrow.quaternion.setFromUnitVectors(_vYAxis, _vOrbitArrowDir);
+            }
             
             // Translate Moon inside the tilted orbit group (Keplerian elliptic orbit)
             const M = states.orbitMoon;
             const e = angles.eccentricityMoon;
             const a = currentScale.moonOrbitRadius;
-            const omega = states.apsidesMoon;
+            const omega = states.apsidesMoon || 0;
             const cosOmega = Math.cos(omega);
             const sinOmega = Math.sin(omega);
             
@@ -1820,6 +1846,21 @@
                         posAttr.setXYZ(i, rx, 0, rz);
                     }
                     posAttr.needsUpdate = true;
+                }
+                if (moonOrbitArrow) {
+                    const dsDe = Math.max(1.0, Math.hypot(a * Math.sin(E), b * Math.cos(E)) * moonScale);
+                    const eArrow = E + 2.0 / dsDe;
+                    const xpA = a * (Math.cos(eArrow) - e);
+                    const zpA = -b * Math.sin(eArrow);
+                    const rxA = ( xpA * cosOmega + zpA * sinOmega) * moonScale;
+                    const rzA = (-xpA * sinOmega + zpA * cosOmega) * moonScale;
+                    moonOrbitArrow.position.set(rxA, 0, rzA);
+                    const dxpA = -a * Math.sin(eArrow);
+                    const dzpA = -b * Math.cos(eArrow);
+                    const txA = dxpA * cosOmega + dzpA * sinOmega;
+                    const tzA = -dxpA * sinOmega + dzpA * cosOmega;
+                    _vOrbitArrowDir.set(txA, 0, tzA).normalize();
+                    moonOrbitArrow.quaternion.setFromUnitVectors(_vYAxis, _vOrbitArrowDir);
                 }
             }
 
@@ -2007,7 +2048,7 @@
 
             const a = currentScale.moonOrbitRadius;
             const e = angles.eccentricityMoon;
-            const omega = states.apsidesMoon;
+            const omega = states.apsidesMoon || 0;
             const moonScale = 1 - getBarycenterRatio();
 
             // 1. Draconic Marker (Ascending Node ☊ at local +Z axis, θ = -π/2 where Moon crosses Y=0 from South to North)

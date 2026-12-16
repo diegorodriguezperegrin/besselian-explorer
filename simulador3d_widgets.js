@@ -459,6 +459,7 @@
                 orbitMoon: 0,
                 precessionEarth: 0,
                 precessionMoon: 0,
+                apsidesMoon: 0,
                 days: 0
             };
             

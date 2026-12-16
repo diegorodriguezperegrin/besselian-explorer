@@ -24,6 +24,9 @@ var nodesGroup3D = null;
 var umbraConeMesh3D = null;
 var penumbraConeMesh3D = null;
 var moonOrbitLine3D = null;
+var moonOrbitArrow3D = null;
+var earthOrbitLine3D = null;
+var earthOrbitArrow3D = null;
 var graticuleGroup = null;
 var moonPolarAxisGroup = null;
 var orbitalLimitMarkers = null;
@@ -1024,7 +1027,87 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
             moonOrbitLine3D = new THREE.Line(orbitGeo, orbitMat);
             moonOrbitLine3D.frustumCulled = false;
             moonOrbitLine3D.renderOrder = 7;
+
+            moonOrbitArrow3D = new THREE.Mesh(
+                new THREE.ConeGeometry(0.55, 1.9, 16),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.90, depthWrite: false })
+            );
+            moonOrbitArrow3D.frustumCulled = false;
+            moonOrbitArrow3D.renderOrder = 8;
+            moonOrbitLine3D.add(moonOrbitArrow3D);
+            moonOrbitLine3D.visible = document.getElementById('chk-show-moon-orbit')?.checked ?? true;
             scene3D.add(moonOrbitLine3D);
+
+            // Órbita Terrestre 3D en el Espacio (arco inercial verde esmeralda en el plano eclíptico alrededor del Sol)
+            const earthOrbitPts = [];
+            const earthOrbitAlphas = [];
+            const earthOrbitSegments = 300;
+            const maxEarthAngleRad = 20.0 * Math.PI / 180;
+            for (let i = 0; i <= earthOrbitSegments; i++) {
+                const u = i / earthOrbitSegments;
+                const phi = -maxEarthAngleRad + (2 * maxEarthAngleRad * u);
+                earthOrbitPts.push(new THREE.Vector3(
+                    -SUN_DIST * Math.sin(phi),
+                    0,
+                    SUN_DIST * (1.0 - Math.cos(phi))
+                ));
+                const edgeNorm = Math.min(u, 1.0 - u);
+                const tFade = Math.min(1.0, edgeNorm / 0.22);
+                earthOrbitAlphas.push(tFade * tFade * (3.0 - 2.0 * tFade));
+            }
+            const earthOrbitGeo = new THREE.BufferGeometry().setFromPoints(earthOrbitPts);
+            earthOrbitGeo.setAttribute('alpha', new THREE.Float32BufferAttribute(earthOrbitAlphas, 1));
+            const earthOrbitMat = new THREE.LineBasicMaterial({
+                color: 0x34d399,
+                transparent: true,
+                opacity: 0.85,
+                depthWrite: false
+            });
+            earthOrbitMat.onBeforeCompile = (shader) => {
+                shader.vertexShader = `
+                    attribute float alpha;
+                    varying float vAlpha;
+                    ${shader.vertexShader}
+                `.replace(
+                    '#include <begin_vertex>',
+                    `
+                    #include <begin_vertex>
+                    vAlpha = alpha;
+                    `
+                );
+                shader.fragmentShader = `
+                    varying float vAlpha;
+                    ${shader.fragmentShader}
+                `.replace(
+                    '#include <dithering_fragment>',
+                    `
+                    #include <dithering_fragment>
+                    gl_FragColor.a *= vAlpha;
+                    `
+                );
+            };
+            earthOrbitLine3D = new THREE.Line(earthOrbitGeo, earthOrbitMat);
+            earthOrbitLine3D.frustumCulled = false;
+            earthOrbitLine3D.renderOrder = 7;
+
+            earthOrbitArrow3D = new THREE.Mesh(
+                new THREE.ConeGeometry(0.42, 1.45, 16),
+                new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.92, depthWrite: false })
+            );
+            earthOrbitArrow3D.frustumCulled = false;
+            earthOrbitArrow3D.renderOrder = 8;
+            const phiEarthArrow = 13.5 / SUN_DIST;
+            earthOrbitArrow3D.position.set(
+                -SUN_DIST * Math.sin(phiEarthArrow),
+                0,
+                SUN_DIST * (1.0 - Math.cos(phiEarthArrow))
+            );
+            const earthArrowDir = new THREE.Vector3(-Math.cos(phiEarthArrow), 0, Math.sin(phiEarthArrow)).normalize();
+            earthOrbitArrow3D.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), earthArrowDir);
+            earthOrbitLine3D.add(earthOrbitArrow3D);
+            earthOrbitLine3D.visible = document.getElementById('chk-show-earth-orbit')?.checked ?? true;
+            if (typeof window !== 'undefined') window.earthOrbitLine3D = earthOrbitLine3D;
+            scene3D.add(earthOrbitLine3D);
 
             // Línea de los Nodos 3D (Eje de intersección entre el plano orbital lunar y el plano eclíptico) en Azul celeste luminoso
             const nodeLineMat = new THREE.LineBasicMaterial({
@@ -1056,6 +1139,16 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
             });
             document.getElementById('chk-show-sublunar')?.addEventListener('change', (e) => {
                 if (sublunarMarkerGroup3D) sublunarMarkerGroup3D.visible = e.target.checked;
+                scene3DNeedsRender = true;
+                if (renderer3D && scene3D && camera3D) renderer3D.render(scene3D, camera3D);
+            });
+            document.getElementById('chk-show-moon-orbit')?.addEventListener('change', (e) => {
+                if (moonOrbitLine3D) moonOrbitLine3D.visible = e.target.checked;
+                scene3DNeedsRender = true;
+                if (renderer3D && scene3D && camera3D) renderer3D.render(scene3D, camera3D);
+            });
+            document.getElementById('chk-show-earth-orbit')?.addEventListener('change', (e) => {
+                if (earthOrbitLine3D) earthOrbitLine3D.visible = e.target.checked;
                 scene3DNeedsRender = true;
                 if (renderer3D && scene3D && camera3D) renderer3D.render(scene3D, camera3D);
             });
@@ -1249,6 +1342,20 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
                 }
                 moonOrbitLine3D.geometry.setFromPoints(pts);
                 moonOrbitLine3D.geometry.computeBoundingSphere();
+
+                if (moonOrbitArrow3D) {
+                    const aMoon = Math.atan2(moonPos.dot(e2), moonPos.dot(e1));
+                    const aArrow = aMoon + (12.0 / MOON_DIST);
+                    const mArrowPos = new THREE.Vector3()
+                        .addScaledVector(e1, MOON_DIST * Math.cos(aArrow))
+                        .addScaledVector(e2, MOON_DIST * Math.sin(aArrow));
+                    const mArrowDir = new THREE.Vector3()
+                        .addScaledVector(e1, -Math.sin(aArrow))
+                        .addScaledVector(e2, Math.cos(aArrow))
+                        .normalize();
+                    moonOrbitArrow3D.position.copy(mArrowPos);
+                    moonOrbitArrow3D.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mArrowDir);
+                }
             }
 
             // Vector unitario de la Línea de los Nodos (intersección entre el plano orbital y el plano eclíptico Y = 0)
@@ -1526,6 +1633,7 @@ if (typeof window !== 'undefined') {
     window.umbraConeMesh3D = umbraConeMesh3D;
     window.penumbraConeMesh3D = penumbraConeMesh3D;
     window.moonOrbitLine3D = moonOrbitLine3D;
+    window.earthOrbitLine3D = earthOrbitLine3D;
     window.cameraTransition3D = cameraTransition3D;
     window.focusedBody3D = focusedBody3D;
     window.EARTH_RADIUS = EARTH_RADIUS;
