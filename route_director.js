@@ -361,6 +361,61 @@ function _ensureRouteScratchpadPool() {
         }
 
         // variables de ruta globales
+        const ROUTE_ENABLED_LAYER_IDS = new Set(['chk-show-space-cones', 'chk-show-shadow', 'chk-show-stars', 'chk-show-clouds']);
+
+        function applyRouteLayerPreset() {
+            const group = (typeof getDOM === 'function' ? getDOM('layers-group-3d') : document.getElementById('layers-group-3d'));
+            if (!group) return;
+            const checkboxes = group.querySelectorAll('input[type="checkbox"][id]');
+            if (!window._savedRouteLayerStates) {
+                const snapshot = {};
+                checkboxes.forEach((chk) => { snapshot[chk.id] = !!chk.checked; });
+                window._savedRouteLayerStates = snapshot;
+            }
+            routeUserSpaceConesPref = true;
+            checkboxes.forEach((chk) => {
+                const targetVal = ROUTE_ENABLED_LAYER_IDS.has(chk.id);
+                if (chk.id === 'chk-ecliptic-orientation') {
+                    chk.checked = false;
+                    if (typeof isEclipticOrientation !== 'undefined') isEclipticOrientation = false;
+                } else if (chk.id === 'chk-show-space-cones') {
+                    chk.checked = targetVal;
+                    if (typeof umbraConeMesh3D !== 'undefined' && umbraConeMesh3D) umbraConeMesh3D.visible = targetVal;
+                    if (typeof penumbraConeMesh3D !== 'undefined' && penumbraConeMesh3D) penumbraConeMesh3D.visible = targetVal;
+                } else {
+                    chk.checked = targetVal;
+                    chk.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+
+        function restoreRouteLayerStates() {
+            const saved = window._savedRouteLayerStates;
+            window._savedRouteLayerStates = null;
+            const chkCones = (typeof getDOM === 'function' ? getDOM('chk-show-space-cones') : document.getElementById('chk-show-space-cones'));
+            const lblCones = (typeof getDOM === 'function' ? getDOM('lbl-show-space-cones') : document.getElementById('lbl-show-space-cones'));
+            if (chkCones) chkCones.disabled = false;
+            if (lblCones) {
+                lblCones.style.opacity = '';
+                lblCones.style.cursor = '';
+                lblCones.title = '';
+            }
+            if (!saved) return;
+            const group = (typeof getDOM === 'function' ? getDOM('layers-group-3d') : document.getElementById('layers-group-3d'));
+            if (!group) return;
+            const checkboxes = group.querySelectorAll('input[type="checkbox"][id]');
+            checkboxes.forEach((chk) => {
+                if (!(chk.id in saved)) return;
+                const prevVal = !!saved[chk.id];
+                if (chk.id === 'chk-ecliptic-orientation') {
+                    chk.checked = prevVal;
+                    if (typeof setScene3DOrientation === 'function') setScene3DOrientation(prevVal, false);
+                } else {
+                    chk.checked = prevVal;
+                    chk.dispatchEvent(new Event('change'));
+                }
+            });
+        }
 
         async function startCinematicRoute(targetEclipseOrData) {
             let route = null;
@@ -409,10 +464,8 @@ function _ensureRouteScratchpadPool() {
             routeCameraSpline = buildRouteCameraSpline(route);
             if (typeof controls !== 'undefined' && controls) controls.enabled = false;
 
-            // Guardar preferencia previa de conos volumétricos
-            const chkCones = (typeof getDOM === 'function' ? getDOM('chk-show-space-cones') : document.getElementById('chk-show-space-cones'));
-            window._savedRouteSpaceConesPref = chkCones ? chkCones.checked : true;
-            routeUserSpaceConesPref = window._savedRouteSpaceConesPref;
+            // Aplicar preset limpio de capas para reproducción de ruta (guardando el estado previo)
+            applyRouteLayerPreset();
 
             routeSpeedMultiplier = 1.0;
 
@@ -472,25 +525,9 @@ function _ensureRouteScratchpadPool() {
                 }
             }
 
-            // Restaurar conos volumétricos a la preferencia previa del usuario
-            if (window._savedRouteSpaceConesPref != null) {
-                const chkCones = (typeof getDOM === 'function' ? getDOM('chk-show-space-cones') : document.getElementById('chk-show-space-cones'));
-                const lblCones = (typeof getDOM === 'function' ? getDOM('lbl-show-space-cones') : document.getElementById('lbl-show-space-cones'));
-                if (chkCones) {
-                    chkCones.checked = window._savedRouteSpaceConesPref;
-                    chkCones.disabled = false;
-                }
-                if (lblCones) {
-                    lblCones.style.opacity = '';
-                    lblCones.style.cursor = '';
-                    lblCones.title = '';
-                }
-                if (typeof umbraConeMesh3D !== 'undefined' && umbraConeMesh3D) umbraConeMesh3D.visible = window._savedRouteSpaceConesPref;
-                if (typeof penumbraConeMesh3D !== 'undefined' && penumbraConeMesh3D) penumbraConeMesh3D.visible = window._savedRouteSpaceConesPref;
-                if (window._savedRouteSpaceConesPref && typeof updateShadowAtTime === 'function' && typeof currentEclipse !== 'undefined' && currentEclipse) {
-                    updateShadowAtTime(typeof simCurrentT !== 'undefined' ? simCurrentT : 0);
-                }
-            }
+            // Restaurar capas a la preferencia previa del usuario
+            restoreRouteLayerStates();
+            window._savedRouteSpaceConesPref = null;
 
             const dockBadge = (typeof getDOM === 'function' ? getDOM('player-phase-label') : document.getElementById('player-phase-label'));
             if (dockBadge) {
@@ -526,8 +563,9 @@ function _ensureRouteScratchpadPool() {
 
         function setRouteSpaceConesUserPref(enabled) {
             routeUserSpaceConesPref = !!enabled;
-            window._savedRouteSpaceConesPref = routeUserSpaceConesPref;
-            if (isRouteActive) {
+            if (!isRouteActive) {
+                window._savedRouteSpaceConesPref = routeUserSpaceConesPref;
+            } else {
                 updateCinematicRoute(0);
                 if (typeof requestRender === 'function') requestRender();
             }
