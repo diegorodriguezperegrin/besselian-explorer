@@ -126,7 +126,7 @@
             z-index: 10;
         }
         .moon-label.is-optimal {
-            color: #fef08a;
+            color: #34d399;
         }
         .moon-label.is-selected {
             color: #38bdf8;
@@ -1300,7 +1300,7 @@
             font-family: var(--cosmos-font-mono), monospace;
             font-size: 0.66rem;
             font-weight: 700;
-            color: var(--cosmos-accent-green);
+            color: var(--cosmos-accent-blue);
             white-space: nowrap;
         }
         .agenda-sub {
@@ -3524,7 +3524,7 @@
                         row.className = 'agenda-item';
                         const localStr = LE.formatDisplayDateTimeInTz(date, tz);
                         const altTxt = `Luna ${st.moonAltDeg.toFixed(0)}° ${st.moonCompass}`;
-                        const rightColor = isObservable ? '#34d399' : '#f59e0b';
+                        const rightColor = isObservable ? '#38bdf8' : '#f59e0b';
                         const moreCount = ev.kind === 'libration' ? 4 : 6;
                         const moreBtnHtml = activeFilter === 'all' && ev.presetId
                             ? `<button type="button" class="agenda-more-btn" title="Ver próximas ${moreCount} fechas de ${ev.title}"><i class="fas fa-calendar-days" aria-hidden="true"></i> +${moreCount}</button>`
