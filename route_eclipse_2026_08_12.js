@@ -44,7 +44,8 @@ window.ECLIPSE_ROUTES["2026_08_12"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": -0.550,
       "tEclipseEnd":   -0.150,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "Ísafjörður, Islandia", "lat": 66.075, "lon": -23.124, "elev": 10, "showStart": 0.35, "showEnd": 0.96 }
     },
     {
       "timeStart": 22.0,
@@ -74,7 +75,8 @@ window.ECLIPSE_ROUTES["2026_08_12"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": 0.440,
       "tEclipseEnd":   0.515,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "A Coruña, España", "lat": 43.362, "lon": -8.412, "elev": 25, "showStart": 0.08, "showEnd": 0.95 }
     },
     {
       "timeStart": 48.0,

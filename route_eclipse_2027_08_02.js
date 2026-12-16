@@ -29,7 +29,8 @@ window.ECLIPSE_ROUTES["2027_08_02"] = {
       "horizonBlendTurnStart": 0.40,
       "tEclipseStart": -1.450,
       "tEclipseEnd":   -1.120,
-      "showSpaceCones": true
+      "showSpaceCones": true,
+      "mapPip": { "id": "spain_south_2027", "name": "Sur de España · Estrecho", "lat": 36.1, "lng": -4.0, "zoom": 5.25, "showStart": 0.45, "showEnd": 1.0 }
     },
     {
       "timeStart": 9.0,
@@ -44,7 +45,8 @@ window.ECLIPSE_ROUTES["2027_08_02"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": -1.120,
       "tEclipseEnd":   -0.680,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "mapPip": { "id": "spain_south_2027", "name": "Sur de España · Estrecho", "lat": 36.1, "lng": -4.0, "zoom": 5.25, "showStart": 0.0, "showEnd": 0.30 }
     },
     {
       "timeStart": 21.0,
@@ -59,7 +61,8 @@ window.ECLIPSE_ROUTES["2027_08_02"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": -0.680,
       "tEclipseEnd":   -0.203,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "Bengasi, Libia", "lat": 32.119, "lon": 20.087, "elev": 10, "showStart": 0.08, "showEnd": 0.92 }
     },
     {
       "timeStart": 34.0,
@@ -74,7 +77,8 @@ window.ECLIPSE_ROUTES["2027_08_02"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": -0.203,
       "tEclipseEnd":   0.273,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "Luxor, Egipto", "lat": 25.687, "lon": 32.639, "elev": 76, "showStart": 0.05, "showEnd": 0.95 }
     },
     {
       "timeStart": 47.0,

@@ -15,6 +15,15 @@ var ROUTE_SPEED_STEPS = [0.25, 0.5, 1.0, 2.0, 4.0];
 var isRouteUserInteracting = false;
 var routeResumeTransition = null;
 var routeUserSpaceConesPref = true;
+var routePipDismissed = false;
+var _routePipCircumstancesCache = new Map();
+var _savedFloatingTelescopeState = null;
+var _activeRoutePipKey = null;
+var _routePipHideTimer = null;
+var routeMapPipDismissed = false;
+var _activeRouteMapPipKey = null;
+var _routeMapPipHideTimer = null;
+var _lastRouteMapShadowTime = 0;
 
 // Scratchpad pool estático preasignado para el bucle de vuelo a 60 FPS (Zero Garbage Collection Churn)
 var _vAxisY = (typeof THREE !== 'undefined') ? new THREE.Vector3(0, 1, 0) : null;
@@ -363,6 +372,287 @@ function _ensureRouteScratchpadPool() {
         // variables de ruta globales
         const ROUTE_ENABLED_LAYER_IDS = new Set(['chk-show-space-cones', 'chk-show-shadow', 'chk-show-stars', 'chk-show-clouds']);
 
+        function positionRouteFloatingPip(win, desktopW, desktopH, mobileW, mobileH) {
+            if (!win || win.dataset.routeUserMoved === 'true') return;
+            const wWidth = window.innerWidth || 1280;
+            const wHeight = window.innerHeight || 720;
+
+            let width = desktopW;
+            let height = desktopH;
+            let left = 20;
+            let top = 20;
+
+            if (wWidth <= 900) {
+                width = mobileW;
+                height = mobileH;
+                left = Math.max(10, wWidth - width - 12);
+                top = Math.max(96, Math.min(wHeight - height - 110, 128));
+            } else {
+                const margin = 20;
+                const settingsPanel = (typeof getDOM === 'function' ? getDOM('settings-panel') : document.getElementById('settings-panel'));
+                const isSettingsOpen = settingsPanel && settingsPanel.offsetParent !== null && !settingsPanel.classList.contains('collapsed');
+                const settingsRect = isSettingsOpen ? settingsPanel.getBoundingClientRect() : null;
+
+                if (!settingsRect || settingsRect.bottom < wHeight - height - 36) {
+                    left = Math.max(margin, wWidth - width - margin);
+                    top = Math.max(margin, wHeight - height - margin);
+                } else {
+                    const dock = (typeof getDOM === 'function' ? getDOM('playback-dock') : document.getElementById('playback-dock'));
+                    const dockRect = (dock && dock.offsetParent !== null && !dock.classList.contains('collapsed')) ? dock.getBoundingClientRect() : null;
+                    if (!dockRect || (dockRect.right + 16 + width <= settingsRect.left - 16)) {
+                        left = Math.max(16, Math.round(settingsRect.left - width - 16));
+                        top = Math.max(margin, wHeight - height - margin);
+                    } else {
+                        left = Math.max(16, Math.round(settingsRect.left - width - 16));
+                        top = Math.max(120, Math.round((wHeight - height) * 0.5));
+                    }
+                }
+            }
+
+            win.style.width = `${width}px`;
+            win.style.height = `${height}px`;
+            win.style.left = `${Math.round(left)}px`;
+            win.style.top = `${Math.round(top)}px`;
+            win.style.right = 'auto';
+            win.style.bottom = 'auto';
+        }
+
+        function positionRouteTelescopePip(win) {
+            positionRouteFloatingPip(win, 230, 230, 136, 136);
+            if (typeof resizeFloatingTelescopeCanvas === 'function') {
+                resizeFloatingTelescopeCanvas();
+            }
+        }
+
+        function positionRouteMapPip(win) {
+            positionRouteFloatingPip(win, 272, 204, 164, 124);
+            if (typeof EclipseMap2D !== 'undefined' && typeof EclipseMap2D.invalidateMiniMap === 'function') {
+                EclipseMap2D.invalidateMiniMap();
+            }
+        }
+
+        function hideRouteMapPip(immediate = false) {
+            _activeRouteMapPipKey = null;
+            if (_routeMapPipHideTimer) {
+                clearTimeout(_routeMapPipHideTimer);
+                _routeMapPipHideTimer = null;
+            }
+            const win = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+            const badge = (typeof getDOM === 'function' ? getDOM('floating-map-route-badge') : document.getElementById('floating-map-route-badge'));
+            if (!win) {
+                if (badge) badge.style.display = 'none';
+                return;
+            }
+            win.classList.remove('route-pip-visible');
+            if (immediate) {
+                win.classList.remove('route-pip-mode');
+                win.style.display = 'none';
+                if (badge) badge.style.display = 'none';
+            } else {
+                _routeMapPipHideTimer = setTimeout(() => {
+                    _routeMapPipHideTimer = null;
+                    if (_activeRouteMapPipKey !== null) return;
+                    win.classList.remove('route-pip-mode');
+                    win.style.display = 'none';
+                    if (badge) badge.style.display = 'none';
+                }, 430);
+            }
+        }
+
+        function dismissRouteMapPip() {
+            routeMapPipDismissed = true;
+            hideRouteMapPip(false);
+        }
+
+        function prewarmRouteMapPip(route) {
+            if (!route || !route.scenes || typeof EclipseMap2D === 'undefined' || typeof EclipseMap2D.ensureMiniMap !== 'function') return;
+            const firstScene = route.scenes.find(sc => sc && sc.mapPip);
+            if (!firstScene) return;
+            const win = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+            if (win) {
+                win.classList.remove('route-pip-visible');
+                win.classList.add('route-pip-mode');
+                win.style.display = 'block';
+                positionRouteMapPip(win);
+            }
+            const ec = (typeof currentEclipse !== 'undefined') ? currentEclipse : null;
+            EclipseMap2D.ensureMiniMap('route-minimap-container', ec, firstScene.mapPip);
+        }
+
+        function updateRouteMapPip(activeScene, rawT, curEclipseT, isIntro, isScrubbing) {
+            const mp = (!isIntro && !routeMapPipDismissed && activeScene && activeScene.mapPip) ? activeScene.mapPip : null;
+            const showStart = (mp && mp.showStart != null) ? mp.showStart : 0.0;
+            const showEnd = (mp && mp.showEnd != null) ? mp.showEnd : 1.0;
+
+            if (!mp || rawT < showStart || rawT > showEnd) {
+                if (_activeRouteMapPipKey !== null) {
+                    hideRouteMapPip(false);
+                }
+                return;
+            }
+
+            const ec = (typeof currentEclipse !== 'undefined') ? currentEclipse : null;
+            if (!ec || typeof EclipseMap2D === 'undefined' || typeof EclipseMap2D.ensureMiniMap !== 'function') return;
+
+            const key = mp.id || `${mp.lat}_${mp.lng}_${mp.zoom || 5.25}`;
+            if (_activeRouteMapPipKey !== key) {
+                const wasAlreadyShowing = (_activeRouteMapPipKey !== null);
+                _activeRouteMapPipKey = key;
+                if (_routeMapPipHideTimer) {
+                    clearTimeout(_routeMapPipHideTimer);
+                    _routeMapPipHideTimer = null;
+                }
+                if (typeof initFloatingMapEvents === 'function') {
+                    initFloatingMapEvents();
+                }
+                const win = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+                if (win) {
+                    win.classList.add('route-pip-mode');
+                    win.style.display = 'block';
+                    positionRouteMapPip(win);
+
+                    const badge = (typeof getDOM === 'function' ? getDOM('floating-map-route-badge') : document.getElementById('floating-map-route-badge'));
+                    const locEl = (typeof getDOM === 'function' ? getDOM('floating-map-route-loc') : document.getElementById('floating-map-route-loc'));
+                    if (badge) badge.style.display = 'flex';
+                    if (locEl) {
+                        locEl.innerHTML = '<i class="fa-solid fa-satellite" aria-hidden="true"></i><span></span>';
+                        const span = locEl.querySelector('span');
+                        if (span) span.textContent = mp.name || '';
+                    }
+
+                    EclipseMap2D.ensureMiniMap('route-minimap-container', ec, mp).then(() => {
+                        if (_activeRouteMapPipKey !== key) return;
+                        if (typeof EclipseMap2D.invalidateMiniMap === 'function') {
+                            EclipseMap2D.invalidateMiniMap();
+                        }
+                        if (typeof EclipseMap2D.updateMiniMapShadow === 'function') {
+                            const tNow = (typeof simCurrentT !== 'undefined') ? simCurrentT : curEclipseT;
+                            EclipseMap2D.updateMiniMapShadow(ec, tNow);
+                        }
+                    });
+
+                    if (wasAlreadyShowing) {
+                        win.classList.add('route-pip-visible');
+                    } else {
+                        requestAnimationFrame(() => {
+                            if (_activeRouteMapPipKey === key) {
+                                win.classList.add('route-pip-visible');
+                            }
+                        });
+                    }
+                }
+            }
+
+            if (typeof EclipseMap2D.updateMiniMapShadow === 'function') {
+                const nowMs = performance.now();
+                if (isScrubbing || (nowMs - _lastRouteMapShadowTime >= 33)) {
+                    _lastRouteMapShadowTime = nowMs;
+                    EclipseMap2D.updateMiniMapShadow(ec, curEclipseT);
+                }
+            }
+        }
+
+        function hideRouteTelescopePip(immediate = false) {
+            if (typeof window !== 'undefined') {
+                window._routeTelescopePipOverride = null;
+            }
+            _activeRoutePipKey = null;
+            if (_routePipHideTimer) {
+                clearTimeout(_routePipHideTimer);
+                _routePipHideTimer = null;
+            }
+            const win = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
+            const badge = (typeof getDOM === 'function' ? getDOM('floating-telescope-route-badge') : document.getElementById('floating-telescope-route-badge'));
+            if (!win) {
+                if (badge) badge.style.display = 'none';
+                return;
+            }
+            win.classList.remove('route-pip-visible');
+            if (immediate) {
+                win.classList.remove('route-pip-mode');
+                win.style.display = 'none';
+                if (badge) badge.style.display = 'none';
+            } else {
+                _routePipHideTimer = setTimeout(() => {
+                    _routePipHideTimer = null;
+                    if (typeof window !== 'undefined' && window._routeTelescopePipOverride) return;
+                    win.classList.remove('route-pip-mode');
+                    win.style.display = 'none';
+                    if (badge) badge.style.display = 'none';
+                }, 430);
+            }
+        }
+
+        function dismissRouteTelescopePip() {
+            routePipDismissed = true;
+            hideRouteTelescopePip(false);
+        }
+
+        function updateRouteTelescopePip(activeScene, rawT, curEclipseT, isIntro) {
+            const pip = (!isIntro && !routePipDismissed && activeScene && activeScene.telescopePip) ? activeScene.telescopePip : null;
+            const showStart = (pip && pip.showStart != null) ? pip.showStart : 0.0;
+            const showEnd = (pip && pip.showEnd != null) ? pip.showEnd : 1.0;
+
+            if (!pip || rawT < showStart || rawT > showEnd) {
+                if (_activeRoutePipKey !== null) {
+                    hideRouteTelescopePip(false);
+                }
+                return;
+            }
+
+            const ec = (typeof currentEclipse !== 'undefined') ? currentEclipse : null;
+            if (!ec || typeof calculateLocalSolarCircumstances !== 'function') return;
+
+            const cacheKey = `${ec.cat_no != null ? ec.cat_no : 'ec'}_${pip.lat}_${pip.lon}`;
+            let circ = _routePipCircumstancesCache.get(cacheKey);
+            if (!circ) {
+                circ = calculateLocalSolarCircumstances(ec, pip.lat, pip.lon, pip.elev || 0);
+                _routePipCircumstancesCache.set(cacheKey, circ);
+            }
+
+            if (typeof window !== 'undefined') {
+                window._routeTelescopePipOverride = { circ, observer: pip, t: curEclipseT };
+            }
+
+            if (_activeRoutePipKey !== cacheKey) {
+                const wasAlreadyShowing = (_activeRoutePipKey !== null);
+                _activeRoutePipKey = cacheKey;
+                if (_routePipHideTimer) {
+                    clearTimeout(_routePipHideTimer);
+                    _routePipHideTimer = null;
+                }
+                if (typeof initFloatingTelescopeEvents === 'function') {
+                    initFloatingTelescopeEvents();
+                }
+                const win = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
+                if (win) {
+                    win.classList.add('route-pip-mode');
+                    win.title = 'Arrastra para mover · Doble clic para ocultar durante la ruta';
+                    win.style.display = 'block';
+                    positionRouteTelescopePip(win);
+
+                    const badge = (typeof getDOM === 'function' ? getDOM('floating-telescope-route-badge') : document.getElementById('floating-telescope-route-badge'));
+                    const locEl = (typeof getDOM === 'function' ? getDOM('floating-telescope-route-loc') : document.getElementById('floating-telescope-route-loc'));
+                    if (badge) badge.style.display = 'flex';
+                    if (locEl) {
+                        locEl.innerHTML = '<i class="fa-solid fa-location-dot" aria-hidden="true"></i><span></span>';
+                        const span = locEl.querySelector('span');
+                        if (span) span.textContent = pip.name || '';
+                    }
+
+                    if (wasAlreadyShowing) {
+                        win.classList.add('route-pip-visible');
+                    } else {
+                        requestAnimationFrame(() => {
+                            if (_activeRoutePipKey === cacheKey) {
+                                win.classList.add('route-pip-visible');
+                            }
+                        });
+                    }
+                }
+            }
+        }
+
         function applyRouteLayerPreset() {
             const group = (typeof getDOM === 'function' ? getDOM('layers-group-3d') : document.getElementById('layers-group-3d'));
             if (!group) return;
@@ -467,6 +757,30 @@ function _ensureRouteScratchpadPool() {
             // Aplicar preset limpio de capas para reproducción de ruta (guardando el estado previo)
             applyRouteLayerPreset();
 
+            const pipWin = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
+            if (!_savedFloatingTelescopeState) {
+                _savedFloatingTelescopeState = {
+                    active: (typeof isFloatingTelescopeActive !== 'undefined') ? !!isFloatingTelescopeActive : false,
+                    left: pipWin ? pipWin.style.left : '',
+                    top: pipWin ? pipWin.style.top : '',
+                    width: pipWin ? pipWin.style.width : '',
+                    height: pipWin ? pipWin.style.height : '',
+                    right: pipWin ? pipWin.style.right : '',
+                    bottom: pipWin ? pipWin.style.bottom : '',
+                    positioned: pipWin ? (pipWin.dataset.positioned || '') : '',
+                    title: pipWin ? pipWin.title : ''
+                };
+            }
+            routePipDismissed = false;
+            if (pipWin) delete pipWin.dataset.routeUserMoved;
+            hideRouteTelescopePip(true);
+
+            const mapWin = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+            routeMapPipDismissed = false;
+            if (mapWin) delete mapWin.dataset.routeUserMoved;
+            hideRouteMapPip(true);
+            prewarmRouteMapPip(route);
+
             routeSpeedMultiplier = 1.0;
 
             const slider = (typeof getDOM === 'function' ? getDOM('time-slider') : document.getElementById('time-slider'));
@@ -528,6 +842,40 @@ function _ensureRouteScratchpadPool() {
             // Restaurar capas a la preferencia previa del usuario
             restoreRouteLayerStates();
             window._savedRouteSpaceConesPref = null;
+
+            hideRouteTelescopePip(true);
+            const pipWinRestore = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
+            if (pipWinRestore) {
+                delete pipWinRestore.dataset.routeUserMoved;
+            }
+            if (_savedFloatingTelescopeState) {
+                const st = _savedFloatingTelescopeState;
+                _savedFloatingTelescopeState = null;
+                if (pipWinRestore) {
+                    pipWinRestore.style.left = st.left;
+                    pipWinRestore.style.top = st.top;
+                    pipWinRestore.style.width = st.width;
+                    pipWinRestore.style.height = st.height;
+                    pipWinRestore.style.right = st.right;
+                    pipWinRestore.style.bottom = st.bottom;
+                    if (st.positioned) pipWinRestore.dataset.positioned = st.positioned;
+                    else delete pipWinRestore.dataset.positioned;
+                    pipWinRestore.title = st.title;
+                    if (st.active) {
+                        pipWinRestore.style.display = 'block';
+                        if (typeof resizeFloatingTelescopeCanvas === 'function') resizeFloatingTelescopeCanvas();
+                        if (typeof renderFloatingTelescopeView === 'function') renderFloatingTelescopeView();
+                    }
+                }
+            }
+            routePipDismissed = false;
+
+            hideRouteMapPip(true);
+            const mapWinRestore = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+            if (mapWinRestore) {
+                delete mapWinRestore.dataset.routeUserMoved;
+            }
+            routeMapPipDismissed = false;
 
             const dockBadge = (typeof getDOM === 'function' ? getDOM('player-phase-label') : document.getElementById('player-phase-label'));
             if (dockBadge) {
@@ -720,6 +1068,11 @@ function _ensureRouteScratchpadPool() {
             isRoutePlaying = false;
             isRouteUserInteracting = false;
             routeResumeTransition = null;
+            routePipDismissed = false;
+            hideRouteTelescopePip(true);
+            routeMapPipDismissed = false;
+            hideRouteMapPip(true);
+            prewarmRouteMapPip(route);
             if (controls) controls.enabled = false;
             updateCinematicRoute(0);
             updateRoutePlayPauseIcon();
@@ -1143,6 +1496,10 @@ function _ensureRouteScratchpadPool() {
                 penumbraConeMesh3D.visible = effectiveShow;
             }
 
+            const isIntro = (routeIntroTimer > 0) || (routeCurrentTime === 0 && !isRoutePlaying && route.title);
+            updateRouteTelescopePip(activeScene, rawT, curEclipseT, isIntro);
+            updateRouteMapPip(activeScene, rawT, curEclipseT, isIntro, delta === 0);
+
             if (typeof updateShadowAtTime === 'function') {
                 updateShadowAtTime(curEclipseT);
             }
@@ -1157,7 +1514,6 @@ function _ensureRouteScratchpadPool() {
             }
 
             // 4. Textos flotantes del HUD (Presentación inicial limpia de 4s y estética documental sin pastillas)
-            const isIntro = (routeIntroTimer > 0) || (routeCurrentTime === 0 && !isRoutePlaying && route.title);
             const targetTitle = isIntro ? (route.title || '') : (activeScene.title || '');
             const targetDesc = isIntro ? '' : (activeScene.desc || '');
 
@@ -1375,6 +1731,16 @@ function _ensureRouteScratchpadPool() {
 
 // Exposición en el objeto global
 if (typeof window !== 'undefined') {
+    window.addEventListener('resize', () => {
+        if (isRouteActive && _activeRoutePipKey) {
+            const win = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
+            if (win) positionRouteTelescopePip(win);
+        }
+        if (isRouteActive && _activeRouteMapPipKey) {
+            const mapWin = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+            if (mapWin) positionRouteMapPip(mapWin);
+        }
+    }, { passive: true });
     window.isRouteActive = isRouteActive;
     window.isRoutePlaying = isRoutePlaying;
     window.routeCurrentTime = routeCurrentTime;
@@ -1404,6 +1770,8 @@ if (typeof window !== 'undefined') {
     window.pauseRouteForUserInteraction = pauseRouteForUserInteraction;
     window.isRouteUserInteracting = isRouteUserInteracting;
     window.setRouteSpaceConesUserPref = setRouteSpaceConesUserPref;
+    window.dismissRouteTelescopePip = dismissRouteTelescopePip;
+    window.dismissRouteMapPip = dismissRouteMapPip;
     window.RouteDirector = {
         start: startCinematicRoute,
         stop: stopCinematicRoute,
@@ -1416,6 +1784,8 @@ if (typeof window !== 'undefined') {
         changeSpeedStep: changeRouteSpeedStep,
         updateSpeedUI: updateRouteSpeedUI,
         setSpaceConesPref: setRouteSpaceConesUserPref,
+        dismissTelescopePip: dismissRouteTelescopePip,
+        dismissMapPip: dismissRouteMapPip,
         update: updateCinematicRoute,
         getShadowWorldPosition: getShadowWorldPosition,
         getTargetVector: getTargetVector,

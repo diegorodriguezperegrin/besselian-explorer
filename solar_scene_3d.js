@@ -1143,6 +1143,7 @@ var cloudsMesh = null;
             earthMaterial.map = texture;
             earthMaterial.needsUpdate = true;
             earthMesh.visible = true;
+            if (atmosphereMesh) atmosphereMesh.visible = true;
             revealScene();
         }
 
@@ -1208,15 +1209,53 @@ var cloudsMesh = null;
         observerMarkerGroup3D = createObserverMarker3D();
         earthMesh.add(observerMarkerGroup3D);
 
-        // Atmósfera brillante
-        var atmosphereGeometry = new THREE.SphereGeometry(EARTH_RADIUS * 1.018, 64, 64);
-        var atmosphereMaterial = new THREE.MeshBasicMaterial({
-            color: 0x38bdf8,
+        // Atmósfera Rayleigh física con Fresnel en el limbo y modulación día/noche
+        var atmosphereGeometry = new THREE.SphereGeometry(EARTH_RADIUS * 1.024, 96, 96);
+        var atmosphereMaterial = new THREE.ShaderMaterial({
+            uniforms: {
+                uSunDir: { value: new THREE.Vector3(150, 100, 250).normalize() }
+            },
+            vertexShader: `
+                varying vec3 vNormalView;
+                varying vec3 vViewDir;
+                varying vec3 vWorldNormal;
+                void main() {
+                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                    vNormalView = normalize(normalMatrix * normal);
+                    vViewDir = normalize(-mvPosition.xyz);
+                    vWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+                    gl_Position = projectionMatrix * mvPosition;
+                }
+            `,
+            fragmentShader: `
+                precision highp float;
+                uniform vec3 uSunDir;
+                varying vec3 vNormalView;
+                varying vec3 vViewDir;
+                varying vec3 vWorldNormal;
+                void main() {
+                    float ndotv = clamp(-dot(normalize(vNormalView), normalize(vViewDir)), 0.0, 1.0);
+                    float limb = clamp(ndotv / 0.2152, 0.0, 1.0);
+                    float glow = pow(limb, 2.3);
+                    float sunDot = dot(normalize(vWorldNormal), normalize(uSunDir));
+                    float dayFactor = smoothstep(-0.28, 0.22, sunDot);
+                    float lightMod = 0.08 + 0.92 * dayFactor;
+                    vec3 outerBlue = vec3(0.16, 0.40, 0.98);
+                    vec3 innerBlue = vec3(0.36, 0.62, 1.00);
+                    vec3 col = mix(outerBlue, innerBlue, limb * dayFactor);
+                    float alpha = glow * 0.56 * lightMod;
+                    gl_FragColor = vec4(col, alpha);
+                }
+            `,
             transparent: true,
-            opacity: 0.14,
+            depthWrite: false,
+            depthTest: true,
+            blending: THREE.AdditiveBlending,
             side: THREE.BackSide
         });
         var atmosphereMesh = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+        atmosphereMesh.renderOrder = 26;
+        atmosphereMesh.visible = !!(earthMesh && earthMesh.visible);
         earthGroup.add(atmosphereMesh);
 
         // Capa de nubes 3D opcional (Three.js Earth Clouds)
@@ -2599,6 +2638,11 @@ var cloudsMesh = null;
             const prevRotY = earthGroup.rotation.y;
             earthGroup.rotation.y = deltaMuRad;
 
+            if (cloudsMesh) {
+                // Deriva atmosférica suave de oeste a este (~2°/hora simulada) sincronizada con el tiempo t
+                cloudsMesh.rotation.y = t * (2.0 * Math.PI / 180);
+            }
+
             // En PLAY con Centrado activo: la cámara corota con la Tierra de forma que la superficie permanece quieta
             if (isPlaying && isPlaybackCentered && focusedBody !== 'moon' && !cameraTransition && lastShadowEclipseCat === e.cat_no) {
                 const diffRotY = deltaMuRad - prevRotY;
@@ -2615,6 +2659,9 @@ var cloudsMesh = null;
             // Posicionar Luz Solar fija en el espacio en dirección wCanon
             const sunVecWorld = wCanon.clone().multiplyScalar(400);
             sunLight.position.copy(sunVecWorld);
+            if (atmosphereMaterial && atmosphereMaterial.uniforms && atmosphereMaterial.uniforms.uSunDir) {
+                atmosphereMaterial.uniforms.uSunDir.value.copy(wCanon);
+            }
 
             // 1. Actualizar Marcador 3D del Punto Subsolar (☀️ Sol en el Cenit: vector wCanon fijo en espacio)
             if (subsolarMarkerGroup) {

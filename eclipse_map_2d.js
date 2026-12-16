@@ -21,6 +21,14 @@ const EclipseMap2D = (() => {
     let pathCenterLineLayer = null;
     let observerMarkerGroup = null;
 
+    // Mini-mapa satélite flotante exclusivo para inserto PiP en modo Ruta
+    let miniMap = null;
+    let miniMapContainerId = null;
+    let miniMapEclipseKey = null;
+    let miniMapPathGroup = null;
+    let miniMapUmbraPolygon = null;
+    let miniMapInitPromise = null;
+
     const layerVisibility = {
         centerLine: true,
         limits: true,
@@ -1690,10 +1698,220 @@ const EclipseMap2D = (() => {
         }
     }
 
+    /**
+     * Inicializa y actualiza el mini-mapa satélite flotante para el modo Ruta
+     */
+    async function ensureMiniMap(containerId, eclipse, viewOpts = {}) {
+        if (miniMapInitPromise) {
+            await miniMapInitPromise;
+        }
+        const runner = (async () => {
+            await loadLeafletDependencies();
+            const L = window.L;
+            if (!L) return null;
+
+            const container = document.getElementById(containerId);
+            if (!container) return null;
+
+            if (!miniMap || miniMapContainerId !== containerId) {
+                if (miniMap) {
+                    try { miniMap.remove(); } catch (_) {}
+                    miniMap = null;
+                    miniMapPathGroup = null;
+                    miniMapUmbraPolygon = null;
+                    miniMapEclipseKey = null;
+                }
+                if (container._leaflet_id) {
+                    try { delete container._leaflet_id; } catch (_) {}
+                }
+
+                const initLat = viewOpts.lat != null ? viewOpts.lat : 36.1;
+                const initLng = viewOpts.lng != null ? viewOpts.lng : -4.0;
+                const initZoom = viewOpts.zoom != null ? viewOpts.zoom : 5.25;
+
+                miniMap = L.map(containerId, {
+                    center: [initLat, initLng],
+                    zoom: initZoom,
+                    zoomSnap: 0.25,
+                    zoomControl: false,
+                    attributionControl: false,
+                    dragging: false,
+                    scrollWheelZoom: false,
+                    doubleClickZoom: false,
+                    boxZoom: false,
+                    keyboard: false,
+                    touchZoom: false,
+                    tap: false,
+                    fadeAnimation: false
+                });
+
+                miniMap.createPane('corridorPane');
+                miniMap.getPane('corridorPane').style.zIndex = 380;
+                miniMap.getPane('corridorPane').style.pointerEvents = 'none';
+
+                miniMap.createPane('umbraPane');
+                miniMap.getPane('umbraPane').style.zIndex = 410;
+                miniMap.getPane('umbraPane').style.pointerEvents = 'none';
+
+                miniMap.createPane('corridorLinesPane');
+                miniMap.getPane('corridorLinesPane').style.zIndex = 420;
+                miniMap.getPane('corridorLinesPane').style.pointerEvents = 'none';
+
+                L.tileLayer(BASEMAP_CONFIGS.satellite.url, {
+                    maxZoom: BASEMAP_CONFIGS.satellite.maxZoom || 19
+                }).addTo(miniMap);
+
+                miniMapPathGroup = L.featureGroup().addTo(miniMap);
+                miniMapContainerId = containerId;
+            }
+
+            if (viewOpts.lat != null && viewOpts.lng != null) {
+                miniMap.setView([viewOpts.lat, viewOpts.lng], viewOpts.zoom != null ? viewOpts.zoom : 5.25, { animate: false });
+            }
+            miniMap.invalidateSize(false);
+
+            const ecKey = eclipse ? (eclipse.cat_no != null ? String(eclipse.cat_no) : `${eclipse.year}_${eclipse.month}_${eclipse.day}`) : null;
+            if (eclipse && ecKey !== miniMapEclipseKey && miniMapPathGroup) {
+                miniMapPathGroup.clearLayers();
+                miniMapEclipseKey = ecKey;
+
+                const precomputeFn = (typeof precomputeEclipseGeometry === 'function')
+                    ? precomputeEclipseGeometry
+                    : (typeof window !== 'undefined' && typeof window.precomputeEclipseGeometry === 'function')
+                        ? window.precomputeEclipseGeometry
+                        : (typeof BesselianEngine !== 'undefined' && typeof BesselianEngine.precomputeEclipseGeometry === 'function')
+                            ? BesselianEngine.precomputeEclipseGeometry
+                            : null;
+                const geom = precomputeFn ? precomputeFn(eclipse) : null;
+
+                if (geom) {
+                    const isAnnular = (eclipse.eclipse_type || '').toUpperCase().startsWith('A');
+                    const primaryColor = isAnnular ? '#ea580c' : '#dc2626';
+                    const limitColor = isAnnular ? '#f59e0b' : '#2563eb';
+                    const fillColor = isAnnular ? 'rgba(234, 88, 12, 0.18)' : 'rgba(220, 38, 38, 0.18)';
+
+                    const nUnwrapped = (geom.totNorthCoords && geom.totNorthCoords.length > 1) ? unwrapCoords(geom.totNorthCoords) : null;
+                    const sUnwrapped = (geom.totSouthCoords && geom.totSouthCoords.length > 1) ? unwrapCoords(geom.totSouthCoords) : null;
+                    const cUnwrapped = (geom.centerCoords && geom.centerCoords.length > 1) ? unwrapCoords(geom.centerCoords) : null;
+
+                    if (nUnwrapped && sUnwrapped) alignUnwrappedSeries(nUnwrapped, sUnwrapped);
+                    if (nUnwrapped && cUnwrapped) alignUnwrappedSeries(nUnwrapped, cUnwrapped);
+                    else if (sUnwrapped && cUnwrapped) alignUnwrappedSeries(sUnwrapped, cUnwrapped);
+
+                    if (nUnwrapped && sUnwrapped) {
+                        const corridorLoop = buildUnwrappedCorridorLoop(nUnwrapped, sUnwrapped, geom.sunsetArc, geom.sunriseArc);
+                        if (corridorLoop && corridorLoop.length >= 3) {
+                            getWrappedCopies(corridorLoop).forEach((polyCoords) => {
+                                L.polygon(polyCoords, {
+                                    pane: 'corridorPane',
+                                    color: 'transparent',
+                                    fillColor: fillColor,
+                                    fillOpacity: 1,
+                                    interactive: false
+                                }).addTo(miniMapPathGroup);
+                            });
+                        }
+                    }
+
+                    [nUnwrapped, sUnwrapped].forEach((series) => {
+                        if (!series || series.length <= 1) return;
+                        getWrappedCopies(series).forEach((lineCoords) => {
+                            L.polyline(lineCoords, {
+                                pane: 'corridorLinesPane',
+                                color: limitColor,
+                                weight: 1.8,
+                                opacity: 0.85,
+                                lineCap: 'round',
+                                lineJoin: 'round',
+                                interactive: false
+                            }).addTo(miniMapPathGroup);
+                        });
+                    });
+
+                    if (cUnwrapped && cUnwrapped.length > 1) {
+                        getWrappedCopies(cUnwrapped).forEach((lineCoords) => {
+                            L.polyline(lineCoords, {
+                                pane: 'corridorLinesPane',
+                                color: primaryColor,
+                                weight: 2.2,
+                                opacity: 0.95,
+                                lineCap: 'round',
+                                lineJoin: 'round',
+                                interactive: false
+                            }).addTo(miniMapPathGroup);
+                        });
+                    }
+                }
+            }
+
+            return miniMap;
+        })();
+
+        miniMapInitPromise = runner;
+        try {
+            return await runner;
+        } finally {
+            if (miniMapInitPromise === runner) {
+                miniMapInitPromise = null;
+            }
+        }
+    }
+
+    /**
+     * Actualiza la umbra dinámica sobre el mini-mapa satélite en el instante t
+     */
+    function updateMiniMapShadow(eclipse, t) {
+        if (!miniMap || !eclipse || !window.L) return;
+
+        let polyPoints = null;
+        if (typeof computeUmbraPolygon === 'function') {
+            polyPoints = computeUmbraPolygon(eclipse, t);
+        } else if (typeof window !== 'undefined' && typeof window.computeUmbraPolygon === 'function') {
+            polyPoints = window.computeUmbraPolygon(eclipse, t);
+        } else if (typeof BesselianEngine !== 'undefined' && typeof BesselianEngine.computeUmbraPolygon === 'function') {
+            polyPoints = BesselianEngine.computeUmbraPolygon(eclipse, t);
+        } else if (typeof window !== 'undefined' && window.BesselianEngine && typeof window.BesselianEngine.computeUmbraPolygon === 'function') {
+            polyPoints = window.BesselianEngine.computeUmbraPolygon(eclipse, t);
+        }
+
+        if (polyPoints && polyPoints.length >= 3) {
+            const unwrappedCoords = unwrapCoords(polyPoints);
+            const isAnnular = (eclipse.eclipse_type || '').toUpperCase().startsWith('A');
+            const polyFill = isAnnular ? '#261a0d' : '#000000';
+            const polyFillOpacity = isAnnular ? 0.82 : 0.88;
+
+            if (!miniMapUmbraPolygon) {
+                miniMapUmbraPolygon = window.L.polygon(unwrappedCoords, {
+                    pane: 'umbraPane',
+                    fillColor: polyFill,
+                    fillOpacity: polyFillOpacity,
+                    stroke: false,
+                    interactive: false,
+                    className: 'eclipse-umbra-polygon'
+                }).addTo(miniMap);
+            } else {
+                miniMapUmbraPolygon.setStyle({ fillColor: polyFill, fillOpacity: polyFillOpacity, stroke: false });
+                miniMapUmbraPolygon.setLatLngs(unwrappedCoords);
+                if (!miniMap.hasLayer(miniMapUmbraPolygon)) miniMapUmbraPolygon.addTo(miniMap);
+            }
+        } else if (miniMapUmbraPolygon && miniMap.hasLayer(miniMapUmbraPolygon)) {
+            miniMap.removeLayer(miniMapUmbraPolygon);
+        }
+    }
+
+    function invalidateMiniMap() {
+        if (miniMap) {
+            miniMap.invalidateSize(false);
+        }
+    }
+
     // API pública expuesta
     return {
         show,
         hide,
+        ensureMiniMap,
+        updateMiniMapShadow,
+        invalidateMiniMap,
         switchBasemap,
         syncBasemapButtons,
         getActiveBasemap: () => activeBasemapKey,

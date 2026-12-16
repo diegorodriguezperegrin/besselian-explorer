@@ -123,6 +123,128 @@
             cursor: grabbing;
         }
 
+        /* Inserto telescópico flotante durante modo Ruta */
+        #floating-telescope-window.route-pip-mode {
+            opacity: 0;
+            transform: scale(0.94);
+            pointer-events: none;
+            transition: opacity 0.42s ease, transform 0.42s ease;
+        }
+        #floating-telescope-window.route-pip-mode.route-pip-visible {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        /* Inserto de mapa 2D satélite flotante durante modo Ruta */
+        #floating-map-window.route-pip-mode {
+            opacity: 0;
+            transform: scale(0.94);
+            pointer-events: none;
+            transition: opacity 0.42s ease, transform 0.42s ease;
+        }
+        #floating-map-window.route-pip-mode.route-pip-visible {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+        #route-minimap-container.leaflet-container {
+            background: #071124;
+        }
+        #floating-map-route-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 600;
+        }
+        #floating-map-route-loc,
+        #floating-map-route-tag {
+            font-family: var(--font-body);
+            font-size: 0.7rem;
+            font-weight: 600;
+            line-height: 1.2;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: rgba(6, 12, 28, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: #e2e8f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        #floating-map-route-loc {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            max-width: 72%;
+        }
+        #floating-map-route-loc i {
+            color: #38bdf8;
+            font-size: 0.65rem;
+            flex-shrink: 0;
+        }
+        #floating-map-route-tag {
+            flex-shrink: 0;
+            color: #93c5fd;
+        }
+        #floating-telescope-route-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 2;
+        }
+        #floating-telescope-route-loc,
+        #floating-telescope-route-phase {
+            font-family: var(--font-body);
+            font-size: 0.7rem;
+            font-weight: 600;
+            line-height: 1.2;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: rgba(6, 12, 28, 0.76);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: #e2e8f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        #floating-telescope-route-loc {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            max-width: 68%;
+        }
+        #floating-telescope-route-loc i {
+            color: #38bdf8;
+            font-size: 0.65rem;
+            flex-shrink: 0;
+        }
+        #floating-telescope-route-phase {
+            flex-shrink: 0;
+            color: #93c5fd;
+        }
+        #floating-telescope-route-phase.is-climax {
+            color: #fcd34d;
+            border-color: rgba(251, 191, 36, 0.55);
+            background: rgba(28, 19, 6, 0.82);
+        }
+
         /* Píldora de Baily Beads en HUD Telescópico */
         #hud-pill-bead {
             background: transparent !important;
@@ -721,6 +843,19 @@
     <!-- Ventana Flotante Minimalista de Vista Telescópica (#floating-telescope-window) -->
     <div id="floating-telescope-window" style="display: none; position: fixed; z-index: 9999; width: 320px; height: 320px; border-radius: 12px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(249, 115, 22, 0.06)), rgba(11, 19, 41, 0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(56, 189, 248, 0.25); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75); overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-sizing: border-box;" title="Arrastra para mover · Clic para abrir vista completa · Doble clic para cerrar">
         <canvas id="canvas-floating-telescope" style="width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 11px;"></canvas>
+        <div id="floating-telescope-route-badge" aria-hidden="true">
+            <span id="floating-telescope-route-loc"></span>
+            <span id="floating-telescope-route-phase"></span>
+        </div>
+    </div>
+
+    <!-- Ventana Flotante de Mapa 2D Satélite para Modo Ruta (#floating-map-window) -->
+    <div id="floating-map-window" style="display: none; position: fixed; z-index: 9998; width: 272px; height: 204px; border-radius: 12px; background: rgba(7, 17, 36, 0.96); border: 1px solid rgba(56, 189, 248, 0.28); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75); overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-sizing: border-box;" title="Arrastra para mover · Doble clic para ocultar durante la ruta">
+        <div id="route-minimap-container" style="width: 100%; height: 100%; pointer-events: none; border-radius: 11px;"></div>
+        <div id="floating-map-route-badge" aria-hidden="true">
+            <span id="floating-map-route-loc"></span>
+            <span id="floating-map-route-tag">Satélite</span>
+        </div>
     </div>
 
     <!-- Texto flotante cinematográfico para el Modo Ruta (sin fondo ni borde, estilo documental con text-shadow) -->
@@ -2916,7 +3051,7 @@
                     isFloatingTelescopeActive = false;
                     window.isFloatingTelescopeActive = false;
                 }
-            } else if (typeof isFloatingTelescopeActive !== 'undefined' && isFloatingTelescopeActive) {
+            } else if (mode !== 'route' && typeof isFloatingTelescopeActive !== 'undefined' && isFloatingTelescopeActive) {
                 const win = getDOM('floating-telescope-window');
                 if (win) {
                     win.style.display = 'block';
@@ -3110,7 +3245,7 @@
         // Extraído a lunar_limb_engine.js
         // =========================================================================
 
-        function renderTelescopicScene(canvas, isFloating = false) {
+        function renderTelescopicScene(canvas, isFloating = false, overrideOpts = null) {
             if (!canvas || !currentEclipse) return;
 
             const ctx = canvas.getContext('2d');
@@ -3124,8 +3259,8 @@
             ctx.save();
             ctx.scale(dpr, dpr);
 
-            const t = parseFloat(timeSlider?.value) || 0;
-            const circ = localCircumstancesCache || calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
+            const t = (overrideOpts && overrideOpts.t != null) ? overrideOpts.t : (parseFloat(timeSlider?.value) || 0);
+            const circ = (overrideOpts && overrideOpts.circ) ? overrideOpts.circ : (localCircumstancesCache || calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0));
             const p = circ ? circ.getParamsAtT(t) : null;
 
             const magNow = (p && p.delta < p.L1) ? Math.max(0, (p.L1 - p.delta) / (p.L1 + p.L2)) : 0;
@@ -3947,6 +4082,9 @@
                 win.style.cursor = 'grab';
 
                 if (hasMoved) {
+                    if (typeof isRouteActive !== 'undefined' && isRouteActive) {
+                        win.dataset.routeUserMoved = 'true';
+                    }
                     return; // Arrastre completado
                 }
 
@@ -3954,11 +4092,18 @@
                 if (clickTimer) {
                     clearTimeout(clickTimer);
                     clickTimer = null;
-                    // Doble clic: cerrar y desmarcar
-                    toggleFloatingTelescope(false);
+                    // Doble clic: en modo Ruta solo oculta el inserto sin abortar la ruta
+                    if (typeof isRouteActive !== 'undefined' && isRouteActive) {
+                        if (typeof dismissRouteTelescopePip === 'function') dismissRouteTelescopePip();
+                    } else {
+                        toggleFloatingTelescope(false);
+                    }
                 } else {
                     clickTimer = setTimeout(() => {
                         clickTimer = null;
+                        if (typeof isRouteActive !== 'undefined' && isRouteActive) {
+                            return;
+                        }
                         // Clic simple: conmutar a vista telescópica
                         if (currentActiveView !== 'telescopic') {
                             switchMainView('telescopic');
@@ -3982,10 +4127,113 @@
                     clearTimeout(clickTimer);
                     clickTimer = null;
                 }
-                toggleFloatingTelescope(false);
+                if (typeof isRouteActive !== 'undefined' && isRouteActive) {
+                    if (typeof dismissRouteTelescopePip === 'function') dismissRouteTelescopePip();
+                } else {
+                    toggleFloatingTelescope(false);
+                }
             });
         }
         window.initFloatingTelescopeEvents = initFloatingTelescopeEvents;
+
+        function initFloatingMapEvents() {
+            const win = getDOM('floating-map-window');
+            if (!win || win.dataset.eventsInitialized) return;
+            win.dataset.eventsInitialized = 'true';
+
+            let isDragging = false;
+            let hasMoved = false;
+            let startX = 0, startY = 0;
+            let initialLeft = 0, initialTop = 0;
+            let tapTimer = null;
+
+            win.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                isDragging = true;
+                hasMoved = false;
+                startX = e.clientX;
+                startY = e.clientY;
+
+                const rect = win.getBoundingClientRect();
+                initialLeft = rect.left;
+                initialTop = rect.top;
+
+                win.style.right = 'auto';
+                win.style.bottom = 'auto';
+                win.style.left = `${initialLeft}px`;
+                win.style.top = `${initialTop}px`;
+
+                try {
+                    win.setPointerCapture(e.pointerId);
+                } catch (_) {}
+                win.style.cursor = 'grabbing';
+            });
+
+            win.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (!hasMoved && Math.hypot(dx, dy) > 5) {
+                    hasMoved = true;
+                }
+                if (hasMoved) {
+                    win.dataset.routeUserMoved = 'true';
+                    const winW = win.offsetWidth || 272;
+                    const winH = win.offsetHeight || 204;
+                    const maxLeft = Math.max(0, window.innerWidth - winW);
+                    const maxTop = Math.max(0, window.innerHeight - winH);
+
+                    const newLeft = Math.max(0, Math.min(maxLeft, initialLeft + dx));
+                    const newTop = Math.max(0, Math.min(maxTop, initialTop + dy));
+
+                    win.style.left = `${Math.round(newLeft)}px`;
+                    win.style.top = `${Math.round(newTop)}px`;
+                }
+            });
+
+            const onPointerEnd = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                try {
+                    win.releasePointerCapture(e.pointerId);
+                } catch (_) {}
+                win.style.cursor = 'grab';
+
+                if (hasMoved) return;
+
+                if (tapTimer) {
+                    clearTimeout(tapTimer);
+                    tapTimer = null;
+                    if (typeof dismissRouteMapPip === 'function') {
+                        dismissRouteMapPip();
+                    }
+                } else {
+                    tapTimer = setTimeout(() => {
+                        tapTimer = null;
+                    }, 240);
+                }
+            };
+
+            win.addEventListener('pointerup', onPointerEnd);
+            win.addEventListener('pointercancel', (e) => {
+                isDragging = false;
+                try { win.releasePointerCapture(e.pointerId); } catch (_) {}
+                win.style.cursor = 'grab';
+            });
+
+            win.addEventListener('dblclick', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (tapTimer) {
+                    clearTimeout(tapTimer);
+                    tapTimer = null;
+                }
+                if (typeof dismissRouteMapPip === 'function') {
+                    dismissRouteMapPip();
+                }
+            });
+        }
+        window.initFloatingMapEvents = initFloatingMapEvents;
 
         function toggleFloatingTelescope(enable) {
             initFloatingTelescopeEvents();
@@ -4018,7 +4266,8 @@
         window.toggleFloatingTelescope = toggleFloatingTelescope;
 
         function renderFloatingTelescopeView() {
-            if (!isFloatingTelescopeActive) return;
+            const routePip = (typeof window !== 'undefined' && window._routeTelescopePipOverride) ? window._routeTelescopePipOverride : null;
+            if (!isFloatingTelescopeActive && !routePip) return;
             const win = getDOM('floating-telescope-window');
             if (!win || win.style.display === 'none') return;
             const canvas = getDOM('canvas-floating-telescope');
@@ -4026,7 +4275,36 @@
             if (canvas.width === 0 || canvas.height === 0) {
                 resizeFloatingTelescopeCanvas();
             }
-            renderTelescopicScene(canvas, true);
+            renderTelescopicScene(canvas, true, routePip);
+
+            if (routePip && routePip.circ) {
+                const phaseEl = getDOM('floating-telescope-route-phase');
+                if (phaseEl) {
+                    const p = routePip.circ.getParamsAtT(routePip.t);
+                    const isTotalNow = !!(p && p.delta < Math.abs(p.L2) && p.L2 < 0);
+                    const isAnnularNow = !!(p && p.delta < Math.abs(p.L2) && p.L2 > 0);
+                    let phaseText = 'Sin eclipse';
+                    let isClimax = false;
+                    if (isTotalNow) {
+                        phaseText = 'Totalidad';
+                        isClimax = true;
+                    } else if (isAnnularNow) {
+                        phaseText = 'Anularidad';
+                        isClimax = true;
+                    } else if (p && p.delta < p.L1) {
+                        const magPct = Math.max(0, Math.min(99.9, ((p.L1 - p.delta) / (p.L1 + p.L2)) * 100));
+                        if (magPct > 0.1) {
+                            phaseText = `${magPct.toFixed(0)}%`;
+                        }
+                    }
+                    if (phaseEl.textContent !== phaseText) {
+                        phaseEl.textContent = phaseText;
+                    }
+                    if (phaseEl.classList.contains('is-climax') !== isClimax) {
+                        phaseEl.classList.toggle('is-climax', isClimax);
+                    }
+                }
+            }
         }
         window.renderFloatingTelescopeView = renderFloatingTelescopeView;
 

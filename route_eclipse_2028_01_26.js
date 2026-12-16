@@ -44,7 +44,8 @@ window.ECLIPSE_ROUTES["2028_01_26"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": -0.500,
       "tEclipseEnd":   0.300,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "Amapá, Brasil", "lat": 2.053, "lon": -50.793, "elev": 15, "showStart": 0.45, "showEnd": 0.96 }
     },
     {
       "timeStart": 22.0,
@@ -74,7 +75,8 @@ window.ECLIPSE_ROUTES["2028_01_26"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": 1.700,
       "tEclipseEnd":   1.945,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "Sevilla, España", "lat": 37.389, "lon": -5.985, "elev": 11, "showStart": 0.35, "showEnd": 0.96 }
     },
     {
       "timeStart": 48.0,
@@ -89,7 +91,8 @@ window.ECLIPSE_ROUTES["2028_01_26"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": 1.945,
       "tEclipseEnd":   1.970,
-      "showSpaceCones": false
+      "showSpaceCones": false,
+      "telescopePip": { "name": "Valencia, España", "lat": 39.470, "lon": -0.376, "elev": 15, "showStart": 0.05, "showEnd": 0.90 }
     },
     {
       "timeStart": 61.0,
