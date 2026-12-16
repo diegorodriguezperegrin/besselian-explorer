@@ -51,7 +51,7 @@ var cloudsMesh = null;
         var playbackCenteredPref = true;
         var lastShadowEclipseCat = null;
         var currentNormEcliptic = new THREE.Vector3(0, 1, 0);
-        var isEclipticOrientation = false;
+        var isEclipticOrientation = true;
 
         function transitionCamera(targetLookAt, targetCamPos, durationMs = 700, targetUp = null) {
             const startTarget = controls ? controls.target.clone() : new THREE.Vector3(0, 0, 0);
@@ -569,6 +569,18 @@ var cloudsMesh = null;
         moonOrbitLine3D.renderOrder = 5;
         scene.add(moonOrbitLine3D);
 
+        const moonOrbitArrowGeo = new THREE.ConeGeometry(5.5, 18.0, 16);
+        const moonOrbitArrowMat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.90,
+            depthWrite: false
+        });
+        var moonOrbitArrow3D = new THREE.Mesh(moonOrbitArrowGeo, moonOrbitArrowMat);
+        moonOrbitArrow3D.frustumCulled = false;
+        moonOrbitArrow3D.renderOrder = 6;
+        moonOrbitLine3D.add(moonOrbitArrow3D);
+
         // 🌍 Órbita Terrestre 3D en el Espacio (curva inercial en el plano eclíptico alrededor del Sol)
         var earthOrbitLine3D;
         const earthOrbitGeo = new THREE.BufferGeometry();
@@ -606,6 +618,18 @@ var cloudsMesh = null;
         earthOrbitLine3D.frustumCulled = false;
         earthOrbitLine3D.renderOrder = 5;
         scene.add(earthOrbitLine3D);
+
+        const earthOrbitArrowGeo = new THREE.ConeGeometry(3.4, 12.0, 16);
+        const earthOrbitArrowMat = new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.92,
+            depthWrite: false
+        });
+        var earthOrbitArrow3D = new THREE.Mesh(earthOrbitArrowGeo, earthOrbitArrowMat);
+        earthOrbitArrow3D.frustumCulled = false;
+        earthOrbitArrow3D.renderOrder = 6;
+        earthOrbitLine3D.add(earthOrbitArrow3D);
 
         // 🌐 Malla y Plano Eclíptico 3D de Referencia
         var eclipticPlaneGroup3D;
@@ -2742,7 +2766,8 @@ var cloudsMesh = null;
             if (moonOrbitLine3D) {
                 const showOrbit = getDOM('chk-show-moon-orbit')?.checked ?? true;
                 moonOrbitLine3D.visible = showOrbit;
-                if (showOrbit && isEclipseGeometryDirty) {
+                const hasMoonOrbitPoints = moonOrbitLine3D.geometry.attributes.position && moonOrbitLine3D.geometry.attributes.position.count > 0;
+                if (showOrbit && (isEclipseGeometryDirty || !hasMoonOrbitPoints)) {
                     const pts = [];
                     const segments = 360;
                     for (let i = 0; i <= segments; i++) {
@@ -2754,6 +2779,20 @@ var cloudsMesh = null;
                     }
                     moonOrbitLine3D.geometry.setFromPoints(pts);
                     moonOrbitLine3D.geometry.computeBoundingSphere();
+
+                    if (moonOrbitArrow3D) {
+                        const a0 = Math.atan2(wCanon.dot(uTangent), wCanon.dot(uNode));
+                        const aArrow = a0 + (120.0 / MOON_DIST);
+                        const mArrowPos = new THREE.Vector3()
+                            .addScaledVector(uNode, MOON_DIST * Math.cos(aArrow))
+                            .addScaledVector(uTangent, MOON_DIST * Math.sin(aArrow));
+                        const mArrowDir = new THREE.Vector3()
+                            .addScaledVector(uNode, -Math.sin(aArrow))
+                            .addScaledVector(uTangent, Math.cos(aArrow))
+                            .normalize();
+                        moonOrbitArrow3D.position.copy(mArrowPos);
+                        moonOrbitArrow3D.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mArrowDir);
+                    }
                 }
             }
 
@@ -2761,6 +2800,7 @@ var cloudsMesh = null;
             if (earthOrbitLine3D) {
                 const showEarthOrbit = getDOM('chk-show-earth-orbit')?.checked ?? true;
                 earthOrbitLine3D.visible = showEarthOrbit;
+                if (earthOrbitArrow3D) earthOrbitArrow3D.visible = showEarthOrbit;
                 const hasEarthOrbitPoints = earthOrbitLine3D.geometry.attributes.position && earthOrbitLine3D.geometry.attributes.position.count > 0;
                 if (isEclipseGeometryDirty || !hasEarthOrbitPoints) {
                     const pts = [];
@@ -2789,6 +2829,19 @@ var cloudsMesh = null;
                     earthOrbitLine3D.geometry.setFromPoints(pts);
                     earthOrbitLine3D.geometry.setAttribute('alpha', new THREE.Float32BufferAttribute(alphas, 1));
                     earthOrbitLine3D.geometry.computeBoundingSphere();
+
+                    if (earthOrbitArrow3D) {
+                        const phiArrow = 105.0 / SUN_DIST;
+                        const arrowPos = new THREE.Vector3()
+                            .addScaledVector(wCanon, SUN_DIST * (1.0 - Math.cos(phiArrow)))
+                            .addScaledVector(uLambda, -SUN_DIST * Math.sin(phiArrow));
+                        const arrowDir = new THREE.Vector3()
+                            .addScaledVector(wCanon, Math.sin(phiArrow))
+                            .addScaledVector(uLambda, -Math.cos(phiArrow))
+                            .normalize();
+                        earthOrbitArrow3D.position.copy(arrowPos);
+                        earthOrbitArrow3D.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arrowDir);
+                    }
                 }
             }
 
