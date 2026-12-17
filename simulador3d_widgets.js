@@ -201,12 +201,13 @@
                 // Lunar nodal precession and Earth axis nutation are causally inseparable (same 18.6-yr period)
                 const secPrec = document.getElementById('section-precession-moon');
                 if (secPrec) {
+                    secPrec.style.display = 'block';
                     secPrec.style.opacity = checked ? '1' : '0.45';
                     secPrec.style.pointerEvents = checked ? 'auto' : 'none';
                     secPrec.querySelectorAll('input').forEach(el => el.disabled = !checked);
                 }
                 nutationEnabled = checked;
-                earthPrecessionHistory = [];
+                if (typeof clearEarthPrecessionTrail === 'function') clearEarthPrecessionTrail();
                 updatePositionsAndTilts();
                 // Do NOT reset states.precessionMoon — deactivating only pauses the movement
             } else if (type === 'subsolarPoint') {
@@ -275,7 +276,7 @@
         function updateNutationAmplitude(val) {
             nutationAmplitude = parseFloat(val);
             document.getElementById('val-nutation-amplitude').innerText = parseFloat(val).toFixed(1) + '°';
-            earthPrecessionHistory = []; // Clear trail to avoid jump artefact
+            if (typeof clearEarthPrecessionTrail === 'function') clearEarthPrecessionTrail(); // Clear trail to avoid jump artefact
         }
 
         function updateStarBrightness(val) {
@@ -418,14 +419,19 @@
             document.getElementById('slider-precession-apsides').value = 1.0;
             document.getElementById('val-precession-moon').innerText = '1.0x';
             document.getElementById('val-precession-apsides').innerText = '1.0x';
-            document.getElementById('section-precession-moon').style.display = 'none';
+            const secPrec = document.getElementById('section-precession-moon');
+            if (secPrec) {
+                secPrec.style.display = 'block';
+                secPrec.style.opacity = '0.45';
+                secPrec.style.pointerEvents = 'none';
+                secPrec.querySelectorAll('input').forEach(el => el.disabled = true);
+            }
             // Nutation reset (auto-linked to lunar nodal precession)
             nutationEnabled   = false;
             nutationAmplitude = 2.0;
             document.getElementById('slider-nutation-amplitude').value = 2.0;
             document.getElementById('val-nutation-amplitude').innerText = '2.0°';
-            earthPrecessionHistory = [];
-            moonPrecessionHistory  = [];
+            if (typeof clearPrecessionTrails === 'function') clearPrecessionTrails();
             
             // Re-create universe with full GPU memory disposal
             if (sunGroup) { dispose3DObject(sunGroup); scene.remove(sunGroup); }
@@ -443,7 +449,11 @@
             if (celestialPrecessionCircle && scene) { dispose3DObject(celestialPrecessionCircle); scene.remove(celestialPrecessionCircle); }
             if (celestialPrecessionCross && scene) { dispose3DObject(celestialPrecessionCross); scene.remove(celestialPrecessionCross); }
             if (axisProjectionLine && scene) { dispose3DObject(axisProjectionLine); scene.remove(axisProjectionLine); }
-            if (earthPrecessionTrail && scene) { dispose3DObject(earthPrecessionTrail); scene.remove(earthPrecessionTrail); }
+            if (earthPrecessionTrail && scene) {
+                const obj = earthPrecessionTrail.line || earthPrecessionTrail;
+                dispose3DObject(obj);
+                scene.remove(obj);
+            }
             if (eclipticPlaneMesh && scene) { dispose3DObject(eclipticPlaneMesh); scene.remove(eclipticPlaneMesh); }
             if (eclipseSectorsMesh && scene) { dispose3DObject(eclipseSectorsMesh); scene.remove(eclipseSectorsMesh); }
             
@@ -463,10 +473,7 @@
                 days: 0
             };
             
-            earthPrecessionHistory = [];
-            moonPrecessionHistory = [];
-            if (earthPrecessionTrail) earthPrecessionTrail.visible = false;
-            if (moonPrecessionTrail) moonPrecessionTrail.visible = false;
+            if (typeof clearPrecessionTrails === 'function') clearPrecessionTrails();
             
             setCameraPreset('sun');
             controls.reset();

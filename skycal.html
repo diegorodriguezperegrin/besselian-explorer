@@ -3366,7 +3366,6 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             canvas.addEventListener('mouseleave', () => { hoveredSampleIndex = -1; renderAltitudeChart(); });
             canvas.addEventListener('touchmove', (e) => { if (e.touches && e.touches[0]) updateHover(e.touches[0].clientX); }, { passive: true });
             canvas.addEventListener('touchend', () => { hoveredSampleIndex = -1; renderAltitudeChart(); });
-            window.addEventListener('resize', () => renderAltitudeChart());
         }
 
         function renderTicker() {
@@ -3673,7 +3672,7 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             if (!activeSelectedEvent) return; const ev = activeSelectedEvent, start = ev.dateObj, end = new Date(start.getTime() + 3600000), pad = (n) => String(n).padStart(2, '0');
             const format = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
             const blob = new Blob([`BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:${ev.name}\nDTSTART:${format(start)}\nDTEND:${format(end)}\nDESCRIPTION:${ev.description}\nEND:VEVENT\nEND:VCALENDAR`], { type: 'text/calendar;charset=utf-8' });
-            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${ev.name.replace(/[^a-z0-9]/g, '_')}.ics`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            const link = document.createElement('a'); const blobUrl = URL.createObjectURL(blob); link.href = blobUrl; link.download = `${ev.name.replace(/[^a-z0-9]/g, '_')}.ics`; document.body.appendChild(link); link.click(); document.body.removeChild(link); setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
         }
 
         function initTheme() {
@@ -4017,10 +4016,22 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             }
         });
 
+        let _skycalResizeRafId = null;
+        let _skycalWavesDebounceTimer = null;
         window.addEventListener('resize', () => {
-            if (currentCalendarCells && currentCalendarCells.length > 0) {
-                drawAllCalendarWaves(currentCalendarCells);
+            if (!_skycalResizeRafId) {
+                _skycalResizeRafId = requestAnimationFrame(() => {
+                    _skycalResizeRafId = null;
+                    renderAltitudeChart();
+                });
             }
+            if (_skycalWavesDebounceTimer) clearTimeout(_skycalWavesDebounceTimer);
+            _skycalWavesDebounceTimer = setTimeout(() => {
+                _skycalWavesDebounceTimer = null;
+                if (currentCalendarCells && currentCalendarCells.length > 0) {
+                    drawAllCalendarWaves(currentCalendarCells);
+                }
+            }, 150);
         });
     </script>
 </body>

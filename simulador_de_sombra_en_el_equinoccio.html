@@ -1344,6 +1344,7 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      resizeTopDownCanvas();
       drawTopDownPlot();
     }
     window.addEventListener('resize', onWindowResize);
@@ -1352,13 +1353,88 @@
   <script>
     const topDownCanvas = document.getElementById('topDownCanvas');
     const topCtx = topDownCanvas.getContext('2d');
+    const hudPlot2dEl = document.getElementById('hud-plot-2d');
+    let topDownCssWidth = 0;
+    let topDownCssHeight = 0;
+    let topDownDpr = window.devicePixelRatio || 1;
 
-    function drawTopDownPlot() {
+    let dailyCurveCacheKey = '';
+    let cachedPlotCurvePts = [];
+    let cachedHourMarkers = [];
+    const cachedTrail3DHours = new Float32Array(MAX_TRAIL_POINTS);
+    let cachedTrail3DTotal = 0;
+
+    function resizeTopDownCanvas() {
       const rect = topDownCanvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      topDownCanvas.width = rect.width * window.devicePixelRatio;
-      topDownCanvas.height = rect.height * window.devicePixelRatio;
-      
+      if (!rect.width || !rect.height) return false;
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      topDownCssWidth = rect.width;
+      topDownCssHeight = rect.height;
+      topDownDpr = dpr;
+      if (topDownCanvas.width !== targetW || topDownCanvas.height !== targetH) {
+        topDownCanvas.width = targetW;
+        topDownCanvas.height = targetH;
+      }
+      return true;
+    }
+
+    function ensureDailyCurveCache() {
+      const key = `${latitudeDeg}|${equinoxSeason}|${equinoxCrossingHour}|${enableRefraction}|${exaggerationFactor}`;
+      if (key === dailyCurveCacheKey) return;
+      dailyCurveCacheKey = key;
+
+      cachedPlotCurvePts = [];
+      const stepMinutes = 0.05; // dense points
+      for (let hr = 6.2; hr <= 17.8; hr += stepMinutes) {
+        const p = calculateSolarPhysics(hr, latitudeDeg);
+        if (p.isSunAboveHorizon) {
+          cachedPlotCurvePts.push({
+            realShadowX: p.realShadowX,
+            visualNorth: p.theoShadowNorth + (p.deltaYMeters * exaggerationFactor)
+          });
+        }
+      }
+
+      cachedHourMarkers = [];
+      for (let hr = 7.0; hr <= 17.0; hr += 1.0) {
+        const p = calculateSolarPhysics(hr, latitudeDeg);
+        if (p.isSunAboveHorizon) {
+          cachedHourMarkers.push({
+            hr,
+            realShadowX: p.realShadowX,
+            visualNorth: p.theoShadowNorth + (p.deltaYMeters * exaggerationFactor)
+          });
+        }
+      }
+
+      const positions = realTrailGeometry.attributes.position.array;
+      let count = 0;
+      const step = 0.035;
+      for (let hr = 6.2; hr <= 17.8; hr += step) {
+        const p = calculateSolarPhysics(hr, latitudeDeg);
+        if (p.isSunAboveHorizon && count < MAX_TRAIL_POINTS) {
+          const visualNorth = p.theoShadowNorth + (p.deltaYMeters * exaggerationFactor);
+          positions[count * 3] = p.realShadowX;
+          positions[count * 3 + 1] = 0.009;
+          positions[count * 3 + 2] = -visualNorth;
+          cachedTrail3DHours[count] = hr;
+          count++;
+        }
+      }
+      cachedTrail3DTotal = count;
+      realTrailGeometry.attributes.position.needsUpdate = true;
+    }
+
+    function drawTopDownPlot(currentSunData = null) {
+      if (hudPlot2dEl && hudPlot2dEl.classList.contains('collapsed')) return;
+      if (!topDownCanvas.width || !topDownCanvas.height || !topDownCssWidth) {
+        if (!resizeTopDownCanvas()) return;
+      }
+      ensureDailyCurveCache();
+
+      const dpr = topDownDpr;
       const w = topDownCanvas.width;
       const h = topDownCanvas.height;
       const cx = w / 2;
@@ -1369,13 +1445,13 @@
 
       // Distance rings
       topCtx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
-      topCtx.lineWidth = 1 * window.devicePixelRatio;
+      topCtx.lineWidth = 1 * dpr;
       for (let r = 1; r <= 5; r++) {
         topCtx.beginPath();
         topCtx.arc(cx, cy, r * scale, 0, 2 * Math.PI);
         topCtx.stroke();
         topCtx.fillStyle = 'rgba(100, 116, 139, 0.6)';
-        topCtx.font = `${9 * window.devicePixelRatio}px 'JetBrains Mono'`;
+        topCtx.font = `${9 * dpr}px 'JetBrains Mono'`;
         topCtx.fillText(`${r}m`, cx + r * scale + 3, cy - 3);
       }
 
@@ -1388,18 +1464,18 @@
       topCtx.stroke();
 
       // Cardinal Labels
-      topCtx.font = `700 ${11 * window.devicePixelRatio}px 'Outfit', sans-serif`;
+      topCtx.font = `700 ${11 * dpr}px 'Outfit', sans-serif`;
       topCtx.textAlign = 'center';
       topCtx.textBaseline = 'middle';
       
       topCtx.fillStyle = '#f87171';
-      topCtx.fillText(t('canvasNorth'), cx, 14 * window.devicePixelRatio);
+      topCtx.fillText(t('canvasNorth'), cx, 14 * dpr);
       topCtx.fillStyle = '#94a3b8';
-      topCtx.fillText(t('canvasSouth'), cx, h - 14 * window.devicePixelRatio);
+      topCtx.fillText(t('canvasSouth'), cx, h - 14 * dpr);
       topCtx.fillStyle = '#60a5fa';
-      topCtx.fillText(t('canvasEast'), w - 38 * window.devicePixelRatio, cy - 12 * window.devicePixelRatio);
+      topCtx.fillText(t('canvasEast'), w - 38 * dpr, cy - 12 * dpr);
       topCtx.fillStyle = '#f59e0b';
-      topCtx.fillText(t('canvasWest'), 42 * window.devicePixelRatio, cy - 12 * window.devicePixelRatio);
+      topCtx.fillText(t('canvasWest'), 42 * dpr, cy - 12 * dpr);
 
       // Theoretical Ideal Equinox Straight Line (North = +Y in math, -Y in canvas)
       const latRad = degToRad(latitudeDeg);
@@ -1407,8 +1483,8 @@
       const theoLineCanvasY = cy - (theoNorthMeters * scale);
 
       topCtx.strokeStyle = '#f43f5e';
-      topCtx.lineWidth = 2 * window.devicePixelRatio;
-      topCtx.setLineDash([6 * window.devicePixelRatio, 4 * window.devicePixelRatio]);
+      topCtx.lineWidth = 2 * dpr;
+      topCtx.setLineDash([6 * dpr, 4 * dpr]);
       topCtx.beginPath();
       topCtx.moveTo(0, theoLineCanvasY);
       topCtx.lineTo(w, theoLineCanvasY);
@@ -1417,64 +1493,52 @@
 
       // Theoretical label
       topCtx.fillStyle = '#f43f5e';
-      topCtx.font = `700 ${9 * window.devicePixelRatio}px 'Plus Jakarta Sans', sans-serif`;
+      topCtx.font = `700 ${9 * dpr}px 'Plus Jakarta Sans', sans-serif`;
       topCtx.textAlign = 'left';
-      topCtx.fillText(`${t('canvasTheoreticalLine')} (Y = ${theoNorthMeters.toFixed(2)}m)`, 10 * window.devicePixelRatio, theoLineCanvasY - 6 * window.devicePixelRatio);
+      topCtx.fillText(`${t('canvasTheoreticalLine')} (Y = ${theoNorthMeters.toFixed(2)}m)`, 10 * dpr, theoLineCanvasY - 6 * dpr);
 
       // Plot Real Physical Curve (Continuous line from 06:15 to 17:45)
       topCtx.beginPath();
-      let started = false;
-      const stepMinutes = 0.05; // dense points
-
-      for (let hr = 6.2; hr <= 17.8; hr += stepMinutes) {
-        const p = calculateSolarPhysics(hr, latitudeDeg);
-        if (p.isSunAboveHorizon) {
-          // With exaggerated deviation for distinct visual appreciation
-          const visualNorth = p.theoShadowNorth + (p.deltaYMeters * exaggerationFactor);
-          const px = cx + (p.realShadowX * scale);
-          const py = cy - (visualNorth * scale);
-
-          if (!started) {
-            topCtx.moveTo(px, py);
-            started = true;
-          } else {
-            topCtx.lineTo(px, py);
-          }
+      for (let i = 0; i < cachedPlotCurvePts.length; i++) {
+        const pt = cachedPlotCurvePts[i];
+        const px = cx + (pt.realShadowX * scale);
+        const py = cy - (pt.visualNorth * scale);
+        if (i === 0) {
+          topCtx.moveTo(px, py);
+        } else {
+          topCtx.lineTo(px, py);
         }
       }
       topCtx.strokeStyle = '#f59e0b';
-      topCtx.lineWidth = 3 * window.devicePixelRatio;
+      topCtx.lineWidth = 3 * dpr;
       topCtx.stroke();
 
       // Plot hour markers on real physical curve
-      for (let hr = 7.0; hr <= 17.0; hr += 1.0) {
-        const p = calculateSolarPhysics(hr, latitudeDeg);
-        if (p.isSunAboveHorizon) {
-          const visualNorth = p.theoShadowNorth + (p.deltaYMeters * exaggerationFactor);
-          const px = cx + (p.realShadowX * scale);
-          const py = cy - (visualNorth * scale);
+      const compactPlot = topDownCssWidth < 380;
+      for (let i = 0; i < cachedHourMarkers.length; i++) {
+        const m = cachedHourMarkers[i];
+        const px = cx + (m.realShadowX * scale);
+        const py = cy - (m.visualNorth * scale);
 
-          topCtx.beginPath();
-          topCtx.arc(px, py, 3 * window.devicePixelRatio, 0, 2 * Math.PI);
-          topCtx.fillStyle = '#fbbf24';
-          topCtx.fill();
-          topCtx.strokeStyle = '#0f172a';
-          topCtx.lineWidth = 1 * window.devicePixelRatio;
-          topCtx.stroke();
+        topCtx.beginPath();
+        topCtx.arc(px, py, 3 * dpr, 0, 2 * Math.PI);
+        topCtx.fillStyle = '#fbbf24';
+        topCtx.fill();
+        topCtx.strokeStyle = '#0f172a';
+        topCtx.lineWidth = 1 * dpr;
+        topCtx.stroke();
 
-          // Text time label (avoid crowding on compact HUD widths)
-          const compactPlot = rect.width < 380;
-          if (!compactPlot || hr % 2 === 0) {
-            topCtx.fillStyle = '#e2e8f0';
-            topCtx.font = `${9 * window.devicePixelRatio}px 'JetBrains Mono'`;
-            topCtx.textAlign = 'center';
-            topCtx.fillText(`${hr}h`, px, py + 12 * window.devicePixelRatio);
-          }
+        // Text time label (avoid crowding on compact HUD widths)
+        if (!compactPlot || m.hr % 2 === 0) {
+          topCtx.fillStyle = '#e2e8f0';
+          topCtx.font = `${9 * dpr}px 'JetBrains Mono'`;
+          topCtx.textAlign = 'center';
+          topCtx.fillText(`${m.hr}h`, px, py + 12 * dpr);
         }
       }
 
       // Draw current instant shadow vector
-      const curP = calculateSolarPhysics(currentHour, latitudeDeg);
+      const curP = currentSunData || calculateSolarPhysics(currentHour, latitudeDeg);
       if (curP.isSunAboveHorizon) {
         const visualNorth = curP.theoShadowNorth + (curP.deltaYMeters * exaggerationFactor);
         const curTipX = cx + (curP.realShadowX * scale);
@@ -1482,7 +1546,7 @@
 
         // Vector line from Gnomon
         topCtx.strokeStyle = '#38bdf8';
-        topCtx.lineWidth = 2.5 * window.devicePixelRatio;
+        topCtx.lineWidth = 2.5 * dpr;
         topCtx.beginPath();
         topCtx.moveTo(cx, cy);
         topCtx.lineTo(curTipX, curTipY);
@@ -1499,18 +1563,18 @@
 
         // Tip glowing dot
         topCtx.beginPath();
-        topCtx.arc(curTipX, curTipY, 5 * window.devicePixelRatio, 0, 2 * Math.PI);
+        topCtx.arc(curTipX, curTipY, 5 * dpr, 0, 2 * Math.PI);
         topCtx.fillStyle = '#f59e0b';
         topCtx.fill();
         topCtx.strokeStyle = '#ffffff';
-        topCtx.lineWidth = 1.5 * window.devicePixelRatio;
+        topCtx.lineWidth = 1.5 * dpr;
         topCtx.stroke();
 
         // Residual deviation callout line (connecting theoretical straight line to real tip)
         const theoTipY = cy - (curP.theoShadowNorth * scale);
         topCtx.strokeStyle = '#f43f5e';
-        topCtx.lineWidth = 1.5 * window.devicePixelRatio;
-        topCtx.setLineDash([3 * window.devicePixelRatio, 2 * window.devicePixelRatio]);
+        topCtx.lineWidth = 1.5 * dpr;
+        topCtx.setLineDash([3 * dpr, 2 * dpr]);
         topCtx.beginPath();
         topCtx.moveTo(curTipX, theoTipY);
         topCtx.lineTo(curTipX, curTipY);
@@ -1520,11 +1584,11 @@
 
       // Center Gnomon base
       topCtx.beginPath();
-      topCtx.arc(cx, cy, 5 * window.devicePixelRatio, 0, 2 * Math.PI);
+      topCtx.arc(cx, cy, 5 * dpr, 0, 2 * Math.PI);
       topCtx.fillStyle = '#d97706';
       topCtx.fill();
       topCtx.strokeStyle = '#fef08a';
-      topCtx.lineWidth = 2 * window.devicePixelRatio;
+      topCtx.lineWidth = 2 * dpr;
       topCtx.stroke();
     }
   </script>
@@ -1623,26 +1687,17 @@
       }
 
       // Redraw top-down verification plot
-      drawTopDownPlot();
+      drawTopDownPlot(sunData);
     }
 
     function updateRealTrail3D() {
-      const positions = realTrailGeometry.attributes.position.array;
+      ensureDailyCurveCache();
+      const maxHr = Math.min(currentHour, 17.8);
       let count = 0;
-      const step = 0.035;
-
-      for (let hr = 6.2; hr <= Math.min(currentHour, 17.8); hr += step) {
-        const p = calculateSolarPhysics(hr, latitudeDeg);
-        if (p.isSunAboveHorizon && count < MAX_TRAIL_POINTS) {
-          const visualNorth = p.theoShadowNorth + (p.deltaYMeters * exaggerationFactor);
-          positions[count * 3] = p.realShadowX;
-          positions[count * 3 + 1] = 0.009;
-          positions[count * 3 + 2] = -visualNorth;
-          count++;
-        }
+      while (count < cachedTrail3DTotal && cachedTrail3DHours[count] <= maxHr) {
+        count++;
       }
       realTrailGeometry.setDrawRange(0, count);
-      realTrailGeometry.attributes.position.needsUpdate = true;
     }
 
     let lastTimestamp = performance.now();
@@ -1816,7 +1871,10 @@
       const shouldCollapse = (typeof collapse === 'boolean') ? collapse : !hud.classList.contains('collapsed');
       hud.classList.toggle('collapsed', shouldCollapse);
       if (!shouldCollapse) {
-        requestAnimationFrame(() => drawTopDownPlot());
+        requestAnimationFrame(() => {
+          resizeTopDownCanvas();
+          drawTopDownPlot();
+        });
       }
     }
 

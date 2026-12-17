@@ -544,7 +544,6 @@ const EclipseMap2D = (() => {
         if (pathCenterLineLayer) map.removeLayer(pathCenterLineLayer);
         if (umbraPolygonMain && map.hasLayer(umbraPolygonMain)) map.removeLayer(umbraPolygonMain);
         if (umbraPolygonClone && map.hasLayer(umbraPolygonClone)) map.removeLayer(umbraPolygonClone);
-        _lastShadowKey = null;
 
         pathShadeLayer = L.featureGroup();
         pathLimitsLayer = L.featureGroup();
@@ -1711,9 +1710,6 @@ const EclipseMap2D = (() => {
 
         setTimeout(() => {
             if (map) map.invalidateSize();
-            // Forzar redibujado de la sombra al entrar en vista mapa
-            // (el dirty-check bloquearía el primer dibujo si los parámetros no han cambiado)
-            _lastShadowKey = null;
             if (typeof window.updateShadowAtTime === 'function') {
                 const slider = document.getElementById('time-slider');
                 const tNow = slider ? parseFloat(slider.value) || 0 : 0;

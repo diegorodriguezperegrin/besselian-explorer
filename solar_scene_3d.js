@@ -504,7 +504,58 @@ var cloudsMesh = null;
             }
         `;
 
-        const umbraConeGeo = new THREE.CylinderGeometry(MOON_RADIUS, 0.75, MOON_DIST, 64, 1, true);
+        const CONE_RADIAL_SEGMENTS = 32;
+        const _coneSin = new Float32Array(CONE_RADIAL_SEGMENTS + 1);
+        const _coneCos = new Float32Array(CONE_RADIAL_SEGMENTS + 1);
+        for (let i = 0; i <= CONE_RADIAL_SEGMENTS; i++) {
+            const theta = (i / CONE_RADIAL_SEGMENTS) * Math.PI * 2;
+            _coneSin[i] = Math.sin(theta);
+            _coneCos[i] = Math.cos(theta);
+        }
+
+        function updateOpenCylinderGeometry(geo, radiusTop, radiusBottom, height) {
+            if (!geo || !geo.attributes || !geo.attributes.position || !geo.attributes.normal) return;
+            const posAttr = geo.attributes.position;
+            const normAttr = geo.attributes.normal;
+            const posArr = posAttr.array;
+            const normArr = normAttr.array;
+            const halfHeight = height * 0.5;
+            const slope = (radiusBottom - radiusTop) / height;
+            const invLen = 1 / Math.hypot(1, slope);
+            const ny = slope * invLen;
+            const ringStride = CONE_RADIAL_SEGMENTS + 1;
+
+            for (let i = 0; i <= CONE_RADIAL_SEGMENTS; i++) {
+                const s = _coneSin[i];
+                const c = _coneCos[i];
+                const nx = s * invLen;
+                const nz = c * invLen;
+
+                const topIdx = i * 3;
+                posArr[topIdx] = radiusTop * s;
+                posArr[topIdx + 1] = halfHeight;
+                posArr[topIdx + 2] = radiusTop * c;
+                normArr[topIdx] = nx;
+                normArr[topIdx + 1] = ny;
+                normArr[topIdx + 2] = nz;
+
+                const botIdx = (ringStride + i) * 3;
+                posArr[botIdx] = radiusBottom * s;
+                posArr[botIdx + 1] = -halfHeight;
+                posArr[botIdx + 2] = radiusBottom * c;
+                normArr[botIdx] = nx;
+                normArr[botIdx + 1] = ny;
+                normArr[botIdx + 2] = nz;
+            }
+
+            posAttr.needsUpdate = true;
+            normAttr.needsUpdate = true;
+            geo.computeBoundingSphere();
+        }
+
+        const umbraConeGeo = new THREE.CylinderGeometry(MOON_RADIUS, 0.75, MOON_DIST, CONE_RADIAL_SEGMENTS, 1, true);
+        umbraConeGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+        umbraConeGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
         const umbraConeMat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -521,7 +572,9 @@ var cloudsMesh = null;
         umbraConeMesh3D.visible = false;
         scene.add(umbraConeMesh3D);
 
-        const penumbraConeGeo = new THREE.CylinderGeometry(MOON_RADIUS, 26.0, MOON_DIST, 64, 1, true);
+        const penumbraConeGeo = new THREE.CylinderGeometry(MOON_RADIUS, 26.0, MOON_DIST, CONE_RADIAL_SEGMENTS, 1, true);
+        penumbraConeGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+        penumbraConeGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
         const penumbraConeMat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -830,9 +883,14 @@ var cloudsMesh = null;
             group.add(besselAxesGroup);
 
             // 3. TRAYECTORIA DE LA SOMBRA EN EL PLANO FUNDAMENTAL
+            const BESSEL_TRAJ_SEGMENTS = 100;
             const trajGeo = new THREE.BufferGeometry();
+            const trajPosAttr = new THREE.BufferAttribute(new Float32Array((BESSEL_TRAJ_SEGMENTS + 1) * 3), 3);
+            trajPosAttr.setUsage(THREE.DynamicDrawUsage);
+            trajGeo.setAttribute('position', trajPosAttr);
             const trajMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
             besselTrajectoryLine = new THREE.Line(trajGeo, trajMat);
+            besselTrajectoryLine.frustumCulled = false;
             group.add(besselTrajectoryLine);
 
             // 4. VECTOR DE POSICIÓN DE LA SOMBRA r(x, y), CÍRCULOS l1, l2 Y EJE DE LA SOMBRA
@@ -840,26 +898,34 @@ var cloudsMesh = null;
             besselShadowGroup.name = 'besselShadowGroup';
 
             const sVecGeo = new THREE.BufferGeometry();
+            const sVecPosAttr = new THREE.BufferAttribute(new Float32Array(2 * 3), 3);
+            sVecPosAttr.setUsage(THREE.DynamicDrawUsage);
+            sVecGeo.setAttribute('position', sVecPosAttr);
             const sVecMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
             const sVecLine = new THREE.Line(sVecGeo, sVecMat);
             sVecLine.name = 'sVecLine';
+            sVecLine.frustumCulled = false;
             besselShadowGroup.add(sVecLine);
+            _besselSVecLine = sVecLine;
 
             const sConeGeo = new THREE.ConeGeometry(headRad * 0.85, headLen * 0.85, 16);
             const sConeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
             const sConeMesh = new THREE.Mesh(sConeGeo, sConeMat);
             sConeMesh.name = 'sConeMesh';
             besselShadowGroup.add(sConeMesh);
+            _besselSConeMesh = sConeMesh;
 
             const sPointGeo = new THREE.SphereGeometry(1.2, 16, 16);
             const sPointMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
             const sPointMesh = new THREE.Mesh(sPointGeo, sPointMat);
             sPointMesh.name = 'sPointMesh';
             besselShadowGroup.add(sPointMesh);
+            _besselSPointMesh = sPointMesh;
 
             const sTextSprite = createChalkTextSprite('r (x, y)', 22);
             sTextSprite.name = 'sTextSprite';
             besselShadowGroup.add(sTextSprite);
+            _besselSTextSprite = sTextSprite;
 
             const unitCirclePts = [];
             for (let i = 0; i <= 64; i++) {
@@ -871,34 +937,55 @@ var cloudsMesh = null;
             const l1Line = new THREE.LineLoop(l1Geo, l1Mat);
             l1Line.name = 'l1Line';
             besselShadowGroup.add(l1Line);
+            _besselL1Line = l1Line;
 
             const l2Geo = new THREE.BufferGeometry().setFromPoints(unitCirclePts);
             const l2Mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
             const l2Line = new THREE.LineLoop(l2Geo, l2Mat);
             l2Line.name = 'l2Line';
             besselShadowGroup.add(l2Line);
+            _besselL2Line = l2Line;
 
             const axisLineGeo = new THREE.BufferGeometry();
+            const axisPosAttr = new THREE.BufferAttribute(new Float32Array(3 * 3), 3);
+            axisPosAttr.setUsage(THREE.DynamicDrawUsage);
+            axisLineGeo.setAttribute('position', axisPosAttr);
             const axisLineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
             const axisLine = new THREE.Line(axisLineGeo, axisLineMat);
             axisLine.name = 'shadowAxisLine';
+            axisLine.frustumCulled = false;
             besselShadowGroup.add(axisLine);
+            _besselShadowAxisLine = axisLine;
 
             group.add(besselShadowGroup);
 
             return group;
         }
 
+        let _besselSVecLine = null;
+        let _besselSConeMesh = null;
+        let _besselSPointMesh = null;
+        let _besselSTextSprite = null;
+        let _besselL1Line = null;
+        let _besselL2Line = null;
+        let _besselShadowAxisLine = null;
+        const _besselBasisMat = new THREE.Matrix4();
+        const _besselPShadow = new THREE.Vector3();
+        const _besselSDir = new THREE.Vector3();
+        const _besselTmp = new THREE.Vector3();
+        const _besselPBeyond = new THREE.Vector3();
+        const _besselAxisY = new THREE.Vector3(0, 1, 0);
+
         function updateBesselElements3D(e, t, uCanon, vCanon, wCanon, x, y, l1, l2, moonPos) {
             if (!besselElementsGroup3D || !e) return;
 
-            const besselBasis = new THREE.Matrix4().makeBasis(uCanon, vCanon, wCanon);
+            _besselBasisMat.makeBasis(uCanon, vCanon, wCanon);
 
             if (besselPlaneGroup) {
-                besselPlaneGroup.quaternion.setFromRotationMatrix(besselBasis);
+                besselPlaneGroup.quaternion.setFromRotationMatrix(_besselBasisMat);
             }
             if (besselAxesGroup) {
-                besselAxesGroup.quaternion.setFromRotationMatrix(besselBasis);
+                besselAxesGroup.quaternion.setFromRotationMatrix(_besselBasisMat);
             }
 
             if (besselTrajectoryLine && (_lastBesselEclipseCat !== e.cat_no || !besselTrajectoryLine.geometry.attributes.position)) {
@@ -911,74 +998,86 @@ var cloudsMesh = null;
                 const t0 = bounds ? (bounds.tClosest - bounds.deltaT) : -3.0;
                 const t1 = bounds ? (bounds.tClosest + bounds.deltaT) : 3.0;
                 const segs = 100;
-                const trajPts = [];
+                const trajPosAttr = besselTrajectoryLine.geometry.attributes.position;
                 for (let i = 0; i <= segs; i++) {
                     const ti = t0 + (t1 - t0) * (i / segs);
                     const xi = (e.x0 || 0) + (e.x1 || 0) * ti + (e.x2 || 0) * ti * ti + (e.x3 || 0) * ti * ti * ti;
                     const yi = (e.y0 || 0) + (e.y1 || 0) * ti + (e.y2 || 0) * ti * ti + (e.y3 || 0) * ti * ti * ti;
-                    trajPts.push(
-                        new THREE.Vector3()
-                            .addScaledVector(uCanon, xi * EARTH_RADIUS)
-                            .addScaledVector(vCanon, yi * EARTH_RADIUS)
+                    const sx = xi * EARTH_RADIUS;
+                    const sy = yi * EARTH_RADIUS;
+                    trajPosAttr.setXYZ(
+                        i,
+                        uCanon.x * sx + vCanon.x * sy,
+                        uCanon.y * sx + vCanon.y * sy,
+                        uCanon.z * sx + vCanon.z * sy
                     );
                 }
-                besselTrajectoryLine.geometry.setFromPoints(trajPts);
+                trajPosAttr.needsUpdate = true;
                 besselTrajectoryLine.geometry.computeBoundingSphere();
             }
 
-            const pShadow = new THREE.Vector3()
+            _besselPShadow
+                .set(0, 0, 0)
                 .addScaledVector(uCanon, x * EARTH_RADIUS)
                 .addScaledVector(vCanon, y * EARTH_RADIUS);
 
             if (besselShadowGroup) {
-                const sVecLine = besselShadowGroup.getObjectByName('sVecLine');
-                if (sVecLine) {
-                    sVecLine.geometry.setFromPoints([new THREE.Vector3(0, 0, 0), pShadow]);
+                const sVecLine = _besselSVecLine || besselShadowGroup.getObjectByName('sVecLine');
+                if (sVecLine && sVecLine.geometry.attributes.position) {
+                    const sVecAttr = sVecLine.geometry.attributes.position;
+                    sVecAttr.setXYZ(0, 0, 0, 0);
+                    sVecAttr.setXYZ(1, _besselPShadow.x, _besselPShadow.y, _besselPShadow.z);
+                    sVecAttr.needsUpdate = true;
                 }
 
-                const sConeMesh = besselShadowGroup.getObjectByName('sConeMesh');
-                const sDist = pShadow.length();
+                const sConeMesh = _besselSConeMesh || besselShadowGroup.getObjectByName('sConeMesh');
+                const sDist = _besselPShadow.length();
                 if (sConeMesh) {
                     if (sDist > 2.0) {
                         sConeMesh.visible = true;
-                        const sDir = pShadow.clone().normalize();
-                        sConeMesh.position.copy(pShadow.clone().sub(sDir.clone().multiplyScalar(2.0)));
-                        sConeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sDir);
+                        _besselSDir.copy(_besselPShadow).normalize();
+                        _besselTmp.copy(_besselPShadow).addScaledVector(_besselSDir, -2.0);
+                        sConeMesh.position.copy(_besselTmp);
+                        sConeMesh.quaternion.setFromUnitVectors(_besselAxisY, _besselSDir);
                     } else {
                         sConeMesh.visible = false;
                     }
                 }
 
-                const sPointMesh = besselShadowGroup.getObjectByName('sPointMesh');
+                const sPointMesh = _besselSPointMesh || besselShadowGroup.getObjectByName('sPointMesh');
                 if (sPointMesh) {
-                    sPointMesh.position.copy(pShadow);
+                    sPointMesh.position.copy(_besselPShadow);
                 }
 
-                const sTextSprite = besselShadowGroup.getObjectByName('sTextSprite');
+                const sTextSprite = _besselSTextSprite || besselShadowGroup.getObjectByName('sTextSprite');
                 if (sTextSprite) {
-                    sTextSprite.position.copy(pShadow).addScaledVector(uCanon, 5.0).addScaledVector(vCanon, 5.0);
+                    sTextSprite.position.copy(_besselPShadow).addScaledVector(uCanon, 5.0).addScaledVector(vCanon, 5.0);
                 }
 
-                const l1Line = besselShadowGroup.getObjectByName('l1Line');
+                const l1Line = _besselL1Line || besselShadowGroup.getObjectByName('l1Line');
                 if (l1Line) {
-                    l1Line.position.copy(pShadow);
-                    l1Line.quaternion.setFromRotationMatrix(besselBasis);
+                    l1Line.position.copy(_besselPShadow);
+                    l1Line.quaternion.setFromRotationMatrix(_besselBasisMat);
                     const l1R = Math.max(0.1, l1 * EARTH_RADIUS);
                     l1Line.scale.set(l1R, l1R, 1.0);
                 }
 
-                const l2Line = besselShadowGroup.getObjectByName('l2Line');
+                const l2Line = _besselL2Line || besselShadowGroup.getObjectByName('l2Line');
                 if (l2Line) {
-                    l2Line.position.copy(pShadow);
-                    l2Line.quaternion.setFromRotationMatrix(besselBasis);
+                    l2Line.position.copy(_besselPShadow);
+                    l2Line.quaternion.setFromRotationMatrix(_besselBasisMat);
                     const l2R = Math.max(0.1, l2 * EARTH_RADIUS);
                     l2Line.scale.set(l2R, l2R, 1.0);
                 }
 
-                const shadowAxisLine = besselShadowGroup.getObjectByName('shadowAxisLine');
-                if (shadowAxisLine && moonPos) {
-                    const pBeyond = pShadow.clone().addScaledVector(wCanon, -EARTH_RADIUS * 1.5);
-                    shadowAxisLine.geometry.setFromPoints([moonPos, pShadow, pBeyond]);
+                const shadowAxisLine = _besselShadowAxisLine || besselShadowGroup.getObjectByName('shadowAxisLine');
+                if (shadowAxisLine && moonPos && shadowAxisLine.geometry.attributes.position) {
+                    _besselPBeyond.copy(_besselPShadow).addScaledVector(wCanon, -EARTH_RADIUS * 1.5);
+                    const axisAttr = shadowAxisLine.geometry.attributes.position;
+                    axisAttr.setXYZ(0, moonPos.x, moonPos.y, moonPos.z);
+                    axisAttr.setXYZ(1, _besselPShadow.x, _besselPShadow.y, _besselPShadow.z);
+                    axisAttr.setXYZ(2, _besselPBeyond.x, _besselPBeyond.y, _besselPBeyond.z);
+                    axisAttr.needsUpdate = true;
                 }
             }
         }
@@ -1660,7 +1759,7 @@ var cloudsMesh = null;
         // -------------------------------------------------------------
         // 2. TRANSFORMACIÓN MATEMÁTICA Y POSICIONAMIENTO DEL SOL
         // -------------------------------------------------------------
-        function latLngToVector3(lat, lng, radius = EARTH_RADIUS) {
+        function latLngToVector3(lat, lng, radius = EARTH_RADIUS, target = null) {
             const latRad = lat * (Math.PI / 180);
             const lngRad = lng * (Math.PI / 180);
 
@@ -1668,6 +1767,9 @@ var cloudsMesh = null;
             const y =  radius * Math.sin(latRad);
             const z = -radius * Math.cos(latRad) * Math.sin(lngRad);
 
+            if (target) {
+                return target.set(x, y, z);
+            }
             return new THREE.Vector3(x, y, z);
         }
 
@@ -2598,6 +2700,39 @@ var cloudsMesh = null;
             }
         }
 
+        // Scratchpad pool estático preasignado para el bucle updateShadowAtTime(t) a 60 FPS
+        const _sAxisY = new THREE.Vector3(0, 1, 0);
+        const _sWCanon = new THREE.Vector3();
+        const _sUCanon = new THREE.Vector3();
+        const _sVCanon = new THREE.Vector3();
+        const _sSunVecWorld = new THREE.Vector3();
+        const _sSubsolarPos = new THREE.Vector3();
+        const _sMoonVecGeo = new THREE.Vector3();
+        const _sSublunarPos = new THREE.Vector3();
+        const _sSunPos = new THREE.Vector3();
+        const _sNormEcliptic = new THREE.Vector3();
+        const _sULambda = new THREE.Vector3();
+        const _sUNode = new THREE.Vector3();
+        const _sVEcl = new THREE.Vector3();
+        const _sNormOrbit = new THREE.Vector3();
+        const _sMoonSpinAxis = new THREE.Vector3();
+        const _sMoonPos = new THREE.Vector3();
+        const _sVToEarth = new THREE.Vector3();
+        const _sAxisX = new THREE.Vector3();
+        const _sAxisYMoon = new THREE.Vector3();
+        const _sAxisZ = new THREE.Vector3();
+        const _sUTangent = new THREE.Vector3();
+        const _sPCenterWorld = new THREE.Vector3();
+        const _sCenterSurfacePos = new THREE.Vector3();
+        const _sSurfacePos = new THREE.Vector3();
+        const _sMidPos = new THREE.Vector3();
+        const _sConeDir = new THREE.Vector3();
+        const _sUSunLocal = new THREE.Vector3();
+        const _sUVxLocal = new THREE.Vector3();
+        const _sUVyLocal = new THREE.Vector3();
+        const _sConeQuat = new THREE.Quaternion();
+        const _sMoonRotMat = new THREE.Matrix4();
+
         function updateShadowAtTime(t) {
             if (!currentEclipse) return;
 
@@ -2622,10 +2757,10 @@ var cloudsMesh = null;
             }
 
             // Vectores ortonormales canónicos fijos del Plano Fundamental Besseliano (wCanon, uCanon, vCanon)
-            const wCanon = latLngToVector3(d0Deg, -mu0Deg, 1.0).normalize();
+            const wCanon = latLngToVector3(d0Deg, -mu0Deg, 1.0, _sWCanon).normalize();
             const mu0Rad = -mu0Deg * Math.PI / 180;
-            const uCanon = new THREE.Vector3(-Math.sin(mu0Rad), 0, -Math.cos(mu0Rad)).normalize();
-            const vCanon = new THREE.Vector3().crossVectors(wCanon, uCanon).normalize();
+            const uCanon = _sUCanon.set(-Math.sin(mu0Rad), 0, -Math.cos(mu0Rad)).normalize();
+            const vCanon = _sVCanon.crossVectors(wCanon, uCanon).normalize();
 
             // Rotación física de la Tierra en torno a su eje polar Y (15°/hora en tiempo real)
             const deltaMuRad = (muDeg - mu0Deg) * (Math.PI / 180);
@@ -2641,9 +2776,9 @@ var cloudsMesh = null;
             if (isPlaying && isPlaybackCentered && focusedBody !== 'moon' && !cameraTransition && lastShadowEclipseCat === e.cat_no) {
                 const diffRotY = deltaMuRad - prevRotY;
                 if (Math.abs(diffRotY) < Math.PI) {
-                    camera.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), diffRotY);
+                    camera.position.applyAxisAngle(_sAxisY, diffRotY);
                     if (controls && controls.target && controls.target.lengthSq() > 0.001) {
-                        controls.target.applyAxisAngle(new THREE.Vector3(0, 1, 0), diffRotY);
+                        controls.target.applyAxisAngle(_sAxisY, diffRotY);
                     }
                     if (controls) controls.update();
                 }
@@ -2651,8 +2786,8 @@ var cloudsMesh = null;
             lastShadowEclipseCat = e.cat_no;
 
             // Posicionar Luz Solar fija en el espacio en dirección wCanon
-            const sunVecWorld = wCanon.clone().multiplyScalar(400);
-            sunLight.position.copy(sunVecWorld);
+            _sSunVecWorld.copy(wCanon).multiplyScalar(400);
+            sunLight.position.copy(_sSunVecWorld);
             if (atmosphereMaterial && atmosphereMaterial.uniforms && atmosphereMaterial.uniforms.uSunDir) {
                 atmosphereMaterial.uniforms.uSunDir.value.copy(wCanon);
             }
@@ -2662,9 +2797,9 @@ var cloudsMesh = null;
                 const showSubsolar = getDOM('chk-show-subsolar')?.checked ?? true;
                 subsolarMarkerGroup.visible = showSubsolar;
                 if (showSubsolar) {
-                    const pos = wCanon.clone().multiplyScalar(GROUND_OVERLAY_RADIUS);
-                    subsolarMarkerGroup.position.copy(pos);
-                    subsolarMarkerGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), wCanon);
+                    _sSubsolarPos.copy(wCanon).multiplyScalar(GROUND_OVERLAY_RADIUS);
+                    subsolarMarkerGroup.position.copy(_sSubsolarPos);
+                    subsolarMarkerGroup.quaternion.setFromUnitVectors(_sAxisY, wCanon);
                 }
             }
 
@@ -2675,22 +2810,23 @@ var cloudsMesh = null;
                 if (showSublunar) {
                     // Distancia media Tierra-Luna en radios terrestres
                     const MOON_DIST_RADII = 60.27;
-                    const moonVecGeocentric = new THREE.Vector3()
+                    _sMoonVecGeo
+                        .set(0, 0, 0)
                         .addScaledVector(uCanon, x)
                         .addScaledVector(vCanon, y)
                         .addScaledVector(wCanon, MOON_DIST_RADII)
                         .normalize();
 
-                    const pos = moonVecGeocentric.clone().multiplyScalar(GROUND_OVERLAY_RADIUS);
-                    sublunarMarkerGroup.position.copy(pos);
-                    sublunarMarkerGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), moonVecGeocentric);
+                    _sSublunarPos.copy(_sMoonVecGeo).multiplyScalar(GROUND_OVERLAY_RADIUS);
+                    sublunarMarkerGroup.position.copy(_sSublunarPos);
+                    sublunarMarkerGroup.quaternion.setFromUnitVectors(_sAxisY, _sMoonVecGeo);
                 }
             }
 
             // 3. Posicionar Sol 3D fijo con Corona Radiante en la dirección canónica wCanon
             if (sunGroup3D) {
-                const sunPos = wCanon.clone().multiplyScalar(SUN_DIST);
-                sunGroup3D.position.copy(sunPos);
+                _sSunPos.copy(wCanon).multiplyScalar(SUN_DIST);
+                sunGroup3D.position.copy(_sSunPos);
                 sunGroup3D.lookAt(0, 0, 0);
             }
 
@@ -2722,7 +2858,7 @@ var cloudsMesh = null;
             const latEclPole = 90 - epsDeg;
 
             // Vector unitario normal a la Eclíptica (N_ecl):
-            const normEcliptic = latLngToVector3(latEclPole, -muEclPole, 1.0).normalize();
+            const normEcliptic = latLngToVector3(latEclPole, -muEclPole, 1.0, _sNormEcliptic).normalize();
             currentNormEcliptic.copy(normEcliptic);
 
             if (isEclipticOrientation && !cameraTransition) {
@@ -2733,29 +2869,32 @@ var cloudsMesh = null;
             }
 
             if (eclipticPlaneGroup3D && showEcliptic) {
-                eclipticPlaneGroup3D.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normEcliptic);
+                eclipticPlaneGroup3D.quaternion.setFromUnitVectors(_sAxisY, normEcliptic);
             }
 
             // 4b. Geometría inercial eclíptica y orbital según las leyes de Cassini
             // Vector unitario tangente a la Eclíptica hacia el Este (crecimiento de longitud eclíptica)
-            const uLambda = new THREE.Vector3().crossVectors(normEcliptic, wCanon).normalize();
+            const uLambda = _sULambda.crossVectors(normEcliptic, wCanon).normalize();
 
             // Vector unitario de la Línea de Nodos (uNode) en el plano de la Eclíptica:
             const angleSunToNodeRad = -deltaNodeDeg * Math.PI / 180;
-            let uNode = new THREE.Vector3()
+            const uNode = _sUNode
+                .set(0, 0, 0)
                 .addScaledVector(wCanon, Math.cos(angleSunToNodeRad))
                 .addScaledVector(uLambda, Math.sin(angleSunToNodeRad))
                 .normalize();
 
             // Asegurar ortogonalidad matemática estricta con la normal de la Eclíptica
-            uNode.sub(normEcliptic.clone().multiplyScalar(uNode.dot(normEcliptic))).normalize();
-            lastNodePos3D = uNode.clone().multiplyScalar(MOON_DIST);
+            uNode.addScaledVector(normEcliptic, -uNode.dot(normEcliptic)).normalize();
+            if (!lastNodePos3D) lastNodePos3D = new THREE.Vector3();
+            lastNodePos3D.copy(uNode).multiplyScalar(MOON_DIST);
 
             // Plano orbital lunar inclinado i = 5.145° respecto a la Eclíptica alrededor de la Línea de Nodos (uNode):
             const incRad = 5.145 * Math.PI / 180;
-            const vEcl = new THREE.Vector3().crossVectors(normEcliptic, uNode).normalize();
+            const vEcl = _sVEcl.crossVectors(normEcliptic, uNode).normalize();
             const slope = isDescending ? 1.0 : -1.0;
-            const normOrbit = new THREE.Vector3()
+            const normOrbit = _sNormOrbit
+                .set(0, 0, 0)
                 .addScaledVector(normEcliptic, Math.cos(incRad))
                 .addScaledVector(vEcl, slope * Math.sin(incRad))
                 .normalize();
@@ -2764,7 +2903,8 @@ var cloudsMesh = null;
             // y la normal a la órbita (normOrbit) son coplanarios, con normEcliptic situado entre ambos.
             // Inclinación del eje de rotación lunar respecto a la normal eclíptica: I = 1.543° (en sentido opuesto a la órbita)
             const incMoonSpinRad = 1.543 * Math.PI / 180;
-            const moonSpinAxis = new THREE.Vector3()
+            const moonSpinAxis = _sMoonSpinAxis
+                .set(0, 0, 0)
                 .addScaledVector(normEcliptic, Math.cos(incMoonSpinRad))
                 .addScaledVector(vEcl, -slope * Math.sin(incMoonSpinRad))
                 .normalize();
@@ -2774,7 +2914,8 @@ var cloudsMesh = null;
             const yVal = y * EARTH_RADIUS;
             const zVal = Math.sqrt(Math.max(0, MOON_DIST * MOON_DIST - xVal * xVal - yVal * yVal));
 
-            const moonPos = new THREE.Vector3()
+            const moonPos = _sMoonPos
+                .set(0, 0, 0)
                 .addScaledVector(uCanon, xVal)
                 .addScaledVector(vCanon, yVal)
                 .addScaledVector(wCanon, zVal);
@@ -2786,17 +2927,17 @@ var cloudsMesh = null;
                 // Eje +Y local: Eje polar físico de rotación lunar (inclinado exactamente 1.543° respecto a la Eclíptica)
                 // Eje +X local: Meridiano central selenográfico de la cara visible (apuntando hacia la Tierra)
                 // Eje +Z local: Completa el triedro ortonormal hacia el limbo orbital lunar
-                const vToEarth = moonPos.clone().negate().normalize();
-                const axisY = moonSpinAxis.clone().normalize();
-                const axisX = vToEarth.clone().sub(axisY.clone().multiplyScalar(vToEarth.dot(axisY))).normalize();
-                const axisZ = new THREE.Vector3().crossVectors(axisX, axisY).normalize();
+                _sVToEarth.copy(moonPos).negate().normalize();
+                _sAxisYMoon.copy(moonSpinAxis).normalize();
+                _sAxisX.copy(_sVToEarth).addScaledVector(_sAxisYMoon, -_sVToEarth.dot(_sAxisYMoon)).normalize();
+                _sAxisZ.crossVectors(_sAxisX, _sAxisYMoon).normalize();
 
-                const rotMatrix = new THREE.Matrix4().makeBasis(axisX, axisY, axisZ);
-                moonMesh3D.quaternion.setFromRotationMatrix(rotMatrix);
+                _sMoonRotMat.makeBasis(_sAxisX, _sAxisYMoon, _sAxisZ);
+                moonMesh3D.quaternion.setFromRotationMatrix(_sMoonRotMat);
             }
 
             // Vector unitario tangente orbital en el sentido de traslación lunar (Oeste a Este)
-            const uTangent = new THREE.Vector3().crossVectors(normOrbit, uNode).normalize();
+            const uTangent = _sUTangent.crossVectors(normOrbit, uNode).normalize();
 
             const isEclipseGeometryDirty = (_lastOrbitEclipseCat !== e.cat_no);
             if (isEclipseGeometryDirty) {
@@ -2953,15 +3094,16 @@ var cloudsMesh = null;
             // Sincronización exacta con la línea central cartográfica (corrección elipsoidal geodésica WGS84 sobre esfera 3D)
             let shadowCenterX = x;
             let shadowCenterY = y;
-            let centerSurfacePos = null;
+            let hasCenterSurfacePos = false;
 
             const centerLL = besselianToLatLng(e, t);
             if (centerLL) {
-                const pCenterWorld = latLngToVector3(centerLL.lat, centerLL.lng, 1.0)
-                    .applyAxisAngle(new THREE.Vector3(0, 1, 0), deltaMuRad);
+                const pCenterWorld = latLngToVector3(centerLL.lat, centerLL.lng, 1.0, _sPCenterWorld)
+                    .applyAxisAngle(_sAxisY, deltaMuRad);
                 shadowCenterX = pCenterWorld.dot(uCanon);
                 shadowCenterY = pCenterWorld.dot(vCanon);
-                centerSurfacePos = pCenterWorld.clone().multiplyScalar(EARTH_RADIUS);
+                _sCenterSurfacePos.copy(pCenterWorld).multiplyScalar(EARTH_RADIUS);
+                hasCenterSurfacePos = true;
             }
 
             // 5. Conos Volumétricos de Umbra y Penumbra 3D
@@ -2974,15 +3116,20 @@ var cloudsMesh = null;
                     // Posición exacta del centro de la sombra sobre la superficie esférica de la Tierra (z = zeta * R_E)
                     const r2 = x * x + y * y;
                     const zeta = r2 < 1.0 ? Math.sqrt(1.0 - r2) : 0.0;
-                    const surfacePos = centerSurfacePos || new THREE.Vector3()
-                        .addScaledVector(uCanon, x * EARTH_RADIUS)
-                        .addScaledVector(vCanon, y * EARTH_RADIUS)
-                        .addScaledVector(wCanon, zeta * EARTH_RADIUS);
+                    const surfacePos = hasCenterSurfacePos
+                        ? _sCenterSurfacePos
+                        : _sSurfacePos
+                            .set(0, 0, 0)
+                            .addScaledVector(uCanon, x * EARTH_RADIUS)
+                            .addScaledVector(vCanon, y * EARTH_RADIUS)
+                            .addScaledVector(wCanon, zeta * EARTH_RADIUS);
                     
-                    const coneHeight = Math.max(10.0, centerSurfacePos ? moonPos.distanceTo(centerSurfacePos) : (MOON_DIST - (zeta * EARTH_RADIUS)));
-                    const midPos = moonPos.clone().add(surfacePos).multiplyScalar(0.5);
-                    const coneDir = centerSurfacePos ? moonPos.clone().sub(centerSurfacePos).normalize() : wCanon.clone();
-                    const coneQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), coneDir);
+                    const coneHeight = Math.max(10.0, hasCenterSurfacePos ? moonPos.distanceTo(surfacePos) : (MOON_DIST - (zeta * EARTH_RADIUS)));
+                    const midPos = _sMidPos.copy(moonPos).add(surfacePos).multiplyScalar(0.5);
+                    const coneDir = hasCenterSurfacePos
+                        ? _sConeDir.copy(moonPos).sub(surfacePos).normalize()
+                        : _sConeDir.copy(wCanon);
+                    _sConeQuat.setFromUnitVectors(_sAxisY, coneDir);
 
                     // 1. Cono de Umbra (Totalidad / Anularidad): converge desde la Luna hasta la sección cónica exacta en la superficie
                     const umbRadBottom = Math.max(0.25, l2 * EARTH_RADIUS);
@@ -2996,10 +3143,8 @@ var cloudsMesh = null;
                     );
 
                     if (needsGeometryUpdate) {
-                        umbraConeMesh3D.geometry.dispose();
-                        umbraConeMesh3D.geometry = new THREE.CylinderGeometry(MOON_RADIUS, umbRadBottom, coneHeight, 32, 1, true);
-                        penumbraConeMesh3D.geometry.dispose();
-                        penumbraConeMesh3D.geometry = new THREE.CylinderGeometry(MOON_RADIUS, penRadBottom, coneHeight, 32, 1, true);
+                        updateOpenCylinderGeometry(umbraConeMesh3D.geometry, MOON_RADIUS, umbRadBottom, coneHeight);
+                        updateOpenCylinderGeometry(penumbraConeMesh3D.geometry, MOON_RADIUS, penRadBottom, coneHeight);
 
                         _lastUmbRadBottom = umbRadBottom;
                         _lastPenRadBottom = penRadBottom;
@@ -3007,10 +3152,10 @@ var cloudsMesh = null;
                     }
 
                     umbraConeMesh3D.position.copy(midPos);
-                    umbraConeMesh3D.quaternion.copy(coneQuat);
+                    umbraConeMesh3D.quaternion.copy(_sConeQuat);
 
                     penumbraConeMesh3D.position.copy(midPos);
-                    penumbraConeMesh3D.quaternion.copy(coneQuat);
+                    penumbraConeMesh3D.quaternion.copy(_sConeQuat);
                 }
             }
 
@@ -3044,9 +3189,9 @@ var cloudsMesh = null;
             const sinD = Math.sin(dRadAtT), cosD = Math.cos(dRadAtT);
 
             // Triedro ortonormal Besseliano en el marco local de rotación terrestre (earthGroup):
-            const uSunLocal = new THREE.Vector3(cosD * cosMu, sinD, cosD * sinMu).normalize();
-            const uVxLocal = new THREE.Vector3(sinMu, 0, -cosMu).normalize();
-            const uVyLocal = new THREE.Vector3().crossVectors(uSunLocal, uVxLocal).normalize();
+            const uSunLocal = _sUSunLocal.set(cosD * cosMu, sinD, cosD * sinMu).normalize();
+            const uVxLocal = _sUVxLocal.set(sinMu, 0, -cosMu).normalize();
+            const uVyLocal = _sUVyLocal.crossVectors(uSunLocal, uVxLocal).normalize();
 
             // Compresión de radio por declinación del elipsoide WGS84 (rho1 = sqrt(1 - e^2 cos^2 d))
             const e2 = 0.006694385;

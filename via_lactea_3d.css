@@ -59,6 +59,8 @@ body, html {
 
 .celestial-label {
   position: absolute;
+  top: 0;
+  left: 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.5px;
@@ -71,14 +73,15 @@ body, html {
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.25s ease;
+  will-change: transform;
+  transition: opacity 0.25s ease, scale 0.15s ease;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9);
 }
 
 .celestial-label:hover {
   color: #ffffff;
   background: transparent;
-  transform: translate(-50%, -145%) scale(1.08);
+  scale: 1.08;
   z-index: 15;
 }
 
@@ -89,6 +92,8 @@ body, html {
 
 .label-arm {
   position: absolute;
+  top: 0;
+  left: 0;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.6px;
@@ -99,6 +104,7 @@ body, html {
   color: #ffffff;
   white-space: nowrap;
   pointer-events: none;
+  will-change: transform;
   transition: opacity 0.25s ease;
   transform: translate(-50%, -50%);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9);

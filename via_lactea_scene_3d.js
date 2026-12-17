@@ -3085,35 +3085,53 @@ function computeSimulationStep(dt) {
 /* ==========================================================================
    TELEMETRÍA EN TIEMPO REAL (HUD)
    ========================================================================== */
+const TELEMETRY_THROTTLE_MS = 160;
+let _lastTelemetryDomMs = -Infinity;
+let _lastTelemetryLang = null;
+let _hudEarthYears = null;
+let _hudGalacticYears = null;
+let _hudGalacticRealEquiv = null;
+let _hudVerticalOsc = null;
+let _hudGalacticArm = null;
+
 function updateTelemetry(thetaGal, yGal, dt) {
   // Sincronizado exactamente con las revoluciones orbitales reales de la Tierra (1 vuelta = 1,0 año)
   const earthObj = planets[2];
   State.earthYearsElapsed = (earthObj.angle - earthObj.initialAngle) / (Math.PI * 2);
+
+  const nowMs = performance.now();
+  const forceDom = (dt === 0) || (currentLang !== _lastTelemetryLang);
+  if (!forceDom && (nowMs - _lastTelemetryDomMs) < TELEMETRY_THROTTLE_MS) {
+    return;
+  }
+  _lastTelemetryDomMs = nowMs;
+  _lastTelemetryLang = currentLang;
+
   const galacticYearFraction = (thetaGal / (Math.PI * 2));
 
-  const hudEarthYears = document.getElementById('hud-earth-years');
-  const hudGalacticYears = document.getElementById('hud-galactic-years');
-  const hudGalacticRealEquiv = document.getElementById('hud-galactic-real-equiv');
-  const hudVerticalOsc = document.getElementById('hud-vertical-osc');
-  const hudGalacticArm = document.getElementById('hud-galactic-arm');
+  if (!_hudEarthYears) _hudEarthYears = document.getElementById('hud-earth-years');
+  if (!_hudGalacticYears) _hudGalacticYears = document.getElementById('hud-galactic-years');
+  if (!_hudGalacticRealEquiv) _hudGalacticRealEquiv = document.getElementById('hud-galactic-real-equiv');
+  if (!_hudVerticalOsc) _hudVerticalOsc = document.getElementById('hud-vertical-osc');
+  if (!_hudGalacticArm) _hudGalacticArm = document.getElementById('hud-galactic-arm');
 
   const t = I18N[currentLang] ? I18N[currentLang].telemetry : null;
   const yearsUnit = t ? t.yearsUnit : "años";
   const galYearUnit = t ? t.galYearUnit : "AG";
   const lyUnit = t ? t.lyUnit : "al";
 
-  if (hudEarthYears) {
-    hudEarthYears.textContent = `+${State.earthYearsElapsed.toFixed(1)} ${yearsUnit}`;
+  if (_hudEarthYears) {
+    _hudEarthYears.textContent = `+${State.earthYearsElapsed.toFixed(1)} ${yearsUnit}`;
   }
-  if (hudGalacticYears) {
-    hudGalacticYears.textContent = `${galacticYearFraction.toFixed(4)} ${galYearUnit}`;
+  if (_hudGalacticYears) {
+    _hudGalacticYears.textContent = `${galacticYearFraction.toFixed(4)} ${galYearUnit}`;
   }
-  if (hudGalacticRealEquiv) {
+  if (_hudGalacticRealEquiv) {
     const realMa = (galacticYearFraction * 230).toFixed(1);
     const myLabel = t ? t.realMyUnit : "M años reales";
-    hudGalacticRealEquiv.textContent = `~${realMa} ${myLabel}`;
+    _hudGalacticRealEquiv.textContent = `~${realMa} ${myLabel}`;
   }
-  if (hudGalacticArm) {
+  if (_hudGalacticArm) {
     // Fase relativa respecto a la onda de densidad espiral (Omega_Sol - Omega_patron)
     const relPhaseDeg = (((G_SCALE.galOmega - G_SCALE.galPatternOmega) * State.simTime) * 180 / Math.PI) % 360;
     let armRegion = t ? t.armRegions.local : "Brazo Local (Espolón de Orión)";
@@ -3128,12 +3146,12 @@ function updateTelemetry(thetaGal, yGal, dt) {
     } else if (relPhaseDeg >= 316 && relPhaseDeg < 338) {
       armRegion = t ? t.armRegions.interSagOrion : "Región Interbrazos (Sagitario → Orión)";
     }
-    hudGalacticArm.textContent = armRegion;
+    _hudGalacticArm.textContent = armRegion;
   }
-  if (hudVerticalOsc) {
+  if (_hudVerticalOsc) {
     const lyEquivalent = ((yGal / G_SCALE.vertAmp) * 280).toFixed(0);
     const hemisphere = t ? ((yGal >= 0) ? t.northHemisphere : t.southHemisphere) : ((yGal >= 0) ? "Norte galáctico" : "Sur galáctico");
-    hudVerticalOsc.textContent = `${lyEquivalent > 0 ? '+' : ''}${lyEquivalent} ${lyUnit} (${hemisphere})`;
+    _hudVerticalOsc.textContent = `${lyEquivalent > 0 ? '+' : ''}${lyEquivalent} ${lyUnit} (${hemisphere})`;
   }
 
   if (State.selectedPlanet) {
@@ -3307,8 +3325,7 @@ function updateProjectedLabels() {
           } else {
             item.el.style.opacity = '0.95';
           }
-          item.el.style.left = `${x}px`;
-          item.el.style.top = `${y}px`;
+          item.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
         }
       } else if (item.isNearbyStarLabel) {
         if (!State.layers.nearbyStars || !State.layers.nearbyStarLabels || State.cameraMode === 'sgra_focus') {
@@ -3316,8 +3333,7 @@ function updateProjectedLabels() {
         } else {
           const distToCam = camera.position.distanceTo(item.worldPos);
           item.el.style.opacity = distToCam > 550 ? '0.2' : '0.88';
-          item.el.style.left = `${x}px`;
-          item.el.style.top = `${y}px`;
+          item.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -135%)`;
         }
       } else if (item.isGalaxyLabel) {
         if (!State.layers.galaxyLabels || State.cameraMode === 'sgra_focus') {
@@ -3329,8 +3345,7 @@ function updateProjectedLabels() {
           } else {
             item.el.style.opacity = '0.92';
           }
-          item.el.style.left = `${x}px`;
-          item.el.style.top = `${y}px`;
+          item.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -135%)`;
         }
       } else if (item === labelSgrA) {
         if (!State.layers.galaxyLabels) {
@@ -3352,8 +3367,7 @@ function updateProjectedLabels() {
             const targetY = (camDist < 60) ? Math.max(45, cy - yOffset) : (cy - yOffset);
 
             item.el.style.opacity = '1';
-            item.el.style.left = `${cx}px`;
-            item.el.style.top = `${targetY}px`;
+            item.el.style.transform = `translate3d(${cx}px, ${targetY}px, 0) translate(-50%, -135%)`;
           } else {
             item.el.style.opacity = '0';
           }
@@ -3364,8 +3378,7 @@ function updateProjectedLabels() {
           item.el.style.opacity = '0';
         } else {
           item.el.style.opacity = '1';
-          item.el.style.left = `${x}px`;
-          item.el.style.top = `${y}px`;
+          item.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -135%)`;
         }
       }
     } else {

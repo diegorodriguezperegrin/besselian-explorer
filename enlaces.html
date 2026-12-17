@@ -807,8 +807,8 @@
         // Llista amb els enllaços finals actualitzats (sense redireccions)
         const DEFAULT_DATA = {
             "last_updated": "2026-11-24 16:45:38",
-            "total": 16,
-            "online": 16,
+            "total": 19,
+            "online": 19,
             "offline": 0,
             "redirected_count": 0,
             "links": [
@@ -1264,8 +1264,9 @@
         }
 
         function updateSummary() {
-            const total = linksData.total || linksData.links.length;
-            const online = linksData.online != null ? linksData.online : linksData.links.filter(l => l.alive).length;
+            const hasLinks = Array.isArray(linksData.links);
+            const total = hasLinks ? linksData.links.length : (linksData.total || 0);
+            const online = hasLinks ? linksData.links.filter(l => l.alive).length : (linksData.online != null ? linksData.online : 0);
             const pct = total > 0 ? Math.round((online / total) * 100) : 0;
             const summaryEl = document.getElementById('lbl-summary-status');
             if (summaryEl) {

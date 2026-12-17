@@ -208,8 +208,6 @@
 
         const _vSunToMoonDir = new THREE.Vector3();
         const _vMoonWorldPos = new THREE.Vector3();
-        var earthPrecessionHistory = []; // Array of THREE.Vector3 (positions on celestial sphere)
-        var moonPrecessionHistory  = []; // Array of THREE.Vector3
         const MAX_TRAIL_POINTS = 3000;  // Max retained positions — enough to show long-term precession + nutation pattern
         var nutationEnabled   = false;  // Whether nutation perturbation is active
         var nutationAmplitude = 2.0;    // Visual amplitude in degrees (Δε); Δψ = amplitude * 1.87
@@ -235,7 +233,7 @@
         const _vOrbitArrowDir = new THREE.Vector3();
 
         class TrajectoryTrail {
-            constructor(hexColor, maxPoints) {
+            constructor(hexColor, maxPoints, options = {}) {
                 this.maxPoints = maxPoints;
                 this.color = new THREE.Color(hexColor);
                 this.positions = new Float32Array(maxPoints * 3);
@@ -243,6 +241,7 @@
                 this.count = 0;
                 this.dirty = false;
                 this.lastPoint = new THREE.Vector3(NaN, NaN, NaN);
+                this.fadePower = (options && options.fadePower !== undefined) ? options.fadePower : 1.5;
 
                 this.geometry = new THREE.BufferGeometry();
                 const posAttr = new THREE.BufferAttribute(this.positions, 3);
@@ -256,8 +255,9 @@
                 this.material = new THREE.LineBasicMaterial({
                     vertexColors: true,
                     transparent: true,
-                    blending: THREE.AdditiveBlending,
-                    depthWrite: false
+                    blending: (options && options.blending !== undefined) ? options.blending : THREE.AdditiveBlending,
+                    depthWrite: (options && options.depthWrite !== undefined) ? options.depthWrite : false,
+                    linewidth: (options && options.linewidth !== undefined) ? options.linewidth : 1
                 });
 
                 this.line = new THREE.Line(this.geometry, this.material);
@@ -287,8 +287,9 @@
             flush() {
                 if (!this.dirty || this.count < 2) return;
                 const r = this.color.r, g = this.color.g, b = this.color.b;
+                const fadePower = this.fadePower;
                 for (let i = 0; i < this.count; i++) {
-                    const alpha = Math.pow((i + 1) / this.count, 1.5);
+                    const alpha = fadePower === 1 ? ((i + 1) / this.count) : Math.pow((i + 1) / this.count, fadePower);
                     this.colors[i * 3]     = r * alpha;
                     this.colors[i * 3 + 1] = g * alpha;
                     this.colors[i * 3 + 2] = b * alpha;
@@ -322,6 +323,25 @@
             if (earthTrail) earthTrail.reset();
             if (moonTrail) moonTrail.reset();
             if (barycenterTrail) barycenterTrail.reset();
+        }
+
+        function clearEarthPrecessionTrail() {
+            if (earthPrecessionTrail) {
+                if (typeof earthPrecessionTrail.reset === 'function') earthPrecessionTrail.reset();
+                if (typeof earthPrecessionTrail.setVisible === 'function') earthPrecessionTrail.setVisible(false);
+            }
+        }
+
+        function clearMoonPrecessionTrail() {
+            if (moonPrecessionTrail) {
+                if (typeof moonPrecessionTrail.reset === 'function') moonPrecessionTrail.reset();
+                if (typeof moonPrecessionTrail.setVisible === 'function') moonPrecessionTrail.setVisible(false);
+            }
+        }
+
+        function clearPrecessionTrails() {
+            clearEarthPrecessionTrail();
+            clearMoonPrecessionTrail();
         }
 
         // --- 2. GENERADORES DE TEXTURAS PROCEDIMENTALES ---
@@ -939,8 +959,16 @@
             dispose3DObject(eclipseSectorsMesh);
             dispose3DObject(earthGeoGrid);
             dispose3DObject(moonGeoGrid);
-            dispose3DObject(earthPrecessionTrail);
-            dispose3DObject(moonPrecessionTrail);
+            if (earthPrecessionTrail) {
+                const obj = earthPrecessionTrail.line || earthPrecessionTrail;
+                dispose3DObject(obj);
+                if (obj.parent) obj.parent.remove(obj);
+            }
+            if (moonPrecessionTrail) {
+                const obj = moonPrecessionTrail.line || moonPrecessionTrail;
+                dispose3DObject(obj);
+                if (obj.parent) obj.parent.remove(obj);
+            }
             dispose3DObject(subsolarMarker);
             dispose3DObject(sublunarMarker);
             dispose3DObject(terminatorRing);
@@ -1169,23 +1197,23 @@
             moonMesh.add(moonGeoGrid);
             
             // Precession Trails (Fading circles in the sky)
-            const earthTrailGeom = new THREE.BufferGeometry();
-            const earthTrailMat = new THREE.LineBasicMaterial({
-                vertexColors: true,
-                transparent: true,
+            earthPrecessionTrail = new TrajectoryTrail(0x39e69e, MAX_TRAIL_POINTS, {
+                blending: THREE.NormalBlending,
+                depthWrite: true,
+                fadePower: 1.0,
                 linewidth: 2
             });
-            earthPrecessionTrail = new THREE.Line(earthTrailGeom, earthTrailMat);
-            scene.add(earthPrecessionTrail);
-            
-            const moonTrailGeom = new THREE.BufferGeometry();
-            const moonTrailMat = new THREE.LineBasicMaterial({
-                vertexColors: true,
-                transparent: true,
+            earthPrecessionTrail.setVisible(false);
+            scene.add(earthPrecessionTrail.line);
+
+            moonPrecessionTrail = new TrajectoryTrail(0x9d4edd, MAX_TRAIL_POINTS, {
+                blending: THREE.NormalBlending,
+                depthWrite: true,
+                fadePower: 1.0,
                 linewidth: 2
             });
-            moonPrecessionTrail = new THREE.Line(moonTrailGeom, moonTrailMat);
-            earthGroup.add(moonPrecessionTrail);
+            moonPrecessionTrail.setVisible(false);
+            earthGroup.add(moonPrecessionTrail.line);
 
             // Subsolar and Sublunar Point Markers and Day/Night Terminator Line
             const subsolarGeom = new THREE.SphereGeometry(0.35, 16, 16);
@@ -1416,7 +1444,7 @@
 
         // Shared: compute the exact world-space direction of Earth's rotation axis
         // purely from angles, states, and nutation — no matrixWorld needed.
-        function _getEarthAxisDir() {
+        function _getEarthAxisDir(target = null) {
             const obliq = THREE.MathUtils.degToRad(angles.obliqEarth);
             const prec  = states.precessionEarth;
             // Nutation: small sinusoidal perturbation driven by lunar nodal precession (same 18.6-yr period)
@@ -1429,11 +1457,13 @@
             }
             const totalObliq = obliq + dEps;
             const totalPrec  = prec  + dPsi;
-            return new THREE.Vector3(
-                -Math.sin(totalObliq) * Math.cos(totalPrec),
-                 Math.cos(totalObliq),
-                 Math.sin(totalObliq) * Math.sin(totalPrec)
-            );
+            const x = -Math.sin(totalObliq) * Math.cos(totalPrec);
+            const y =  Math.cos(totalObliq);
+            const z =  Math.sin(totalObliq) * Math.sin(totalPrec);
+            if (target) {
+                return target.set(x, y, z);
+            }
+            return new THREE.Vector3(x, y, z);
         }
 
         var _lastCircleObliq = null;
@@ -2245,16 +2275,12 @@
             
             // --- UPDATE PRECESSION TRAILS (FADING TRAILS) ---
             if (isPlaying) {
-                if (showHelpers.precessionEarth || nutationEnabled) {
-                    const axisPos = _getEarthAxisDir().multiplyScalar(1200);
-                    const lastPt = earthPrecessionHistory[earthPrecessionHistory.length - 1];
-                    if (!lastPt || lastPt.distanceTo(axisPos) > 0.8) {
-                        earthPrecessionHistory.push(axisPos.clone());
-                        if (earthPrecessionHistory.length > MAX_TRAIL_POINTS) earthPrecessionHistory.shift();
-                    }
+                if ((showHelpers.precessionEarth || nutationEnabled) && earthPrecessionTrail) {
+                    const axisPos = _getEarthAxisDir(_vTipWorld).multiplyScalar(1200);
+                    earthPrecessionTrail.addPoint(axisPos, 0.8);
                 }
 
-                if (showHelpers.precessionMoon) {
+                if (showHelpers.precessionMoon && moonPrecessionTrail) {
                     const inc = THREE.MathUtils.degToRad(angles.incMoon);
                     const precM = states.precessionMoon;
                     const rTip = currentScale.earthRadius * 1.4;
@@ -2263,97 +2289,26 @@
                          Math.cos(inc) * rTip,
                          Math.sin(inc) * Math.sin(precM) * rTip
                     );
-                    const lastMoonPt = moonPrecessionHistory[moonPrecessionHistory.length - 1];
-                    if (!lastMoonPt || lastMoonPt.distanceTo(_vTipLocal) > 0.05) {
-                        moonPrecessionHistory.push(_vTipLocal.clone());
-                        if (moonPrecessionHistory.length > MAX_TRAIL_POINTS) moonPrecessionHistory.shift();
-                    }
+                    moonPrecessionTrail.addPoint(_vTipLocal, 0.05);
                 }
             }
 
-            // Re-render trails with zero-allocation buffer updates
-            if (earthPrecessionTrail && earthPrecessionHistory.length >= 2) {
-                const n = earthPrecessionHistory.length;
-                const geom = earthPrecessionTrail.geometry;
-                
-                let posAttr = geom.getAttribute('position');
-                let colAttr = geom.getAttribute('color');
-                
-                if (!posAttr || posAttr.array.length < n * 3) {
-                    const posArray = new Float32Array(MAX_TRAIL_POINTS * 3);
-                    const colArray = new Float32Array(MAX_TRAIL_POINTS * 3);
-                    posAttr = new THREE.BufferAttribute(posArray, 3);
-                    colAttr = new THREE.BufferAttribute(colArray, 3);
-                    geom.setAttribute('position', posAttr);
-                    geom.setAttribute('color', colAttr);
+            if (earthPrecessionTrail) {
+                if (earthPrecessionTrail.count >= 2) {
+                    earthPrecessionTrail.flush();
+                    earthPrecessionTrail.setVisible(true);
+                } else {
+                    earthPrecessionTrail.setVisible(false);
                 }
-                
-                const posArr = posAttr.array;
-                const colArr = colAttr.array;
-                const baseR = 0.22, baseG = 0.90, baseB = 0.62; // 0x39e69e
-                
-                for (let i = 0; i < n; i++) {
-                    const pt = earthPrecessionHistory[i];
-                    const idx = i * 3;
-                    posArr[idx]     = pt.x;
-                    posArr[idx + 1] = pt.y;
-                    posArr[idx + 2] = pt.z;
-                    
-                    const intensity = (i + 1) / n;
-                    colArr[idx]     = baseR * intensity;
-                    colArr[idx + 1] = baseG * intensity;
-                    colArr[idx + 2] = baseB * intensity;
-                }
-                
-                geom.setDrawRange(0, n);
-                posAttr.needsUpdate = true;
-                colAttr.needsUpdate = true;
-                geom.computeBoundingSphere();
-                earthPrecessionTrail.visible = true;
-            } else if (earthPrecessionTrail) {
-                earthPrecessionTrail.visible = false;
             }
 
-            if (moonPrecessionTrail && moonPrecessionHistory.length >= 2) {
-                const n = moonPrecessionHistory.length;
-                const geom = moonPrecessionTrail.geometry;
-
-                let posAttr = geom.getAttribute('position');
-                let colAttr = geom.getAttribute('color');
-
-                if (!posAttr || posAttr.array.length < n * 3) {
-                    const posArray = new Float32Array(MAX_TRAIL_POINTS * 3);
-                    const colArray = new Float32Array(MAX_TRAIL_POINTS * 3);
-                    posAttr = new THREE.BufferAttribute(posArray, 3);
-                    colAttr = new THREE.BufferAttribute(colArray, 3);
-                    geom.setAttribute('position', posAttr);
-                    geom.setAttribute('color', colAttr);
+            if (moonPrecessionTrail) {
+                if (moonPrecessionTrail.count >= 2) {
+                    moonPrecessionTrail.flush();
+                    moonPrecessionTrail.setVisible(true);
+                } else {
+                    moonPrecessionTrail.setVisible(false);
                 }
-
-                const posArr = posAttr.array;
-                const colArr = colAttr.array;
-                const baseR = 0.616, baseG = 0.306, baseB = 0.867; // 0x9d4edd
-
-                for (let i = 0; i < n; i++) {
-                    const pt = moonPrecessionHistory[i];
-                    const idx = i * 3;
-                    posArr[idx]     = pt.x;
-                    posArr[idx + 1] = pt.y;
-                    posArr[idx + 2] = pt.z;
-
-                    const intensity = (i + 1) / n;
-                    colArr[idx]     = baseR * intensity;
-                    colArr[idx + 1] = baseG * intensity;
-                    colArr[idx + 2] = baseB * intensity;
-                }
-
-                geom.setDrawRange(0, n);
-                posAttr.needsUpdate = true;
-                colAttr.needsUpdate = true;
-                geom.computeBoundingSphere();
-                moonPrecessionTrail.visible = true;
-            } else if (moonPrecessionTrail) {
-                moonPrecessionTrail.visible = false;
             }
             
             // --- UPDATE TRAJECTORY TRAILS (EARTH, MOON, BARYCENTER) ---
@@ -2620,6 +2575,9 @@ if (typeof window !== 'undefined') {
     window.barycenterRadiusEarth = barycenterRadiusEarth;
     window.precessionEarthDegPerYear = precessionEarthDegPerYear;
     window.clearTrajectoryTrails = clearTrajectoryTrails;
+    window.clearEarthPrecessionTrail = clearEarthPrecessionTrail;
+    window.clearMoonPrecessionTrail = clearMoonPrecessionTrail;
+    window.clearPrecessionTrails = clearPrecessionTrails;
     window.barycenterMarker = barycenterMarker;
     window.init = init;
     window.createUniverse = createUniverse;

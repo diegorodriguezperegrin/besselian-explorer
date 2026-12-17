@@ -1588,55 +1588,6 @@
                     ctx.fill();
                 }
             }
-            // Resaltado de astros enfocados (desde Efemérides)
-            if (activeFocusTokens.length > 0) {
-                const resolvedTargets = activeFocusTokens
-                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
-                    .filter(Boolean);
-                const visiblePts = [];
-                resolvedTargets.forEach(item => {
-                    if (item.alt >= 0) {
-                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
-                        if (p) visiblePts.push({ item, p });
-                    }
-                });
-                if (visiblePts.length === 2) {
-                    ctx.save();
-                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
-                    ctx.lineWidth = 1.2;
-                    ctx.setLineDash([4, 4]);
-                    ctx.beginPath();
-                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
-                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
-                    ctx.stroke();
-                    ctx.restore();
-                }
-                visiblePts.forEach(({ item, p }) => {
-                    ctx.save();
-                    ctx.strokeStyle = item.color || "#38bdf8";
-                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
-                    ctx.shadowBlur = 8;
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    ctx.beginPath();
-                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
-                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
-                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
-                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
-                    ctx.stroke();
-                    ctx.restore();
-                });
-                updateFocusBanner(resolvedTargets, sunAltAz.alt);
-            } else {
-                const bannerEl = document.getElementById('focus-banner');
-                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
-                if (activeFocusLabel) {
-                    updateFocusBanner([], sunAltAz.alt);
-                }
-            }
 
             ctx.restore();
             ctx.beginPath();
@@ -1822,57 +1773,7 @@
                         ctx.textBaseline = "middle";
                         ctx.fillText(name, p.x + radius + 3, p.y);
                     }
-                    // Resaltado de astros enfocados (desde Efemérides)
-            if (activeFocusTokens.length > 0) {
-                const resolvedTargets = activeFocusTokens
-                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
-                    .filter(Boolean);
-                const visiblePts = [];
-                resolvedTargets.forEach(item => {
-                    if (item.alt >= 0) {
-                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
-                        if (p) visiblePts.push({ item, p });
-                    }
-                });
-                if (visiblePts.length === 2) {
-                    ctx.save();
-                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
-                    ctx.lineWidth = 1.2;
-                    ctx.setLineDash([4, 4]);
-                    ctx.beginPath();
-                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
-                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
-                    ctx.stroke();
                     ctx.restore();
-                }
-                visiblePts.forEach(({ item, p }) => {
-                    ctx.save();
-                    ctx.strokeStyle = item.color || "#38bdf8";
-                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
-                    ctx.shadowBlur = 8;
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    ctx.beginPath();
-                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
-                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
-                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
-                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
-                    ctx.stroke();
-                    ctx.restore();
-                });
-                updateFocusBanner(resolvedTargets, sunAltAz.alt);
-            } else {
-                const bannerEl = document.getElementById('focus-banner');
-                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
-                if (activeFocusLabel) {
-                    updateFocusBanner([], sunAltAz.alt);
-                }
-            }
-
-            ctx.restore();
                     if (name) {
                         renderedObjects.push({ x: p.x, y: p.y, r: Math.max(8, radius + 5), name, info: `mag ${mag.toFixed(2)}`, alt: aa.alt, az: aa.az, ra, dec });
                     }
@@ -1930,57 +1831,7 @@
                         ctx.textBaseline = "middle";
                         ctx.fillText(dso.id, p.x + 6.5, p.y);
                     }
-                    // Resaltado de astros enfocados (desde Efemérides)
-            if (activeFocusTokens.length > 0) {
-                const resolvedTargets = activeFocusTokens
-                    .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
-                    .filter(Boolean);
-                const visiblePts = [];
-                resolvedTargets.forEach(item => {
-                    if (item.alt >= 0) {
-                        const p = projectSky(Math.max(0, item.alt), item.az, effCx, effCy, effR);
-                        if (p) visiblePts.push({ item, p });
-                    }
-                });
-                if (visiblePts.length === 2) {
-                    ctx.save();
-                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
-                    ctx.lineWidth = 1.2;
-                    ctx.setLineDash([4, 4]);
-                    ctx.beginPath();
-                    ctx.moveTo(visiblePts[0].p.x, visiblePts[0].p.y);
-                    ctx.lineTo(visiblePts[1].p.x, visiblePts[1].p.y);
-                    ctx.stroke();
                     ctx.restore();
-                }
-                visiblePts.forEach(({ item, p }) => {
-                    ctx.save();
-                    ctx.strokeStyle = item.color || "#38bdf8";
-                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
-                    ctx.shadowBlur = 8;
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    ctx.beginPath();
-                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
-                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
-                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
-                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
-                    ctx.stroke();
-                    ctx.restore();
-                });
-                updateFocusBanner(resolvedTargets, sunAltAz.alt);
-            } else {
-                const bannerEl = document.getElementById('focus-banner');
-                if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
-                if (activeFocusLabel) {
-                    updateFocusBanner([], sunAltAz.alt);
-                }
-            }
-
-            ctx.restore();
                     const fullName = `${dso.id} — ${dso.name[currentLang] || dso.name.es}`;
                     const typeLbl = (dsoTypes && dsoTypes[dso.type]) || dso.type;
                     renderedObjects.push({
