@@ -1256,12 +1256,15 @@ END:VCALENDAR`;
             if (isLiveMode) {
                 const now = Date.now();
                 if (now < simStartTimeMs) {
-                    phaseHtml = '<span style="color: var(--accent-blue);">⏳ En espera del inicio en vivo</span>';
+                    phaseHtml = '<span style="color: var(--accent-blue);">⏳ En espera del inicio</span>';
                 } else if (now > simEndTimeMs) {
-                    phaseHtml = '<span style="color: var(--text-dim);">⏹️ Eclipse finalizado (en pausa)</span>';
+                    phaseHtml = '<span style="color: var(--text-dim);">⏹️ Eclipse finalizado</span>';
                 }
             }
-            phaseLabel.innerHTML = phaseHtml;
+            if (phaseLabel && phaseLabel._lastPhaseHtml !== phaseHtml) {
+                phaseLabel._lastPhaseHtml = phaseHtml;
+                phaseLabel.innerHTML = phaseHtml;
+            }
 
             document.querySelectorAll('#observer-contacts-tbody tr').forEach(r => r.classList.remove('active'));
             ['P1', 'U1', 'U2', 'MÁX', 'U3', 'U4', 'P4'].forEach(k => {

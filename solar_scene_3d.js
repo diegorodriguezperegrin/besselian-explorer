@@ -3139,9 +3139,9 @@ var cloudsMesh = null;
                     const now = Date.now();
                     const timeRange = (typeof getEclipseTimeRangeMs === 'function') ? getEclipseTimeRangeMs(e) : null;
                     if (timeRange && now < timeRange.startMs) {
-                        targetPhaseHtml = '<span style="color: var(--accent-blue);">⏳ En espera del inicio en vivo</span>';
+                        targetPhaseHtml = '<span style="color: var(--accent-blue);">⏳ En espera del inicio</span>';
                     } else if (timeRange && now > timeRange.endMs) {
-                        targetPhaseHtml = '<span style="color: var(--text-dim);">⏹️ Eclipse finalizado (en pausa)</span>';
+                        targetPhaseHtml = '<span style="color: var(--text-dim);">⏹️ Eclipse finalizado</span>';
                     }
                 }
 
