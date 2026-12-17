@@ -20,6 +20,8 @@
 (function(window) {
     'use strict';
 
+    const _tr = (s) => (window.CosmosI18n && typeof window.CosmosI18n.translate === 'function') ? window.CosmosI18n.translate(s) : s;
+
     // Constantes geodésicas y físicas
     const EARTH_RADIUS = 6371000; // Radio medio WGS84 en metros
     const REFRACTION_K = 0.13;
@@ -585,7 +587,7 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = '#64748b';
         ctx.font = '9px var(--font-body, system-ui)';
-        ctx.fillText('Altitud (m)', 0, 0);
+        ctx.fillText(_tr('Altitud (m)'), 0, 0);
         ctx.restore();
 
         for (let i = 0; i <= yTickCount; i++) {
@@ -632,7 +634,7 @@
         // Etiqueta del eje X
         ctx.fillStyle = '#64748b';
         ctx.font = '9px var(--font-body, system-ui)';
-        ctx.fillText('Distancia (m)', padLeft + plotW / 2, padTop + plotH + 20);
+        ctx.fillText(_tr('Distancia (m)'), padLeft + plotW / 2, padTop + plotH + 20);
 
         ctx.setLineDash([]); // Restaurar línea continua
 
@@ -729,20 +731,21 @@
         const geomAlt = (profileData.altitude != null) ? profileData.altitude : 0;
         const dispAlt = (profileData.apparentAltitude != null) ? profileData.apparentAltitude : geomAlt;
         const hasRefr = (profileData.refractionArcmin != null && profileData.refractionArcmin >= 1.0 && dispAlt.toFixed(1) !== geomAlt.toFixed(1));
-        const phaseStr = profileData.phaseLabel ? ` (${profileData.phaseLabel})` : '';
+        const phaseStr = profileData.phaseLabel ? ` (${_tr(profileData.phaseLabel)})` : '';
+        const elevLbl = _tr('Elevación');
 
         let angleText;
         if (dispAlt <= 0) {
-            angleText = `Elevación${phaseStr}: ${dispAlt.toFixed(1)}° (bajo horizonte)`;
+            angleText = `${elevLbl}${phaseStr}: ${dispAlt.toFixed(1)}° (${_tr('bajo horizonte')})`;
             ctx.fillStyle = '#f87171';
         } else if (hasRefr) {
             const refrMin = profileData.refractionArcmin >= 10 
                 ? profileData.refractionArcmin.toFixed(0) 
                 : profileData.refractionArcmin.toFixed(1);
-            angleText = `Elevación${phaseStr}: ${geomAlt.toFixed(1)}° + ${refrMin}' = ${dispAlt.toFixed(1)}°`;
+            angleText = `${elevLbl}${phaseStr}: ${geomAlt.toFixed(1)}° + ${refrMin}' = ${dispAlt.toFixed(1)}°`;
             ctx.fillStyle = '#fbbf24';
         } else {
-            angleText = `Elevación${phaseStr}: ${dispAlt.toFixed(1)}°`;
+            angleText = `${elevLbl}${phaseStr}: ${dispAlt.toFixed(1)}°`;
             ctx.fillStyle = '#fbbf24';
         }
 
@@ -1239,6 +1242,15 @@
         document.body.appendChild(div);
     }
 
+    function refreshLanguage() {
+        ['canvas-elevation-profile', 'modal-canvas-profile'].forEach(id => {
+            const c = document.getElementById(id);
+            if (c && c._profileMeta && c._profileMeta.profileData) {
+                renderProfileChart(c, c._profileMeta.profileData);
+            }
+        });
+    }
+
     // Exponer API global
     window.TerrainElevationProfile = {
         computeProfileData,
@@ -1249,6 +1261,7 @@
         toggleSightlineOnMap,
         openModalForLocation,
         closeModal,
+        refreshLanguage,
         getCurrentProfile: () => currentProfileData,
         getActivePhaseKey: () => activePhaseKey
     };

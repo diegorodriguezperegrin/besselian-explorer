@@ -247,6 +247,38 @@
     'En espera del inicio': "A l'espera de l'inici",
     '⏹️ Eclipse finalizado': '⏹️ Eclipsi finalitzat',
     'Eclipse finalizado': 'Eclipsi finalitzat',
+    '▲ Cenit': '▲ Zenit',
+    '▼ Horizonte': '▼ Horitzó',
+    'Norte': 'Nord',
+    '▲ Norte': '▲ Nord',
+    '▼ Sur': '▼ Sud',
+    '◄ Este': '◄ Est',
+    'Oeste ►': 'Oest ►',
+    'Cenit': 'Zenit',
+    '💎 Anillo de Diamantes': '💎 Anell de Diamants',
+    'Anillo de Diamantes': 'Anell de Diamants',
+    'Horizonte (0°)': 'Horitzó (0°)',
+    'Altazimutal': 'Altazimutal',
+    'Ecuatorial': 'Equatorial',
+    'Ocultación': 'Ocultació',
+    'Paraláctico': 'Paral·làctic',
+    'Bajo el horizonte': "Sota l'horitzó",
+    'bajo horizonte': "sota l'horitzó",
+    'Exageración 2.5×': 'Exageració 2.5×',
+    'Limbo Lunar': 'Limb Lunar',
+    '▲ NORTE CELESTE (Arriba)': '▲ NORD CELEST (Amunt)',
+    '▼ SUR CELESTE (Abajo)': '▼ SUD CELEST (Avall)',
+    'Cenit Local': 'Zenit Local',
+    '▲ CENIT (Arriba)': '▲ ZENIT (Amunt)',
+    '▼ HORIZONTE (Abajo)': '▼ HORITZÓ (Avall)',
+    'N Celeste': 'N Celest',
+    'UMBRA': 'UMBRA',
+    'PENUMBRA': 'PENOMBRA',
+    'Vista Local': 'Vista Local',
+    'Cenit arriba': 'Zenit amunt',
+    'Rot. visual': 'Rot. visual',
+    'Altitud (m)': 'Altitud (m)',
+    'Distancia (m)': 'Distància (m)',
     'Arrastrar para mover reproductor (Doble clic para centrar abajo)': 'Arrossegar per moure reproductor (Doble clic per centrar avall)',
     'Minimizar reproductor': 'Minimitzar reproductor',
     'Reproducir / Pausar': 'Reproduir / Pausar',
@@ -647,6 +679,38 @@
     'En espera del inicio': 'Waiting for start',
     '⏹️ Eclipse finalizado': '⏹️ Eclipse ended',
     'Eclipse finalizado': 'Eclipse ended',
+    '▲ Cenit': '▲ Zenith',
+    '▼ Horizonte': '▼ Horizon',
+    'Norte': 'North',
+    '▲ Norte': '▲ North',
+    '▼ Sur': '▼ South',
+    '◄ Este': '◄ East',
+    'Oeste ►': 'West ►',
+    'Cenit': 'Zenith',
+    '💎 Anillo de Diamantes': '💎 Diamond Ring',
+    'Anillo de Diamantes': 'Diamond Ring',
+    'Horizonte (0°)': 'Horizon (0°)',
+    'Altazimutal': 'Alt-Azimuth',
+    'Ecuatorial': 'Equatorial',
+    'Ocultación': 'Obscuration',
+    'Paraláctico': 'Parallactic',
+    'Bajo el horizonte': 'Below horizon',
+    'bajo horizonte': 'below horizon',
+    'Exageración 2.5×': 'Exaggeration 2.5×',
+    'Limbo Lunar': 'Lunar Limb',
+    '▲ NORTE CELESTE (Arriba)': '▲ CELESTIAL NORTH (Up)',
+    '▼ SUR CELESTE (Abajo)': '▼ CELESTIAL SOUTH (Down)',
+    'Cenit Local': 'Local Zenith',
+    '▲ CENIT (Arriba)': '▲ ZENITH (Up)',
+    '▼ HORIZONTE (Abajo)': '▼ HORIZON (Down)',
+    'N Celeste': 'Celestial N',
+    'UMBRA': 'UMBRA',
+    'PENUMBRA': 'PENUMBRA',
+    'Vista Local': 'Local View',
+    'Cenit arriba': 'Zenith up',
+    'Rot. visual': 'Visual rot.',
+    'Altitud (m)': 'Altitude (m)',
+    'Distancia (m)': 'Distance (m)',
     'Arrastrar para mover reproductor (Doble clic para centrar abajo)': 'Drag to move player (Double-click to recenter)',
     'Minimizar reproductor': 'Minimize player',
     'Reproducir / Pausar': 'Play / Pause',
@@ -859,6 +923,7 @@
     [/\bMáximo Eclipse\b/g, 'Màxim Eclipsi'],
     [/\bMáximo\b/g, 'Màxim'],
     [/\(obstáculo a ([^·]+)· cota (\d+) m\)/g, '(obstacle a $1· cota $2 m)'],
+    [/^(\d+) perlas activas\b/, '$1 perles actives'],
     [/^Vuelo virtual cinemático: (.+)$/, 'Vol virtual cinemàtic: $1'],
     [/^Ruta cinemática no disponible para el eclipse del (.+)$/, "Ruta cinemàtica no disponible per a l'eclipsi del $1"],
     [/^Aumentar velocidad de simulación \((.+)\)$/, 'Augmentar la velocitat de simulació ($1)'],
@@ -922,6 +987,8 @@
     [/\bAnular\b/g, 'Annular'],
     [/\bHíbrido\b/g, 'Hybrid'],
     [/\(obstáculo a ([^·]+)· cota (\d+) m\)/g, '(obstacle at $1· elev. $2 m)'],
+    [/^1 perla activa\b/, '1 active bead'],
+    [/^(\d+) perlas activas\b/, '$1 active beads'],
     [/^Vuelo virtual cinemático: (.+)$/, 'Cinematic virtual flight: $1'],
     [/^Ruta cinemática no disponible para el eclipse del (.+)$/, 'Cinematic route not available for the $1 eclipse'],
     [/^Aumentar velocidad de simulación \((.+)\)$/, 'Increase simulation speed ($1)'],
@@ -949,6 +1016,24 @@
         }
         if (typeof window.refreshRouteLanguage === 'function') {
           window.refreshRouteLanguage(lang);
+        }
+        if (typeof window.renderTelescopicView === 'function') {
+          window.renderTelescopicView();
+        }
+        if (typeof window.renderFloatingTelescopeView === 'function' && window.isFloatingTelescopeActive) {
+          window.renderFloatingTelescopeView();
+        }
+        if (typeof window.refreshLunarTelescopeHUD === 'function') {
+          window.refreshLunarTelescopeHUD();
+        }
+        if (typeof window.renderLunarLimbRadar === 'function') {
+          const lp = document.getElementById('lunar-limb-panel');
+          if (lp && !lp.classList.contains('collapsed')) {
+            window.renderLunarLimbRadar();
+          }
+        }
+        if (window.TerrainElevationProfile && typeof window.TerrainElevationProfile.refreshLanguage === 'function') {
+          window.TerrainElevationProfile.refreshLanguage();
         }
       }
     });

@@ -777,9 +777,9 @@
         <div class="viewport-layer" id="layer-telescopic">
             <canvas id="canvas-telescopic"></canvas>
             <div class="telescope-hud" id="telescope-hud">
-                <div class="hud-pill altaz" id="hud-pill-orient">Vista Local · Altazimutal</div>
-                <div class="hud-pill altaz" id="hud-pill-coords" style="display: flex;">Alt: -- · Az: --</div>
-                <div class="hud-pill altaz" id="hud-pill-bead" style="display: none;"></div>
+                <div class="hud-pill altaz" id="hud-pill-orient" data-no-i18n>Vista Local · Altazimutal</div>
+                <div class="hud-pill altaz" id="hud-pill-coords" data-no-i18n style="display: flex;">Alt: -- · Az: --</div>
+                <div class="hud-pill altaz" id="hud-pill-bead" data-no-i18n style="display: none;"></div>
             </div>
         </div>
 
@@ -3275,6 +3275,7 @@
         function renderTelescopicScene(canvas, isFloating = false, overrideOpts = null) {
             if (!canvas || !currentEclipse) return;
 
+            const _tr = (s) => (window.CosmosI18n && typeof window.CosmosI18n.translate === 'function') ? window.CosmosI18n.translate(s) : s;
             const ctx = canvas.getContext('2d');
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const w = canvas.width / dpr, h = canvas.height / dpr;
@@ -3356,10 +3357,10 @@
                     if (isZenithUp) {
                         // Modo Altazimutal: Cenit arriba (12h), Horizonte abajo (6h)
                         ctx.fillStyle = '#eab308';
-                        ctx.fillText('▲ Cenit', 0, -rReticle - 12);
+                        ctx.fillText(_tr('▲ Cenit'), 0, -rReticle - 12);
 
                         ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
-                        ctx.fillText('▼ Horizonte', 0, rReticle + 12);
+                        ctx.fillText(_tr('▼ Horizonte'), 0, rReticle + 12);
 
                         // Vector guía hacia el Norte Celeste
                         const projN = skyAngleToCanvas(0);
@@ -3373,16 +3374,16 @@
                         ctx.setLineDash([]);
 
                         ctx.fillStyle = '#ef4444';
-                        ctx.fillText('Norte', projN.xNorm * (rReticle + 15), projN.yNorm * (rReticle + 15));
+                        ctx.fillText(_tr('Norte'), projN.xNorm * (rReticle + 15), projN.yNorm * (rReticle + 15));
                     } else {
                         // Modo Ecuatorial: Norte celeste arriba (12h), Sur abajo (6h), Este izquierda, Oeste derecha
                         ctx.fillStyle = '#ef4444';
-                        ctx.fillText('▲ Norte', 0, -rReticle - 12);
+                        ctx.fillText(_tr('▲ Norte'), 0, -rReticle - 12);
 
                         ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
-                        ctx.fillText('▼ Sur', 0, rReticle + 12);
-                        ctx.fillText('◄ Este', -rReticle - 18, 0);
-                        ctx.fillText('Oeste ►', rReticle + 18, 0);
+                        ctx.fillText(_tr('▼ Sur'), 0, rReticle + 12);
+                        ctx.fillText(_tr('◄ Este'), -rReticle - 18, 0);
+                        ctx.fillText(_tr('Oeste ►'), rReticle + 18, 0);
 
                         // Vector guía hacia el Cenit Local
                         const projZ = skyAngleToCanvas(qDeg);
@@ -3396,7 +3397,7 @@
                         ctx.setLineDash([]);
 
                         ctx.fillStyle = '#eab308';
-                        ctx.fillText('Cenit', projZ.xNorm * (rReticle + 15), projZ.yNorm * (rReticle + 15));
+                        ctx.fillText(_tr('Cenit'), projZ.xNorm * (rReticle + 15), projZ.yNorm * (rReticle + 15));
                     }
                     ctx.restore();
                 }
@@ -3530,7 +3531,7 @@
 
                         if (showTeleLabels) {
                             ctx.fillStyle = m.color;
-                            ctx.fillText(m.label, moonX + proj.xNorm * rText, moonY + proj.yNorm * rText);
+                            ctx.fillText(_tr(m.label), moonX + proj.xNorm * rText, moonY + proj.yNorm * rText);
                         }
                     });
                 } else {
@@ -3775,7 +3776,7 @@
 
                             // Etiqueta flotante del anillo de diamantes (sin recuadro de fondo ni borde)
                             if (showTeleLabels && isDiamondRing && (b.id === primaryDiamondId || activeBeadsList.length === 1)) {
-                                const tagText = '💎 Anillo de Diamantes';
+                                const tagText = _tr('💎 Anillo de Diamantes');
                                 ctx.save();
                                 ctx.font = '600 11px system-ui, -apple-system, sans-serif';
                                 const dirX = b.x - moonX, dirY = b.y - moonY;
@@ -3885,7 +3886,7 @@
                             const sideDir = (hx >= 0) ? 1 : -1;
                             const lx = h0x + hx * labelOffset * sideDir - nx * 4;
                             const ly = h0y + hy * labelOffset * sideDir - ny * 4;
-                            ctx.fillText('Horizonte (0°)', lx, ly);
+                            ctx.fillText(_tr('Horizonte (0°)'), lx, ly);
                         }
 
                         ctx.restore();
@@ -3912,20 +3913,20 @@
                     const pillBead = getDOM('hud-pill-bead');
                     if (pillOrient) {
                         const cleanObsName = currentObserver.name.replace(/\s*\([^)]*\)/g, '').trim() || currentObserver.name;
-                        const orientModeStr = isZenithUp ? 'Altazimutal' : 'Ecuatorial';
+                        const orientModeStr = _tr(isZenithUp ? 'Altazimutal' : 'Ecuatorial');
                         pillOrient.textContent = `${cleanObsName} · ${orientModeStr}`;
                     }
                     if (pillBead) {
                         if (isDiamondRing) {
                             pillBead.style.display = 'inline-flex';
-                            pillBead.textContent = 'Anillo de Diamantes';
+                            pillBead.textContent = _tr('Anillo de Diamantes');
                         } else if (activeBeadsList.length > 0) {
                             pillBead.style.display = 'inline-flex';
                             const fallbackText = activeBeadsList.length === 1 ? '1 perla activa' : `${activeBeadsList.length} perlas activas`;
-                            pillBead.textContent = beadAnnouncement || fallbackText;
+                            pillBead.textContent = _tr(beadAnnouncement || fallbackText);
                         } else if (isTotalNow && activeBeadsList.length === 0) {
                             pillBead.style.display = 'inline-flex';
-                            pillBead.textContent = 'Fotosfera oculta · Corona visible';
+                            pillBead.textContent = _tr('Fotosfera oculta · Corona visible');
                         } else {
                             pillBead.style.display = 'none';
                         }
@@ -3959,8 +3960,8 @@
                         const qStr = qSigned.padStart(6, '\u00A0');
 
                         pillCoords.textContent = isAbove
-                            ? `Alt: ${altStr}° · Az: ${azStr}° · Ocultación: ${obsStr}% · Paraláctico q: ${qStr}°`
-                            : `Bajo el horizonte (${altStrUnder}°) · Ocultación: ${obsStr}%`;
+                            ? `Alt: ${altStr}° · Az: ${azStr}° · ${_tr('Ocultación')}: ${obsStr}% · ${_tr('Paraláctico')} q: ${qStr}°`
+                            : `${_tr('Bajo el horizonte')} (${altStrUnder}°) · ${_tr('Ocultación')}: ${obsStr}%`;
                     }
                 }
             }
@@ -3973,6 +3974,7 @@
             const canvas = getDOM('canvas-telescopic');
             if (canvas) renderTelescopicScene(canvas, false);
         }
+        window.renderTelescopicView = renderTelescopicView;
 
         let isFloatingTelescopeActive = false;
         window.isFloatingTelescopeActive = isFloatingTelescopeActive;

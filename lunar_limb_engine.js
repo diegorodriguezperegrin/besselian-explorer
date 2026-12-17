@@ -350,6 +350,7 @@ function _getDOM(id) {
         }
 
         function renderLunarLimbRadar(activeBeads = null, isDiamondRing = null, announcementText = null) {
+            const _tr = (s) => (window.CosmosI18n && typeof window.CosmosI18n.translate === 'function') ? window.CosmosI18n.translate(s) : s;
             if (activeBeads !== null) lastRadarBeads = activeBeads;
             else activeBeads = lastRadarBeads;
             if (isDiamondRing !== null) lastRadarDiamond = isDiamondRing;
@@ -456,7 +457,7 @@ function _getDOM(id) {
                 ctx.font = "400 9.5px 'Plus Jakarta Sans', sans-serif";
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('Norte', cx + projNorth.xNorm * (baseR - 18), cy + projNorth.yNorm * (baseR - 18));
+                ctx.fillText(_tr('Norte'), cx + projNorth.xNorm * (baseR - 18), cy + projNorth.yNorm * (baseR - 18));
             }
 
             // B. Marca Cenit Local (Amarillo)
@@ -471,7 +472,7 @@ function _getDOM(id) {
             if (showLimbLabels) {
                 ctx.fillStyle = '#eab308';
                 ctx.font = "400 9.5px 'Plus Jakarta Sans', sans-serif";
-                ctx.fillText('Cenit', cx + projCenit.xNorm * (baseR - 18), cy + projCenit.yNorm * (baseR - 18));
+                ctx.fillText(_tr('Cenit'), cx + projCenit.xNorm * (baseR - 18), cy + projCenit.yNorm * (baseR - 18));
             }
 
             // C. Eje de rotación Lunar (Verde): NL y SL
@@ -587,7 +588,7 @@ function _getDOM(id) {
                         let tx = cx + proj.xNorm * rText;
                         let ty = cy + proj.yNorm * rText;
 
-                        const textStr = cItem.feat.name;
+                        const textStr = _tr(cItem.feat.name);
                         const textW = ctx.measureText(textStr).width;
 
                         if (proj.xNorm > 0.2) {
@@ -676,7 +677,7 @@ function _getDOM(id) {
                 ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
                 ctx.textAlign = 'right';
                 ctx.textBaseline = 'bottom';
-                ctx.fillText('Exageración 2.5×', w - 10, h - 8);
+                ctx.fillText(_tr('Exageración 2.5×'), w - 10, h - 8);
                 ctx.restore();
             }
 

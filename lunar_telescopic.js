@@ -55,12 +55,22 @@ var SUN_DIST = window.SUN_DIST || 149598.0;
         const telescopicOrientation = 'altaz'; // Siempre local desde Mataró (Cenit arriba)
         let teleZoom = 1.0, telePanX = 0, telePanY = 0, isDraggingTele = false, dragStartX = 0, dragStartY = 0;
 
+        function _trTele(s) {
+            return (typeof window !== 'undefined' && window.CosmosI18n && typeof window.CosmosI18n.translate === 'function')
+                ? window.CosmosI18n.translate(s)
+                : s;
+        }
+        let _lastTelescopeHorizCoords = null;
+
 function toggleTelescopeHUD(show) {
             const hud = document.getElementById('telescope-hud');
             if (hud) hud.style.display = show ? 'flex' : 'none';
         }
 
         function updateTelescopeHUD(horizCoords) {
+            if (horizCoords) _lastTelescopeHorizCoords = horizCoords;
+            const coordsToUse = horizCoords || _lastTelescopeHorizCoords;
+
             const hud = document.getElementById('telescope-hud');
             const chkHud = document.getElementById('chk-show-tele-hud');
             const isVisible = !chkHud || chkHud.checked;
@@ -71,7 +81,7 @@ function toggleTelescopeHUD(show) {
             const pillOrient = document.getElementById('hud-pill-orient');
             if (!pillCoords || !pillOrient) return;
 
-            if (horizCoords && currentEclipse) {
+            if (coordsToUse && currentEclipse) {
                 const chiRad = getEclipseFrameTilt(currentEclipse, simCurrentTimeMs);
                 const isEquatorial = document.getElementById('chk-show-equatorial') && document.getElementById('chk-show-equatorial').checked;
 
@@ -79,25 +89,25 @@ function toggleTelescopeHUD(show) {
                 const cleanObsName = currentObserver.name.replace(/\s*\([^)]*\)/g, '').trim() || currentObserver.name;
 
                 if (isEquatorial) {
-                    pillOrient.textContent = 'Vista Ecuatorial (Norte arriba)';
+                    pillOrient.textContent = _trTele('Vista Ecuatorial (Norte arriba)');
                 } else {
-                    pillOrient.textContent = `Vista Local (${cleanObsName} · Cenit arriba)`;
+                    pillOrient.textContent = `${_trTele('Vista Local')} (${cleanObsName} · ${_trTele('Cenit arriba')})`;
                 }
 
-                const totalVisualRotDeg = (isEquatorial ? chiRad : (horizCoords.qRad + chiRad)) * DEG;
+                const totalVisualRotDeg = (isEquatorial ? chiRad : (coordsToUse.qRad + chiRad)) * DEG;
                 pillCoords.style.display = 'flex';
-                const isAbove = horizCoords.alt > -0.5;
-                const altStr = (horizCoords.alt != null) ? horizCoords.alt.toFixed(1).padStart(4, '\u00A0') : '--';
-                const altStrUnder = (horizCoords.alt != null) ? horizCoords.alt.toFixed(1).padStart(5, '\u00A0') : '--';
-                const qSigned = (horizCoords.qDeg != null) ? ((horizCoords.qDeg >= 0 ? '+' : '') + horizCoords.qDeg.toFixed(1)) : '--';
+                const isAbove = coordsToUse.alt > -0.5;
+                const altStr = (coordsToUse.alt != null) ? coordsToUse.alt.toFixed(1).padStart(4, '\u00A0') : '--';
+                const altStrUnder = (coordsToUse.alt != null) ? coordsToUse.alt.toFixed(1).padStart(5, '\u00A0') : '--';
+                const qSigned = (coordsToUse.qDeg != null) ? ((coordsToUse.qDeg >= 0 ? '+' : '') + coordsToUse.qDeg.toFixed(1)) : '--';
                 const qStr = qSigned.padStart(6, '\u00A0');
                 if (isAbove) {
                     pillCoords.className = 'hud-pill altaz';
-                    const azStr = (horizCoords.az != null) ? horizCoords.az.toFixed(1).padStart(5, '\u00A0') : '--';
-                    pillCoords.textContent = `Alt: ${altStr}° · Az: ${azStr}° · Paraláctico (q): ${qStr}° (Rot. visual: ${totalVisualRotDeg.toFixed(1)}°)`;
+                    const azStr = (coordsToUse.az != null) ? coordsToUse.az.toFixed(1).padStart(5, '\u00A0') : '--';
+                    pillCoords.textContent = `Alt: ${altStr}° · Az: ${azStr}° · ${_trTele('Paraláctico')} (q): ${qStr}° (${_trTele('Rot. visual')}: ${totalVisualRotDeg.toFixed(1)}°)`;
                 } else {
                     pillCoords.className = 'hud-pill warning';
-                    pillCoords.textContent = `Bajo el horizonte (${altStrUnder}°) · Paraláctico (q): ${qStr}°`;
+                    pillCoords.textContent = `${_trTele('Bajo el horizonte')} (${altStrUnder}°) · ${_trTele('Paraláctico')} (q): ${qStr}°`;
                 }
             }
         }
@@ -381,9 +391,9 @@ function toggleTelescopeHUD(show) {
 
                 if (isEquatorial) {
                     ctx.fillStyle = "#f59e0b";
-                    ctx.fillText("▲ NORTE CELESTE (Arriba)", 0, -rpPx * 1.4);
+                    ctx.fillText(_trTele("▲ NORTE CELESTE (Arriba)"), 0, -rpPx * 1.4);
                     ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-                    ctx.fillText("▼ SUR CELESTE (Abajo)", 0, rpPx * 1.45);
+                    ctx.fillText(_trTele("▼ SUR CELESTE (Abajo)"), 0, rpPx * 1.45);
 
                     // Flecha guía hacia el Cenit Local (a ángulo -q del Norte Celeste)
                     ctx.save();
@@ -397,13 +407,13 @@ function toggleTelescopeHUD(show) {
                     ctx.setLineDash([]);
                     ctx.fillStyle = "#38bdf8";
                     ctx.font = "bold 10px 'JetBrains Mono', monospace";
-                    ctx.fillText("Cenit Local", 0, -rpPx * 1.38);
+                    ctx.fillText(_trTele("Cenit Local"), 0, -rpPx * 1.38);
                     ctx.restore();
                 } else {
                     ctx.fillStyle = "#38bdf8";
-                    ctx.fillText("▲ CENIT (Arriba)", 0, -rpPx * 1.4);
+                    ctx.fillText(_trTele("▲ CENIT (Arriba)"), 0, -rpPx * 1.4);
                     ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-                    ctx.fillText("▼ HORIZONTE (Abajo)", 0, rpPx * 1.45);
+                    ctx.fillText(_trTele("▼ HORIZONTE (Abajo)"), 0, rpPx * 1.45);
 
                     // Flecha guía hacia el Norte Celeste (a ángulo q exacto del Cenit)
                     ctx.save();
@@ -417,7 +427,7 @@ function toggleTelescopeHUD(show) {
                     ctx.setLineDash([]);
                     ctx.fillStyle = "#f59e0b";
                     ctx.font = "bold 10px 'JetBrains Mono', monospace";
-                    ctx.fillText("N Celeste", 0, -rpPx * 1.38);
+                    ctx.fillText(_trTele("N Celeste"), 0, -rpPx * 1.38);
                     ctx.restore();
                 }
 
@@ -469,10 +479,10 @@ function toggleTelescopeHUD(show) {
             // Etiquetas
             ctx.fillStyle = "rgba(180, 80, 60, 0.75)";
             ctx.font = "12px 'Outfit', sans-serif";
-            ctx.fillText("UMBRA", 0, -ruPx + 18);
+            ctx.fillText(_trTele("UMBRA"), 0, -ruPx + 18);
 
             ctx.fillStyle = "rgba(147, 197, 253, 0.75)";
-            ctx.fillText("PENUMBRA", 0, -rpPx + 18);
+            ctx.fillText(_trTele("PENUMBRA"), 0, -rpPx + 18);
 
             // 4. Trayectoria de la Luna
             if (showAxes) {
@@ -627,4 +637,5 @@ if (typeof window !== 'undefined') {
     window.resizeTelescopicCanvas = resizeTelescopicCanvas;
     window.getMoonShadowCoordsAtTime = getMoonShadowCoordsAtTime;
     window.renderTelescopicView = renderTelescopicView;
+    window.refreshLunarTelescopeHUD = () => { if (_lastTelescopeHorizCoords) updateTelescopeHUD(_lastTelescopeHorizCoords); };
 }
