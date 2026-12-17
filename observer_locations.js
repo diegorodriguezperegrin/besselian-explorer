@@ -319,14 +319,225 @@ async function searchLocationsFast(query, center = { lat: 40.0, lng: -3.5 }, ext
     return out;
 }
 
+/**
+ * Parsea coordenadas en múltiples formatos:
+ * 1) Decimal: "41.54, 2.44", "41.54 -2.44", "-12.5; 45.6"
+ * 2) Decimal con hemisferio: "41.495°N 2.379°E", "41.54N, 2.44E", "2.379E, 41.495N"
+ * 3) DMS: "41° 29' 43" N, 2° 22' 45" E", "41 29 43 N 2 22 45 E"
+ */
+function parseCoordinatesInput(str) {
+    if (!str || typeof str !== 'string') return null;
+    const s = str.trim();
+    if (!s) return null;
+
+    // 1. Decimal simple
+    const decSimple = s.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*$/);
+    if (decSimple) {
+        const lat = parseFloat(decSimple[1]);
+        const lon = parseFloat(decSimple[2]);
+        if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            return { lat, lon };
+        }
+    }
+
+    // 2. Decimal con hemisferios (Lat, Lon)
+    const decHemi1 = s.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([EWewOo])\s*$/);
+    if (decHemi1) {
+        let lat = parseFloat(decHemi1[1]);
+        if (/s/i.test(decHemi1[2])) lat = -Math.abs(lat);
+        let lon = parseFloat(decHemi1[3]);
+        if (/w|o/i.test(decHemi1[4])) lon = -Math.abs(lon);
+        if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            return { lat, lon };
+        }
+    }
+
+    // 2b. Decimal con hemisferios invertido (Lon, Lat)
+    const decHemi2 = s.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([EWewOo])\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*$/);
+    if (decHemi2) {
+        let lon = parseFloat(decHemi2[1]);
+        if (/w|o/i.test(decHemi2[2])) lon = -Math.abs(lon);
+        let lat = parseFloat(decHemi2[3]);
+        if (/s/i.test(decHemi2[4])) lat = -Math.abs(lat);
+        if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            return { lat, lon };
+        }
+    }
+
+    // 3. DMS estándar: 41° 29' 43" N, 2° 22' 45" E
+    const dms1 = s.match(/^\s*(\d{1,2})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([NSns])\s*[,;\s]\s*(\d{1,3})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([EWewOo])\s*$/);
+    if (dms1) {
+        let lat = parseFloat(dms1[1]) + parseFloat(dms1[2]) / 60 + (dms1[3] ? parseFloat(dms1[3]) / 3600 : 0);
+        if (/s/i.test(dms1[4])) lat = -lat;
+        let lon = parseFloat(dms1[5]) + parseFloat(dms1[6]) / 60 + (dms1[7] ? parseFloat(dms1[7]) / 3600 : 0);
+        if (/w|o/i.test(dms1[8])) lon = -lon;
+        if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            return { lat, lon };
+        }
+    }
+
+    // 3b. DMS invertido
+    const dms2 = s.match(/^\s*(\d{1,3})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([EWewOo])\s*[,;\s]\s*(\d{1,2})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([NSns])\s*$/);
+    if (dms2) {
+        let lon = parseFloat(dms2[1]) + parseFloat(dms2[2]) / 60 + (dms2[3] ? parseFloat(dms2[3]) / 3600 : 0);
+        if (/w|o/i.test(dms2[4])) lon = -lon;
+        let lat = parseFloat(dms2[5]) + parseFloat(dms2[6]) / 60 + (dms2[7] ? parseFloat(dms2[7]) / 3600 : 0);
+        if (/s/i.test(dms2[8])) lat = -lat;
+        if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            return { lat, lon };
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Elimina resultados remotos duplicados respecto a los presets locales del catálogo
+ */
+function dedupeLocationFeatures(features, matchedPresets = []) {
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    return (features || []).filter(f => {
+        const fName = norm(f.properties && f.properties.name);
+        const fLat = f.geometry.coordinates[1];
+        const fLon = f.geometry.coordinates[0];
+        return !(matchedPresets || []).some(p => {
+            const pName = norm(p.name);
+            return (pName === fName || pName.startsWith(fName) || fName.startsWith(pName)) &&
+                   Math.hypot(fLat - p.lat, fLon - p.lon) < 0.25;
+        });
+    });
+}
+
+/**
+ * Renderiza los resultados de búsqueda combinando presets locales y geocoder (construcción DOM segura)
+ */
+function renderLocationSearchResults(dropdown, options = {}) {
+    if (!dropdown) return;
+    const {
+        features = [],
+        originalQuery = '',
+        matchedPresets = [],
+        isLoading = false,
+        itemClassName = 'space-3d-search-result-item',
+        itemBaseStyle = '',
+        onSelect = null
+    } = options;
+
+    dropdown.textContent = '';
+
+    if ((!features || features.length === 0) && matchedPresets.length === 0) {
+        if (isLoading) {
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-spinner fa-spin';
+            icon.style.color = '#38bdf8';
+            const span = document.createElement('span');
+            span.textContent = 'Buscando localidades...';
+            wrap.append(icon, span);
+            dropdown.appendChild(wrap);
+            dropdown.style.display = 'block';
+            return;
+        }
+        const emptyWrap = document.createElement('div');
+        emptyWrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem;';
+        emptyWrap.textContent = `No se encontraron localidades para "${originalQuery || ''}"`;
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            const offlineNotice = document.createElement('div');
+            offlineNotice.style.cssText = 'font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;';
+            const warnIcon = document.createElement('i');
+            warnIcon.className = 'fa-solid fa-triangle-exclamation';
+            offlineNotice.append(warnIcon, document.createTextNode(' Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.'));
+            emptyWrap.appendChild(offlineNotice);
+        }
+        dropdown.appendChild(emptyWrap);
+        dropdown.style.display = 'block';
+        return;
+    }
+
+    const buildItem = (lat, lon, titleText, subtitleText, elevVal, isPreset) => {
+        const item = document.createElement('div');
+        item.className = itemClassName;
+        if (itemBaseStyle) {
+            item.style.cssText = isPreset
+                ? `${itemBaseStyle} background: rgba(56, 189, 248, 0.08);`
+                : itemBaseStyle;
+        } else if (isPreset) {
+            item.style.background = 'rgba(56, 189, 248, 0.08)';
+        }
+
+        const icon = document.createElement('i');
+        icon.className = isPreset ? 'fa-solid fa-star' : 'fa-solid fa-location-dot';
+        icon.style.cssText = isPreset
+            ? 'color: #facc15; font-size: 0.80rem; flex-shrink: 0;'
+            : 'color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;';
+
+        const textWrap = document.createElement('div');
+        textWrap.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+
+        const titleEl = document.createElement('div');
+        titleEl.style.cssText = 'font-weight: 600; color: #f8fafc;';
+        titleEl.textContent = titleText;
+
+        const subEl = document.createElement('div');
+        subEl.style.cssText = isPreset ? 'font-size: 0.68rem; color: #38bdf8;' : 'font-size: 0.68rem; color: #94a3b8;';
+        subEl.textContent = subtitleText;
+
+        textWrap.append(titleEl, subEl);
+        item.append(icon, textWrap);
+        item.addEventListener('click', () => {
+            if (typeof onSelect === 'function') onSelect(lat, lon, titleText, elevVal);
+        });
+        return item;
+    };
+
+    matchedPresets.forEach(preset => {
+        const elevVal = (preset.elev != null && isFinite(preset.elev)) ? Math.round(preset.elev) : null;
+        const elevTag = (elevVal != null) ? ` · ${elevVal} m` : '';
+        const subtitle = `Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°${elevTag}`;
+        dropdown.appendChild(buildItem(preset.lat, preset.lon, preset.name || '', subtitle, elevVal, true));
+    });
+
+    (features || []).forEach(f => {
+        const props = f.properties || {};
+        const name = props.name || props.street || originalQuery || '';
+        const contextParts = [props.city, props.state, props.country].filter(Boolean);
+        const context = contextParts.join(', ') || props.country || '';
+        const lon = f.geometry.coordinates[0];
+        const lat = f.geometry.coordinates[1];
+        const elevVal = (props.elev != null && isFinite(props.elev)) ? Math.round(props.elev) : null;
+        dropdown.appendChild(buildItem(lat, lon, name, context, elevVal, false));
+    });
+
+    if (isLoading) {
+        const loadingRow = document.createElement('div');
+        loadingRow.style.cssText = 'padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;';
+        const spin = document.createElement('i');
+        spin.className = 'fa-solid fa-spinner fa-spin';
+        spin.style.color = '#38bdf8';
+        const span = document.createElement('span');
+        span.textContent = 'Buscando más localidades...';
+        loadingRow.append(spin, span);
+        dropdown.appendChild(loadingRow);
+    }
+
+    dropdown.style.display = 'block';
+}
+
 if (typeof window !== 'undefined') {
     window.OBSERVER_LOCATIONS_CATALOG = OBSERVER_LOCATIONS_CATALOG;
     window.OBSERVER_PRESETS = OBSERVER_LOCATIONS_CATALOG;
     window.matchObserverPresets = matchObserverPresets;
     window.searchLocationsFast = searchLocationsFast;
+    window.parseCoordinatesInput = parseCoordinatesInput;
+    window.dedupeLocationFeatures = dedupeLocationFeatures;
+    window.renderLocationSearchResults = renderLocationSearchResults;
 }
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = OBSERVER_LOCATIONS_CATALOG;
     module.exports.matchObserverPresets = matchObserverPresets;
     module.exports.searchLocationsFast = searchLocationsFast;
+    module.exports.parseCoordinatesInput = parseCoordinatesInput;
+    module.exports.dedupeLocationFeatures = dedupeLocationFeatures;
+    module.exports.renderLocationSearchResults = renderLocationSearchResults;
 }

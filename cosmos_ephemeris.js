@@ -1,0 +1,192 @@
+/**
+ * Efemérides y utilidades compartidas de ubicación (Cosmos Mataró)
+ *
+ * Módulo clásico (sin ES modules) compatible con carga por <script> en file:/// y GitHub Pages.
+ * Compartido entre skycal.html y planisferio.html.
+ */
+(function (global) {
+    'use strict';
+
+    const RAD = Math.PI / 180;
+    const DEG = 180 / Math.PI;
+    const DEFAULT_LOCATION = Object.freeze({
+        name: "Cosmos Mataró",
+        lat: 41.5416,
+        lon: 2.4453,
+        tz: "Europe/Madrid",
+        isDefault: true
+    });
+
+    function normalizeDeg(d) {
+        d = d % 360;
+        return d < 0 ? d + 360 : d;
+    }
+
+    function dateToJd(d) {
+        return (d.getTime() / 86400000) + 2440587.5;
+    }
+
+    function jdToDate(jd) {
+        return new Date((jd - 2440587.5) * 86400000);
+    }
+
+    function msToJd(ms) {
+        return (ms / 86400000) + 2440587.5;
+    }
+
+    function getSunPos(jd) {
+        const T = (jd - 2451545.0) / 36525;
+        const L0 = normalizeDeg(280.46646 + 36000.76983 * T);
+        const M = normalizeDeg(357.52911 + 35999.05029 * T) * RAD;
+        const C = (1.914602 - 0.004817 * T) * Math.sin(M) + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+        const sunLon = normalizeDeg(L0 + C) * RAD;
+        const eps = (23.439291 - 0.0130042 * T) * RAD;
+        const ra = Math.atan2(Math.cos(eps) * Math.sin(sunLon), Math.cos(sunLon));
+        const dec = Math.asin(Math.sin(eps) * Math.sin(sunLon));
+        return { ra: normalizeDeg(ra * DEG), dec: dec * DEG, lon: sunLon, mag: -26.7 };
+    }
+
+    function getMoonPos(jd, sunLonRad = null) {
+        const T = (jd - 2451545.0) / 36525;
+        const Lprime = normalizeDeg(218.3164477 + 481267.88123421 * T);
+        const D = normalizeDeg(297.8501921 + 445267.1114034 * T) * RAD;
+        const M = normalizeDeg(357.5291092 + 35999.0502909 * T) * RAD;
+        const Mprime = normalizeDeg(134.9633964 + 477198.8675055 * T) * RAD;
+        const F = normalizeDeg(93.2720950 + 483202.0175233 * T) * RAD;
+        const dLon = 6.288774 * Math.sin(Mprime) + 1.274027 * Math.sin(2 * D - Mprime) + 0.658309 * Math.sin(2 * D) + 0.213618 * Math.sin(2 * Mprime) - 0.185116 * Math.sin(M) - 0.114332 * Math.sin(2 * F) + 0.058793 * Math.sin(2 * D - 2 * Mprime) + 0.057066 * Math.sin(2 * D - M - Mprime) + 0.053322 * Math.sin(2 * D + Mprime) + 0.045758 * Math.sin(2 * D - M);
+        const dLat = 5.128122 * Math.sin(F) + 0.280602 * Math.sin(Mprime + F) + 0.277693 * Math.sin(F - Mprime) + 0.173238 * Math.sin(2 * D - F);
+        const moonLon = normalizeDeg(Lprime + dLon) * RAD;
+        const moonLat = dLat * RAD;
+        const eps = (23.439291 - 0.0130042 * T) * RAD;
+        const sinDec = Math.sin(moonLat) * Math.cos(eps) + Math.cos(moonLat) * Math.sin(eps) * Math.sin(moonLon);
+        const dec = Math.asin(sinDec);
+        const y = Math.cos(moonLat) * Math.cos(eps) * Math.sin(moonLon) - Math.sin(moonLat) * Math.sin(eps);
+        const x = Math.cos(moonLat) * Math.cos(moonLon);
+        const ra = Math.atan2(y, x);
+        const parallax = 0.950724 + 0.051818 * Math.cos(Mprime) + 0.009531 * Math.cos(2 * D - Mprime) + 0.007843 * Math.cos(2 * D) + 0.002824 * Math.cos(2 * Mprime);
+        const illum = sunLonRad !== null
+            ? (1 - Math.cos(moonLon - sunLonRad) * Math.cos(moonLat)) / 2
+            : (1 - Math.cos(D)) / 2;
+        const isWaxing = sunLonRad !== null
+            ? Math.sin(moonLon - sunLonRad) > 0
+            : Math.sin(D) > 0;
+        return { ra: normalizeDeg(ra * DEG), dec: dec * DEG, illum: illum * 100, isWaxing, parallax };
+    }
+
+    function getAltAz(ra, dec, jd, lat, lon) {
+        const GMST = normalizeDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+        const LST = normalizeDeg(GMST + lon);
+        const H = (LST - ra) * RAD;
+        const phi = lat * RAD;
+        const delta = dec * RAD;
+        const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(H);
+        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt))) * DEG;
+        const azRad = Math.atan2(-Math.sin(H), Math.tan(delta) * Math.cos(phi) - Math.sin(phi) * Math.cos(H));
+        return { alt, az: normalizeDeg(azRad * DEG) };
+    }
+
+    function formatLatLonDMS(lat, lon) {
+        const latDir = lat >= 0 ? 'N' : 'S';
+        const lonDir = lon >= 0 ? 'E' : 'O';
+        return `${Math.abs(lat).toFixed(2)}° ${latDir}, ${Math.abs(lon).toFixed(2)}° ${lonDir}`;
+    }
+
+    function getTimezoneDisplayLabel(tz, date = new Date(), loc = null) {
+        const effectiveLoc = loc || (typeof global.getLocale === 'function' ? global.getLocale() : 'es-ES');
+        const offsetRaw = new Intl.DateTimeFormat(effectiveLoc, { timeZone: tz, timeZoneName: 'shortOffset' })
+            .formatToParts(date).find(p => p.type === 'timeZoneName')?.value || 'GMT';
+        const offsetStr = offsetRaw.replace(/\bGMT([+-]\d+(?::\d+)?)?/gi, (m, off) => off ? `UTC${off}` : 'UTC');
+        const tryLocales = [effectiveLoc, 'en-US', 'es-ES'];
+        let abbr = '';
+        for (let i = 0; i < tryLocales.length; i++) {
+            const val = new Intl.DateTimeFormat(tryLocales[i], { timeZone: tz, timeZoneName: 'short' })
+                .formatToParts(date).find(p => p.type === 'timeZoneName')?.value || '';
+            if (val && !/^(GMT|UTC)([+-]|$)/i.test(val)) {
+                abbr = val;
+                break;
+            }
+        }
+        return abbr ? `${abbr} (${offsetStr})` : offsetStr;
+    }
+
+    function getShortCityName(locOrName) {
+        const source = typeof locOrName === 'string'
+            ? locOrName
+            : (locOrName && typeof locOrName.name === 'string' ? locOrName.name : 'Cosmos Mataró');
+        const raw = (source || 'Cosmos Mataró').replace(/\s*\([^)]*\)\s*$/, '').trim();
+        return raw || 'Cosmos Mataró';
+    }
+
+    function normalizeObserverLocation(loc) {
+        let fallbackTz = 'Europe/Madrid';
+        try {
+            fallbackTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
+        } catch (e) {}
+        return {
+            name: (loc && loc.name) || 'Ubicación',
+            lat: Number(loc && loc.lat),
+            lon: Number(loc && loc.lon),
+            tz: (loc && loc.tz) || fallbackTz,
+            isDefault: !!(loc && loc.isDefault)
+        };
+    }
+
+    function loadSavedObserverLocation(storageKey = 'skycal_location', fallbackLoc = null) {
+        try {
+            if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+                const raw = global.localStorage.getItem(storageKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Number.isFinite(Number(parsed.lat)) && Number.isFinite(Number(parsed.lon))) {
+                        return normalizeObserverLocation(parsed);
+                    }
+                }
+            }
+        } catch (e) {}
+        return fallbackLoc ? { ...fallbackLoc } : null;
+    }
+
+    function saveObserverLocation(loc, storageKey = 'skycal_location') {
+        try {
+            if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+                global.localStorage.setItem(storageKey, JSON.stringify(loc));
+            }
+        } catch (e) {}
+    }
+
+    const api = {
+        RAD,
+        DEG,
+        DEFAULT_LOCATION,
+        normalizeDeg,
+        dateToJd,
+        jdToDate,
+        msToJd,
+        getSunPos,
+        getMoonPos,
+        getAltAz,
+        formatLatLonDMS,
+        getTimezoneDisplayLabel,
+        getShortCityName,
+        normalizeObserverLocation,
+        loadSavedObserverLocation,
+        saveObserverLocation
+    };
+
+    if (global) {
+        global.CosmosEphemeris = api;
+        global.normalizeDeg = normalizeDeg;
+        global.dateToJd = dateToJd;
+        global.jdToDate = jdToDate;
+        global.msToJd = msToJd;
+        global.getSunPos = getSunPos;
+        global.getMoonPos = getMoonPos;
+        global.getAltAz = getAltAz;
+        global.formatLatLonDMS = formatLatLonDMS;
+        global.getTimezoneDisplayLabel = getTimezoneDisplayLabel;
+    }
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = api;
+    }
+})(typeof window !== 'undefined' ? window : globalThis);

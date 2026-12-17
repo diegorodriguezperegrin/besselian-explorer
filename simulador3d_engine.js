@@ -138,8 +138,8 @@
             eccentricityMoon: 0.055
         };
 
-        var isPlaying = true;
-        var isTidalLocked = true;
+        let isPlaying = true;
+        let isTidalLocked = true;
         var showHelpers = {
             constellations: true,
             orbits: true,
@@ -178,7 +178,7 @@
         var lastEclipseState = "Ninguno";
 
         // Three.js Core Variables
-        var scene, camera, renderer, controls;
+        let scene, camera, renderer, controls;
         var sunMesh, earthMesh, moonMesh;
         var sunGroup, earthGroup, earthPrecessionGroup, earthTiltGroup, moonPrecessionGroup, moonOrbitGroup, moonGroup, moonTiltGroup;
         var ambientLight, pointLight, shadowLight;
@@ -199,9 +199,10 @@
         var earthMaterial;       // Global Earth material
         var earthGeoGrid, moonGeoGrid; // Global geographical grids for Earth and Moon
         var earthPrecessionTrail, moonPrecessionTrail; // Trail line meshes for axis precessions
-        var barycenterMarker, barycenterAxisLine, earthBaryOrbitLine, earthMoonBarLine;
-        var barycenterRadiusEarth = 0.73; // Real Earth-Moon barycenter distance (~0.73 R_earth inside Earth)
-        var precessionEarthDegPerYear = 0.014; // Axial precession rate in deg/year (real = 0.014 deg/yr = 50.3"/yr)
+        let barycenterMarker;
+        var barycenterAxisLine, earthBaryOrbitLine, earthMoonBarLine;
+        let barycenterRadiusEarth = 0.73; // Real Earth-Moon barycenter distance (~0.73 R_earth inside Earth)
+        let precessionEarthDegPerYear = 0.014; // Axial precession rate in deg/year (real = 0.014 deg/yr = 50.3"/yr)
         var earthTrail, moonTrail, barycenterTrail;
         const MAX_TRAJ_POINTS = 900;
         let subsolarMarker, sublunarMarker, terminatorRing, lineOfApsides;
@@ -209,8 +210,8 @@
         const _vSunToMoonDir = new THREE.Vector3();
         const _vMoonWorldPos = new THREE.Vector3();
         const MAX_TRAIL_POINTS = 3000;  // Max retained positions — enough to show long-term precession + nutation pattern
-        var nutationEnabled   = false;  // Whether nutation perturbation is active
-        var nutationAmplitude = 2.0;    // Visual amplitude in degrees (Δε); Δψ = amplitude * 1.87
+        let nutationEnabled   = false;  // Whether nutation perturbation is active
+        let nutationAmplitude = 2.0;    // Visual amplitude in degrees (Δε); Δψ = amplitude * 1.87
 
         // Reusable static vectors to eliminate GC memory allocations in 60 FPS animation loop
         const _vEarthPos = new THREE.Vector3();
@@ -564,13 +565,6 @@
                 }
             });
 
-            if (typeof window !== 'undefined') {
-                window.scene = scene;
-                window.camera = camera;
-                window.renderer = renderer;
-                window.controls = controls;
-            }
-            
             // Lights
             setupLights();
             
@@ -1115,9 +1109,6 @@
             );
             barycenterMarker.visible = baryVisible;
             earthGroup.add(barycenterMarker);
-            if (typeof window !== 'undefined') {
-                window.barycenterMarker = barycenterMarker;
-            }
 
             const baryAxisGeom = new THREE.BufferGeometry().setFromPoints([
                 new THREE.Vector3(0, -currentScale.earthRadius * 1.9, 0),
@@ -2559,26 +2550,34 @@
         }
 
 // Exposición en ámbito global window para compatibilidad file:/// y desacoplamiento
+function _defineLiveWindowProp(name, getter, setter) {
+    Object.defineProperty(window, name, {
+        get: getter,
+        set: setter,
+        enumerable: true,
+        configurable: true
+    });
+}
 if (typeof window !== 'undefined') {
-    window.scene = scene;
-    window.camera = camera;
-    window.renderer = renderer;
-    window.controls = controls;
+    _defineLiveWindowProp('scene', () => scene, (v) => { scene = v; });
+    _defineLiveWindowProp('camera', () => camera, (v) => { camera = v; });
+    _defineLiveWindowProp('renderer', () => renderer, (v) => { renderer = v; });
+    _defineLiveWindowProp('controls', () => controls, (v) => { controls = v; });
+    _defineLiveWindowProp('barycenterMarker', () => barycenterMarker, (v) => { barycenterMarker = v; });
+    _defineLiveWindowProp('isPlaying', () => isPlaying, (v) => { isPlaying = v; });
+    _defineLiveWindowProp('isTidalLocked', () => isTidalLocked, (v) => { isTidalLocked = v; });
+    _defineLiveWindowProp('nutationEnabled', () => nutationEnabled, (v) => { nutationEnabled = v; });
+    _defineLiveWindowProp('nutationAmplitude', () => nutationAmplitude, (v) => { nutationAmplitude = v; });
+    _defineLiveWindowProp('barycenterRadiusEarth', () => barycenterRadiusEarth, (v) => { barycenterRadiusEarth = v; });
+    _defineLiveWindowProp('precessionEarthDegPerYear', () => precessionEarthDegPerYear, (v) => { precessionEarthDegPerYear = v; });
     window.states = states;
     window.multipliers = multipliers;
     window.angles = angles;
     window.showHelpers = showHelpers;
-    window.isPlaying = isPlaying;
-    window.isTidalLocked = isTidalLocked;
-    window.nutationEnabled = nutationEnabled;
-    window.nutationAmplitude = nutationAmplitude;
-    window.barycenterRadiusEarth = barycenterRadiusEarth;
-    window.precessionEarthDegPerYear = precessionEarthDegPerYear;
     window.clearTrajectoryTrails = clearTrajectoryTrails;
     window.clearEarthPrecessionTrail = clearEarthPrecessionTrail;
     window.clearMoonPrecessionTrail = clearMoonPrecessionTrail;
     window.clearPrecessionTrails = clearPrecessionTrails;
-    window.barycenterMarker = barycenterMarker;
     window.init = init;
     window.createUniverse = createUniverse;
     window.createVisualHelpers = createVisualHelpers;

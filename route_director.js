@@ -5,14 +5,14 @@
    ========================================================================= */
 
 // Variables de estado del modo Ruta cinemático
-var isRouteActive = false;
-var isRoutePlaying = false;
-var routeCurrentTime = 0.0;
-var currentRouteData = null;
-var routeIntroTimer = 0.0;
-var routeSpeedMultiplier = 1.0;
+let isRouteActive = false;
+let isRoutePlaying = false;
+let routeCurrentTime = 0.0;
+let currentRouteData = null;
+let routeIntroTimer = 0.0;
+let routeSpeedMultiplier = 1.0;
 var ROUTE_SPEED_STEPS = [0.25, 0.5, 1.0, 2.0, 4.0];
-var isRouteUserInteracting = false;
+let isRouteUserInteracting = false;
 var routeResumeTransition = null;
 var routeUserSpaceConesPref = true;
 var routePipDismissed = false;
@@ -1782,10 +1782,18 @@ if (typeof window !== 'undefined') {
             if (mapWin) positionRouteMapPip(mapWin);
         }
     }, { passive: true });
-    window.isRouteActive = isRouteActive;
-    window.isRoutePlaying = isRoutePlaying;
-    window.routeCurrentTime = routeCurrentTime;
-    window.currentRouteData = currentRouteData;
+    function _defineLiveWindowProp(name, getter, setter) {
+        Object.defineProperty(window, name, {
+            get: getter,
+            set: setter,
+            enumerable: true,
+            configurable: true
+        });
+    }
+    _defineLiveWindowProp('isRouteActive', () => isRouteActive, (v) => { isRouteActive = v; });
+    _defineLiveWindowProp('isRoutePlaying', () => isRoutePlaying, (v) => { isRoutePlaying = v; });
+    _defineLiveWindowProp('routeCurrentTime', () => routeCurrentTime, (v) => { routeCurrentTime = v; });
+    _defineLiveWindowProp('currentRouteData', () => currentRouteData, (v) => { currentRouteData = v; });
     window.loadRouteData = loadRouteData;
     window.getTargetVector = getTargetVector;
     window.startCinematicRoute = startCinematicRoute;
@@ -1797,8 +1805,8 @@ if (typeof window !== 'undefined') {
     window.updateRoutePlayPauseIcon = updateRoutePlayPauseIcon;
     window.updateRouteBadge = updateRouteBadge;
     window.updateCinematicRoute = updateCinematicRoute;
-    window.routeIntroTimer = routeIntroTimer;
-    window.routeSpeedMultiplier = routeSpeedMultiplier;
+    _defineLiveWindowProp('routeIntroTimer', () => routeIntroTimer, (v) => { routeIntroTimer = v; });
+    _defineLiveWindowProp('routeSpeedMultiplier', () => routeSpeedMultiplier, (v) => { routeSpeedMultiplier = v; });
     window.changeRouteSpeedStep = changeRouteSpeedStep;
     window.updateRouteSpeedUI = updateRouteSpeedUI;
     window.setRouteTimeFromEclipseT = setRouteTimeFromEclipseT;
@@ -1809,7 +1817,7 @@ if (typeof window !== 'undefined') {
     window.updateRouteButtonState = updateRouteButtonState;
     window.getCurrentRoute = getCurrentRoute;
     window.pauseRouteForUserInteraction = pauseRouteForUserInteraction;
-    window.isRouteUserInteracting = isRouteUserInteracting;
+    _defineLiveWindowProp('isRouteUserInteracting', () => isRouteUserInteracting, (v) => { isRouteUserInteracting = v; });
     window.setRouteSpaceConesUserPref = setRouteSpaceConesUserPref;
     window.dismissRouteTelescopePip = dismissRouteTelescopePip;
     window.dismissRouteMapPip = dismissRouteMapPip;
@@ -1842,6 +1850,8 @@ if (typeof window !== 'undefined') {
         get isPlaying() { return isRoutePlaying; },
         get isIntro() { return routeIntroTimer > 0; },
         get isUserInteracting() { return isRouteUserInteracting; },
-        get speedMultiplier() { return routeSpeedMultiplier; }
+        get speedMultiplier() { return routeSpeedMultiplier; },
+        get currentTime() { return routeCurrentTime; },
+        get currentRoute() { return currentRouteData; }
     };
 }

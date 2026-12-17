@@ -1386,7 +1386,9 @@ const EclipseMap2D = (() => {
             }
 
             // 1. Si son coordenadas directas (decimales o DMS), sugerir salto inmediato
-            const parsedCoords = parseCoordinatesInput(val);
+            const parsedCoords = (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function')
+                ? window.parseCoordinatesInput(val)
+                : null;
             if (parsedCoords) {
                 dropdown.innerHTML = `
                     <div class="map-search-result-item" onclick="EclipseMap2D.goToCoords(${parsedCoords.lat}, ${parsedCoords.lon})" style="padding: 7px 12px; cursor: pointer; color: #f8fafc; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06);">
@@ -1429,17 +1431,9 @@ const EclipseMap2D = (() => {
                     }
                     if (seq !== searchSeq || ctrl.signal.aborted) return;
 
-                    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\([^)]*\)\s*/g, '').trim();
-                    const deduped = (features || []).filter(f => {
-                        const fName = norm(f.properties && f.properties.name);
-                        const fLat = f.geometry.coordinates[1];
-                        const fLon = f.geometry.coordinates[0];
-                        return !matchedPresets.some(p => {
-                            const pName = norm(p.name);
-                            return (pName === fName || pName.startsWith(fName) || fName.startsWith(pName)) &&
-                                   Math.hypot(fLat - p.lat, fLon - p.lon) < 0.25;
-                        });
-                    });
+                    const deduped = (typeof window !== 'undefined' && typeof window.dedupeLocationFeatures === 'function')
+                        ? window.dedupeLocationFeatures(features, matchedPresets)
+                        : (features || []);
 
                     renderSearchResults(deduped.slice(0, 6), val, matchedPresets, false);
                 } catch (err) {
@@ -1456,7 +1450,9 @@ const EclipseMap2D = (() => {
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 const val = input.value.trim();
-                const parsedCoords = parseCoordinatesInput(val);
+                const parsedCoords = (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function')
+                    ? window.parseCoordinatesInput(val)
+                    : null;
                 if (parsedCoords) {
                     goToCoords(parsedCoords.lat, parsedCoords.lon);
                     dropdown.style.display = 'none';
@@ -1492,125 +1488,20 @@ const EclipseMap2D = (() => {
     }
 
     /**
-     * Parsea coordenadas numéricas (decimales, con hemisferio o DMS)
-     */
-    function parseCoordinatesInput(str) {
-        if (!str) return null;
-        if (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function') {
-            return window.parseCoordinatesInput(str);
-        }
-        const decMatch = str.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*$/);
-        if (decMatch) {
-            const lat = parseFloat(decMatch[1]);
-            const lon = parseFloat(decMatch[2]);
-            if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                return { lat, lon };
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Renderiza los resultados de búsqueda combinando presets locales y geocoder (construcción DOM segura)
+     * Renderiza los resultados de búsqueda combinando presets locales y geocoder (delegado a observer_locations.js)
      */
     function renderSearchResults(features, originalQuery, matchedPresets = [], isLoading = false) {
         const dropdown = document.getElementById('map-search-dropdown');
-        if (!dropdown) return;
-        dropdown.textContent = '';
-
-        if ((!features || features.length === 0) && matchedPresets.length === 0) {
-            if (isLoading) {
-                const wrap = document.createElement('div');
-                wrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;';
-                const icon = document.createElement('i');
-                icon.className = 'fa-solid fa-spinner fa-spin';
-                icon.style.color = '#38bdf8';
-                const span = document.createElement('span');
-                span.textContent = 'Buscando localidades...';
-                wrap.append(icon, span);
-                dropdown.appendChild(wrap);
-                dropdown.style.display = 'block';
-                return;
-            }
-            const emptyWrap = document.createElement('div');
-            emptyWrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem;';
-            emptyWrap.textContent = `No se encontraron localidades para "${originalQuery || ''}"`;
-            if (!navigator.onLine) {
-                const offlineNotice = document.createElement('div');
-                offlineNotice.style.cssText = 'font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;';
-                const warnIcon = document.createElement('i');
-                warnIcon.className = 'fa-solid fa-triangle-exclamation';
-                offlineNotice.append(warnIcon, document.createTextNode(' Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.'));
-                emptyWrap.appendChild(offlineNotice);
-            }
-            dropdown.appendChild(emptyWrap);
-            dropdown.style.display = 'block';
-            return;
-        }
-
-        const buildItem = (lat, lon, titleText, subtitleText, elevVal, isPreset) => {
-            const item = document.createElement('div');
-            item.className = 'map-search-result-item';
-            item.style.cssText = isPreset
-                ? 'padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.08);'
-                : 'padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px;';
-
-            const icon = document.createElement('i');
-            icon.className = isPreset ? 'fa-solid fa-star' : 'fa-solid fa-location-dot';
-            icon.style.cssText = isPreset
-                ? 'color: #facc15; font-size: 0.80rem; flex-shrink: 0;'
-                : 'color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;';
-
-            const textWrap = document.createElement('div');
-            textWrap.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
-
-            const titleEl = document.createElement('div');
-            titleEl.style.cssText = 'font-weight: 600; color: #f8fafc;';
-            titleEl.textContent = titleText;
-
-            const subEl = document.createElement('div');
-            subEl.style.cssText = isPreset ? 'font-size: 0.68rem; color: #38bdf8;' : 'font-size: 0.68rem; color: #94a3b8;';
-            subEl.textContent = subtitleText;
-
-            textWrap.append(titleEl, subEl);
-            item.append(icon, textWrap);
-            item.addEventListener('click', () => selectSearchResult(lat, lon, titleText, elevVal));
-            return item;
-        };
-
-        // 1. Mostrar coincidencias en Presets Locales
-        matchedPresets.forEach(preset => {
-            const elevVal = (preset.elev != null && isFinite(preset.elev)) ? Math.round(preset.elev) : null;
-            const elevTag = (elevVal != null) ? ` · ${elevVal} m` : '';
-            const subtitle = `Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°${elevTag}`;
-            dropdown.appendChild(buildItem(preset.lat, preset.lon, preset.name || '', subtitle, elevVal, true));
+        if (!dropdown || typeof window === 'undefined' || typeof window.renderLocationSearchResults !== 'function') return;
+        window.renderLocationSearchResults(dropdown, {
+            features,
+            originalQuery,
+            matchedPresets,
+            isLoading,
+            itemClassName: 'map-search-result-item',
+            itemBaseStyle: 'padding: 7px 12px; cursor: pointer; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 8px;',
+            onSelect: selectSearchResult
         });
-
-        // 2. Mostrar resultados remotos
-        (features || []).forEach(f => {
-            const props = f.properties || {};
-            const name = props.name || props.street || originalQuery || '';
-            const contextParts = [props.city, props.state, props.country].filter(Boolean);
-            const context = contextParts.join(', ') || props.country || '';
-            const lon = f.geometry.coordinates[0];
-            const lat = f.geometry.coordinates[1];
-            const elevVal = (props.elev != null && isFinite(props.elev)) ? Math.round(props.elev) : null;
-            dropdown.appendChild(buildItem(lat, lon, name, context, elevVal, false));
-        });
-
-        if (isLoading) {
-            const loadingRow = document.createElement('div');
-            loadingRow.style.cssText = 'padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;';
-            const spin = document.createElement('i');
-            spin.className = 'fa-solid fa-spinner fa-spin';
-            spin.style.color = '#38bdf8';
-            const span = document.createElement('span');
-            span.textContent = 'Buscando más localidades...';
-            loadingRow.append(spin, span);
-            dropdown.appendChild(loadingRow);
-        }
-
-        dropdown.style.display = 'block';
     }
 
     /**

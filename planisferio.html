@@ -985,6 +985,7 @@
     </div>
 
     <script src="observer_locations.js"></script>
+    <script src="cosmos_ephemeris.js"></script>
     <script>
         const I18N = {
             es: {
@@ -1292,7 +1293,6 @@
                 : (I18N.es[k] !== undefined ? I18N.es[k] : k);
         }
         function getLocale() { return currentLang === 'ca' ? 'ca-ES' : (currentLang === 'en' ? 'en-US' : 'es-ES'); }
-        function normalizeDeg(d) { d = d % 360; return d < 0 ? d + 360 : d; }
 
         // =========================================================================
         // CATÁLOGO DE ESTRELLAS BRILLANTES (RA°, Dec°, mag, color espectral, nombre)
@@ -1421,40 +1421,8 @@
 
         // =========================================================================
         // MOTOR ASTRONÓMICO (SOL, LUNA Y PLANETAS J2000 JPL / MEEUS)
+        // dateToJd, getSunPos, getMoonPos y getAltAz provistos por cosmos_ephemeris.js
         // =========================================================================
-        function dateToJd(d) { return (d.getTime() / 86400000) + 2440587.5; }
-
-        function getSunPos(jd) {
-            const T = (jd - 2451545.0) / 36525;
-            const L0 = normalizeDeg(280.46646 + 36000.76983 * T);
-            const M = normalizeDeg(357.52911 + 35999.05029 * T) * RAD;
-            const C = (1.914602 - 0.004817 * T) * Math.sin(M) + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
-            const sunLon = normalizeDeg(L0 + C) * RAD;
-            const eps = (23.439291 - 0.0130042 * T) * RAD;
-            const ra = Math.atan2(Math.cos(eps) * Math.sin(sunLon), Math.cos(sunLon));
-            const dec = Math.asin(Math.sin(eps) * Math.sin(sunLon));
-            return { ra: normalizeDeg(ra * DEG), dec: dec * DEG, lon: sunLon, mag: -26.7 };
-        }
-
-        function getMoonPos(jd, sunLonRad) {
-            const T = (jd - 2451545.0) / 36525;
-            const Lprime = normalizeDeg(218.3164477 + 481267.88123421 * T);
-            const D = normalizeDeg(297.8501921 + 445267.1114034 * T) * RAD;
-            const M = normalizeDeg(357.5291092 + 35999.0502909 * T) * RAD;
-            const Mprime = normalizeDeg(134.9633964 + 477198.8675055 * T) * RAD;
-            const F = normalizeDeg(93.2720950 + 483202.0175233 * T) * RAD;
-            const dLon = 6.288774 * Math.sin(Mprime) + 1.274027 * Math.sin(2 * D - Mprime) + 0.658309 * Math.sin(2 * D) + 0.213618 * Math.sin(2 * Mprime) - 0.185116 * Math.sin(M) - 0.114332 * Math.sin(2 * F);
-            const dLat = 5.128122 * Math.sin(F) + 0.280602 * Math.sin(Mprime + F) + 0.277693 * Math.sin(F - Mprime);
-            const moonLon = normalizeDeg(Lprime + dLon) * RAD;
-            const moonLat = dLat * RAD;
-            const eps = (23.439291 - 0.0130042 * T) * RAD;
-            const dec = Math.asin(Math.sin(moonLat) * Math.cos(eps) + Math.cos(moonLat) * Math.sin(eps) * Math.sin(moonLon));
-            const ra = Math.atan2(Math.cos(moonLat) * Math.cos(eps) * Math.sin(moonLon) - Math.sin(moonLat) * Math.sin(eps), Math.cos(moonLat) * Math.cos(moonLon));
-            const parallax = 0.950724 + 0.051818 * Math.cos(Mprime);
-            const illum = (1 - Math.cos(moonLon - sunLonRad) * Math.cos(moonLat)) / 2;
-            const isWaxing = Math.sin(moonLon - sunLonRad) > 0;
-            return { ra: normalizeDeg(ra * DEG), dec: dec * DEG, illum: illum * 100, isWaxing, parallax };
-        }
 
         // Elementos keplerianos JPL J2000 (1800-2050)
         const PLANET_ELEMENTS = {
@@ -1503,18 +1471,6 @@
             const ra = normalizeDeg(Math.atan2(yeq, xeq) * DEG);
             const dec = Math.asin(Math.max(-1, Math.min(1, zeq / r))) * DEG;
             return { ra, dec };
-        }
-
-        function getAltAz(ra, dec, jd, lat, lon) {
-            const GMST = normalizeDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0));
-            const LST = normalizeDeg(GMST + lon);
-            const H = (LST - ra) * RAD;
-            const phi = lat * RAD;
-            const delta = dec * RAD;
-            const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(H);
-            const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt))) * DEG;
-            const azRad = Math.atan2(-Math.sin(H), Math.tan(delta) * Math.cos(phi) - Math.sin(phi) * Math.cos(H));
-            return { alt, az: normalizeDeg(azRad * DEG) };
         }
 
         // Proyección estereográfica cenital: centro = cenit (Alt=90), borde = horizonte (Alt=0)
@@ -2611,25 +2567,10 @@
 
         // =========================================================================
         // UBICACIÓN, TEMA E IDIOMA
+        // getTimezoneDisplayLabel y formatLatLonDMS provistos por cosmos_ephemeris.js
         // =========================================================================
-        function getTimezoneDisplayLabel(tz, date = new Date(), loc = getLocale()) {
-            const offsetRaw = new Intl.DateTimeFormat(loc, { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(date).find(p => p.type === 'timeZoneName')?.value || 'GMT';
-            const offsetStr = offsetRaw.replace(/\bGMT([+-]\d+(?::\d+)?)?/gi, (m, off) => off ? `UTC${off}` : 'UTC');
-            const tryLocales = [loc, 'en-US', 'es-ES'];
-            let abbr = '';
-            for (let i = 0; i < tryLocales.length; i++) {
-                const val = new Intl.DateTimeFormat(tryLocales[i], { timeZone: tz, timeZoneName: 'short' }).formatToParts(date).find(p => p.type === 'timeZoneName')?.value || '';
-                if (val && !/^(GMT|UTC)([+-]|$)/i.test(val)) { abbr = val; break; }
-            }
-            return abbr ? `${abbr} (${offsetStr})` : offsetStr;
-        }
-
-        function formatLatLonDMS(lat, lon) {
-            return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'O'}`;
-        }
-
         function getShortCityName() {
-            return (ACTIVE_LOC.name || 'Cosmos Mataró').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Cosmos Mataró';
+            return CosmosEphemeris.getShortCityName(ACTIVE_LOC);
         }
 
         function updateLocationUI() {
@@ -2642,15 +2583,9 @@
         }
 
         function applyObserverLocation(loc, persist = true) {
-            ACTIVE_LOC = {
-                name: loc.name || 'Ubicación',
-                lat: Number(loc.lat),
-                lon: Number(loc.lon),
-                tz: loc.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid',
-                isDefault: !!loc.isDefault
-            };
+            ACTIVE_LOC = CosmosEphemeris.normalizeObserverLocation(loc);
             if (persist) {
-                try { localStorage.setItem('skycal_location', JSON.stringify(ACTIVE_LOC)); } catch (e) {}
+                CosmosEphemeris.saveObserverLocation(ACTIVE_LOC, 'skycal_location');
             }
             updateLocationUI();
             renderSkyDome();
@@ -2712,15 +2647,8 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (window.CosmosTheme) CosmosTheme.init({ onChange: () => renderSkyDome() });
 
-            try {
-                const rawLoc = localStorage.getItem('skycal_location');
-                if (rawLoc) {
-                    const parsed = JSON.parse(rawLoc);
-                    if (parsed && Number.isFinite(Number(parsed.lat)) && Number.isFinite(Number(parsed.lon))) {
-                        ACTIVE_LOC = parsed;
-                    }
-                }
-            } catch (e) {}
+            const savedLoc = CosmosEphemeris.loadSavedObserverLocation('skycal_location');
+            if (savedLoc) ACTIVE_LOC = savedLoc;
 
             const inp = document.getElementById('loc-search-input');
             if (inp) inp.addEventListener('input', e => renderLocDropdown(e.target.value));
