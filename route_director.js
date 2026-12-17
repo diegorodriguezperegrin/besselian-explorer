@@ -19,11 +19,21 @@ var routePipDismissed = false;
 var _routePipCircumstancesCache = new Map();
 var _savedFloatingTelescopeState = null;
 var _activeRoutePipKey = null;
+var _activeRoutePipName = '';
 var _routePipHideTimer = null;
 var routeMapPipDismissed = false;
 var _activeRouteMapPipKey = null;
+var _activeRouteMapPipName = '';
 var _routeMapPipHideTimer = null;
 var _lastRouteMapShadowTime = 0;
+
+function _routeTr(str) {
+    if (!str) return str;
+    if (typeof window !== 'undefined' && window.CosmosI18n && typeof window.CosmosI18n.translate === 'function') {
+        return window.CosmosI18n.translate(str);
+    }
+    return str;
+}
 
 // Scratchpad pool estático preasignado para el bucle de vuelo a 60 FPS (Zero Garbage Collection Churn)
 var _vAxisY = (typeof THREE !== 'undefined') ? new THREE.Vector3(0, 1, 0) : null;
@@ -433,6 +443,7 @@ function _ensureRouteScratchpadPool() {
 
         function hideRouteMapPip(immediate = false) {
             _activeRouteMapPipKey = null;
+            _activeRouteMapPipName = '';
             if (_routeMapPipHideTimer) {
                 clearTimeout(_routeMapPipHideTimer);
                 _routeMapPipHideTimer = null;
@@ -498,6 +509,7 @@ function _ensureRouteScratchpadPool() {
             if (_activeRouteMapPipKey !== key) {
                 const wasAlreadyShowing = (_activeRouteMapPipKey !== null);
                 _activeRouteMapPipKey = key;
+                _activeRouteMapPipName = mp.name || '';
                 if (_routeMapPipHideTimer) {
                     clearTimeout(_routeMapPipHideTimer);
                     _routeMapPipHideTimer = null;
@@ -508,6 +520,7 @@ function _ensureRouteScratchpadPool() {
                 const win = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
                 if (win) {
                     win.classList.add('route-pip-mode');
+                    win.title = _routeTr('Arrastra para mover · Doble clic para ocultar durante la ruta');
                     win.style.display = 'block';
                     positionRouteMapPip(win);
 
@@ -517,7 +530,7 @@ function _ensureRouteScratchpadPool() {
                     if (locEl) {
                         locEl.innerHTML = '<i class="fa-solid fa-satellite" aria-hidden="true"></i><span></span>';
                         const span = locEl.querySelector('span');
-                        if (span) span.textContent = mp.name || '';
+                        if (span) span.textContent = _routeTr(_activeRouteMapPipName);
                     }
 
                     EclipseMap2D.ensureMiniMap('route-minimap-container', ec, mp).then(() => {
@@ -557,6 +570,7 @@ function _ensureRouteScratchpadPool() {
                 window._routeTelescopePipOverride = null;
             }
             _activeRoutePipKey = null;
+            _activeRoutePipName = '';
             if (_routePipHideTimer) {
                 clearTimeout(_routePipHideTimer);
                 _routePipHideTimer = null;
@@ -617,6 +631,7 @@ function _ensureRouteScratchpadPool() {
             if (_activeRoutePipKey !== cacheKey) {
                 const wasAlreadyShowing = (_activeRoutePipKey !== null);
                 _activeRoutePipKey = cacheKey;
+                _activeRoutePipName = pip.name || '';
                 if (_routePipHideTimer) {
                     clearTimeout(_routePipHideTimer);
                     _routePipHideTimer = null;
@@ -627,7 +642,7 @@ function _ensureRouteScratchpadPool() {
                 const win = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
                 if (win) {
                     win.classList.add('route-pip-mode');
-                    win.title = 'Arrastra para mover · Doble clic para ocultar durante la ruta';
+                    win.title = _routeTr('Arrastra para mover · Doble clic para ocultar durante la ruta');
                     win.style.display = 'block';
                     positionRouteTelescopePip(win);
 
@@ -637,7 +652,7 @@ function _ensureRouteScratchpadPool() {
                     if (locEl) {
                         locEl.innerHTML = '<i class="fa-solid fa-location-dot" aria-hidden="true"></i><span></span>';
                         const span = locEl.querySelector('span');
-                        if (span) span.textContent = pip.name || '';
+                        if (span) span.textContent = _routeTr(_activeRoutePipName);
                     }
 
                     if (wasAlreadyShowing) {
@@ -895,7 +910,7 @@ function _ensureRouteScratchpadPool() {
             const playMain = (typeof getDOM === 'function' ? getDOM('btn-play-pause') : document.getElementById('btn-play-pause'));
             if (playMain) {
                 playMain.innerHTML = (typeof isPlaying !== 'undefined' && isPlaying) ? '<i class="fa-solid fa-pause" aria-hidden="true"></i>' : '<i class="fa-solid fa-play" aria-hidden="true"></i>';
-                playMain.title = 'Reproducir / Pausar';
+                playMain.title = _routeTr('Reproducir / Pausar');
             }
             if (typeof updateShadowAtTime === 'function' && typeof simCurrentT !== 'undefined') {
                 updateShadowAtTime(simCurrentT);
@@ -932,7 +947,10 @@ function _ensureRouteScratchpadPool() {
                 btnRoute.classList.remove('disabled');
                 btnRoute.style.opacity = '';
                 btnRoute.style.cursor = 'pointer';
-                btnRoute.title = route?.title ? `Vuelo virtual cinemático: ${route.title}` : `Vuelo virtual cinemático: Eclipse ${dateStr}`;
+                const translatedTitle = route?.title ? _routeTr(route.title) : null;
+                btnRoute.title = translatedTitle
+                    ? _routeTr(`Vuelo virtual cinemático: ${translatedTitle}`)
+                    : _routeTr(`Vuelo virtual cinemático: Eclipse ${dateStr}`);
 
                 // Si el usuario ya estaba en modo ruta y cambia de eclipse con ruta disponible, cambiar de vuelo
                 if (typeof currentActiveView !== 'undefined' && currentActiveView === 'route' && isRouteActive) {
@@ -945,7 +963,7 @@ function _ensureRouteScratchpadPool() {
                 btnRoute.classList.add('disabled');
                 btnRoute.style.opacity = '0.4';
                 btnRoute.style.cursor = 'not-allowed';
-                btnRoute.title = `Ruta cinemática no disponible para el eclipse del ${dateStr}`;
+                btnRoute.title = _routeTr(`Ruta cinemática no disponible para el eclipse del ${dateStr}`);
 
                 // Si estaba en modo ruta y se selecciona un eclipse sin ruta disponible, regresar a la vista 3D orbital
                 if (typeof currentActiveView !== 'undefined' && currentActiveView === 'route') {
@@ -1087,13 +1105,13 @@ function _ensureRouteScratchpadPool() {
                 icon.className = isRoutePlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
             }
             if (btn) {
-                btn.title = isRoutePlaying ? 'Pausar vuelo' : 'Reanudar vuelo';
+                btn.title = _routeTr(isRoutePlaying ? 'Pausar vuelo' : 'Reanudar vuelo');
             }
             // Sincronizar también el botón principal del reproductor inferior
             const playMain = (typeof getDOM === 'function' ? getDOM('btn-play-pause') : document.getElementById('btn-play-pause'));
             if (playMain && typeof currentActiveView !== 'undefined' && currentActiveView === 'route') {
                 playMain.innerHTML = isRoutePlaying ? '<i class="fa-solid fa-pause" aria-hidden="true"></i>' : '<i class="fa-solid fa-play" aria-hidden="true"></i>';
-                playMain.title = isRoutePlaying ? 'Pausar vuelo cinemático' : 'Reanudar vuelo cinemático';
+                playMain.title = _routeTr(isRoutePlaying ? 'Pausar vuelo cinemático' : 'Reanudar vuelo cinemático');
             }
         }
 
@@ -1104,12 +1122,12 @@ function _ensureRouteScratchpadPool() {
                     badge.style.background = 'rgba(239, 68, 68, 0.2)';
                     badge.style.borderColor = 'rgba(239, 68, 68, 0.5)';
                     badge.style.color = '#f87171';
-                    badge.innerText = 'EN VUELO';
+                    badge.innerText = _routeTr('EN VUELO');
                 } else {
                     badge.style.background = 'rgba(234, 179, 8, 0.2)';
                     badge.style.borderColor = 'rgba(234, 179, 8, 0.5)';
                     badge.style.color = '#facc15';
-                    badge.innerText = 'PAUSA';
+                    badge.innerText = _routeTr('PAUSA');
                 }
             }
         }
@@ -1176,11 +1194,11 @@ function _ensureRouteScratchpadPool() {
             const rewBtn = (typeof getDOM === 'function' ? getDOM('btn-rewind') : document.getElementById('btn-rewind'));
             const curIdx = ROUTE_SPEED_STEPS.indexOf(routeSpeedMultiplier);
             if (fastBtn) {
-                fastBtn.title = `Aumentar velocidad de simulación (${effectiveSpeed}x)`;
+                fastBtn.title = _routeTr(`Aumentar velocidad de simulación (${effectiveSpeed}x)`);
                 fastBtn.style.opacity = (curIdx === ROUTE_SPEED_STEPS.length - 1) ? '0.4' : '1';
             }
             if (rewBtn) {
-                rewBtn.title = `Reducir velocidad de simulación (${effectiveSpeed}x)`;
+                rewBtn.title = _routeTr(`Reducir velocidad de simulación (${effectiveSpeed}x)`);
                 rewBtn.style.opacity = (curIdx === 0) ? '0.4' : '1';
             }
         }
@@ -1486,7 +1504,7 @@ function _ensureRouteScratchpadPool() {
                 if (lblCones.style.opacity !== targetOpacity) lblCones.style.opacity = targetOpacity;
                 const targetCursor = sceneAllows ? 'pointer' : 'not-allowed';
                 if (lblCones.style.cursor !== targetCursor) lblCones.style.cursor = targetCursor;
-                const targetTitle = sceneAllows ? '' : 'Desactivado por el director durante este tramo de la ruta';
+                const targetTitle = sceneAllows ? '' : _routeTr('Desactivado por el director durante este tramo de la ruta');
                 if (lblCones.title !== targetTitle) lblCones.title = targetTitle;
             }
             if (typeof umbraConeMesh3D !== 'undefined' && umbraConeMesh3D && umbraConeMesh3D.visible !== effectiveShow) {
@@ -1514,8 +1532,8 @@ function _ensureRouteScratchpadPool() {
             }
 
             // 4. Textos flotantes del HUD (Presentación inicial limpia de 4s y estética documental sin pastillas)
-            const targetTitle = isIntro ? (route.title || '') : (activeScene.title || '');
-            const targetDesc = isIntro ? '' : (activeScene.desc || '');
+            const targetTitle = _routeTr(isIntro ? (route.title || '') : (activeScene.title || ''));
+            const targetDesc = _routeTr(isIntro ? '' : (activeScene.desc || ''));
 
             const titleEl = (typeof getDOM === 'function' ? getDOM('route-scene-title') : document.getElementById('route-scene-title'));
             const descEl = (typeof getDOM === 'function' ? getDOM('route-scene-desc') : document.getElementById('route-scene-desc'));
@@ -1729,6 +1747,29 @@ function _ensureRouteScratchpadPool() {
             requestRender();
         }
 
+    function refreshRouteLanguage() {
+        updateRouteButtonState();
+        if (!isRouteActive) return;
+
+        if (_activeRoutePipKey && _activeRoutePipName) {
+            const win = (typeof getDOM === 'function' ? getDOM('floating-telescope-window') : document.getElementById('floating-telescope-window'));
+            if (win) win.title = _routeTr('Arrastra para mover · Doble clic para ocultar durante la ruta');
+            const locSpan = document.querySelector('#floating-telescope-route-loc span');
+            if (locSpan) locSpan.textContent = _routeTr(_activeRoutePipName);
+        }
+        if (_activeRouteMapPipKey && _activeRouteMapPipName) {
+            const mapWin = (typeof getDOM === 'function' ? getDOM('floating-map-window') : document.getElementById('floating-map-window'));
+            if (mapWin) mapWin.title = _routeTr('Arrastra para mover · Doble clic para ocultar durante la ruta');
+            const mapLocSpan = document.querySelector('#floating-map-route-loc span');
+            if (mapLocSpan) mapLocSpan.textContent = _routeTr(_activeRouteMapPipName);
+        }
+
+        updateRoutePlayPauseIcon();
+        updateRouteBadge(isRoutePlaying);
+        updateRouteSpeedUI();
+        updateCinematicRoute(0);
+    }
+
 // Exposición en el objeto global
 if (typeof window !== 'undefined') {
     window.addEventListener('resize', () => {
@@ -1772,6 +1813,7 @@ if (typeof window !== 'undefined') {
     window.setRouteSpaceConesUserPref = setRouteSpaceConesUserPref;
     window.dismissRouteTelescopePip = dismissRouteTelescopePip;
     window.dismissRouteMapPip = dismissRouteMapPip;
+    window.refreshRouteLanguage = refreshRouteLanguage;
     window.RouteDirector = {
         start: startCinematicRoute,
         stop: stopCinematicRoute,
@@ -1786,6 +1828,7 @@ if (typeof window !== 'undefined') {
         setSpaceConesPref: setRouteSpaceConesUserPref,
         dismissTelescopePip: dismissRouteTelescopePip,
         dismissMapPip: dismissRouteMapPip,
+        refreshLanguage: refreshRouteLanguage,
         update: updateCinematicRoute,
         getShadowWorldPosition: getShadowWorldPosition,
         getTargetVector: getTargetVector,

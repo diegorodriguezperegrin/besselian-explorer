@@ -81,10 +81,10 @@ function getJulianDay(year, month, day, hour = 0) {
 
 function getEclipseMeeusAngles(eclipse, t = 0) {
     if (!eclipse) return { epsRad: 0.409, epsDeg: 23.44, sunLonDeg: 0, omegaDeg: 0, isDescending: false, eclipseNodeLonDeg: 0, deltaNodeDeg: 0 };
-    const ttHour = (eclipse.t0 || 12) + (t || 0);
-    const utHour = ttHour - (eclipse.dt || 0) / 3600;
-    const jd = getJulianDay(eclipse.year || 2026, eclipse.month || 8, eclipse.day || 12, utHour);
-    const T = (jd - 2451545.0) / 36525;
+    const ttHour = (eclipse.t0 != null ? eclipse.t0 : 12) + (t || 0);
+    // Las efemérides de Meeus usan JDE (Tiempo Terrestre / Dinámico TT), no UT
+    const jde = getJulianDay(eclipse.year != null ? eclipse.year : 2026, eclipse.month || 8, eclipse.day || 12, ttHour);
+    const T = (jde - 2451545.0) / 36525;
 
     const epsDeg = 23.4392911 - 0.0130042 * T - 0.00000016 * T * T + 0.000000504 * T * T * T;
     const epsRad = epsDeg * RAD;
@@ -160,6 +160,7 @@ function besselianToLatLng(eclipse, t) {
 }
 
 function calculatePhysicalObscuration(d, rS, rM) {
+    if (rS <= 0 || rM <= 0) return 0.0;
     if (d >= rS + rM) return 0.0;
     if (d <= rM - rS) return 1.0;
     if (d <= rS - rM) return (rM * rM) / (rS * rS);
@@ -274,20 +275,7 @@ function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg, elevMeters = 
     } else if (isEclipsed) {
         const rS = (maxP.L1 + maxP.L2) / 2.0;
         const rM = (maxP.L1 - maxP.L2) / 2.0;
-        const d = maxP.delta;
-        if (d >= rS + rM) {
-            maxObs = 0.0;
-        } else if (d <= rM - rS) {
-            maxObs = 1.0;
-        } else if (d <= rS - rM) {
-            maxObs = (rM * rM) / (rS * rS);
-        } else {
-            const r1sq = rS * rS, r2sq = rM * rM;
-            const alpha = 2.0 * Math.acos(Math.max(-1.0, Math.min(1.0, (d * d + r1sq - r2sq) / (2.0 * d * rS))));
-            const beta = 2.0 * Math.acos(Math.max(-1.0, Math.min(1.0, (d * d + r2sq - r1sq) / (2.0 * d * rM))));
-            const area = 0.5 * (r1sq * (alpha - Math.sin(alpha)) + r2sq * (beta - Math.sin(beta)));
-            maxObs = Math.max(0.0, Math.min(1.0, area / (Math.PI * r1sq)));
-        }
+        maxObs = calculatePhysicalObscuration(maxP.delta, rS, rM);
     }
     
     function findRoot(targetFunc, tStart, tEnd) {
@@ -320,8 +308,8 @@ function calculateLocalSolarCircumstances(eclipse, latDeg, lonDeg, elevMeters = 
         return (a + b) / 2;
     }
     
-    const penumbraFunc = (t) => getParamsAtT(t).delta - getParamsAtT(t).L1;
-    const umbraFunc = (t) => getParamsAtT(t).delta - Math.abs(getParamsAtT(t).L2);
+    const penumbraFunc = (t) => { const p = getParamsAtT(t); return p.delta - p.L1; };
+    const umbraFunc = (t) => { const p = getParamsAtT(t); return p.delta - Math.abs(p.L2); };
     
     const c1 = isEclipsed ? findRoot(penumbraFunc, tMin, tMaxEclipse) : null;
     const c4 = isEclipsed ? findRoot(penumbraFunc, tMaxEclipse, tMax) : null;
@@ -429,16 +417,39 @@ function calculateGreatestDurationCoords(eclipse) {
     }
 
     if (bestPt) {
-        const fineMin = Math.max(tMin, bestT - coarseStep);
-        const fineMax = Math.min(tMax, bestT + coarseStep);
-        const fineStep = 0.002;
-        for (let t = fineMin; t <= fineMax; t += fineStep) {
+        let a = Math.max(tMin, bestT - coarseStep);
+        let b = Math.min(tMax, bestT + coarseStep);
+        const phiInv = (Math.sqrt(5) - 1) * 0.5;
+        const probe = (t) => {
             const res = evalDuration(t);
             if (res && res.durSec > maxDur) {
                 maxDur = res.durSec;
                 bestPt = res;
             }
+            return res ? res.durSec : -1;
+        };
+
+        let x1 = b - phiInv * (b - a);
+        let x2 = a + phiInv * (b - a);
+        let f1 = probe(x1);
+        let f2 = probe(x2);
+
+        for (let iter = 0; iter < 15; iter++) {
+            if (f1 < f2) {
+                a = x1;
+                x1 = x2;
+                f1 = f2;
+                x2 = a + phiInv * (b - a);
+                f2 = probe(x2);
+            } else {
+                b = x2;
+                x2 = x1;
+                f2 = f1;
+                x1 = b - phiInv * (b - a);
+                f1 = probe(x1);
+            }
         }
+        probe((a + b) * 0.5);
     }
 
     const result = bestPt || { lat: eclipse.lat_dd_ge || 0, lon: eclipse.lng_dd_ge || 0, t: 0, durSec: 0 };

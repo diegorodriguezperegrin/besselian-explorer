@@ -760,6 +760,7 @@
             background: rgba(56, 189, 248, 0.18) !important;
         }
     </style>
+</head>
 <body>
     <!-- Precarga nativa decodificada en paralelo para renderizado instantáneo sin boceto en fotograma 1 -->
     <img id="preload-earth-topo" src="earth_topo_2048.jpg" style="display:none;" alt="" decoding="async">
@@ -844,8 +845,8 @@
     <div id="floating-telescope-window" style="display: none; position: fixed; z-index: 9999; width: 320px; height: 320px; border-radius: 12px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(249, 115, 22, 0.06)), rgba(11, 19, 41, 0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(56, 189, 248, 0.25); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75); overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-sizing: border-box;" title="Arrastra para mover · Clic para abrir vista completa · Doble clic para cerrar">
         <canvas id="canvas-floating-telescope" style="width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 11px;"></canvas>
         <div id="floating-telescope-route-badge" aria-hidden="true">
-            <span id="floating-telescope-route-loc"></span>
-            <span id="floating-telescope-route-phase"></span>
+            <span id="floating-telescope-route-loc" data-no-i18n></span>
+            <span id="floating-telescope-route-phase" data-no-i18n></span>
         </div>
     </div>
 
@@ -853,15 +854,15 @@
     <div id="floating-map-window" style="display: none; position: fixed; z-index: 9998; width: 272px; height: 204px; border-radius: 12px; background: rgba(7, 17, 36, 0.96); border: 1px solid rgba(56, 189, 248, 0.28); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75); overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-sizing: border-box;" title="Arrastra para mover · Doble clic para ocultar durante la ruta">
         <div id="route-minimap-container" style="width: 100%; height: 100%; pointer-events: none; border-radius: 11px;"></div>
         <div id="floating-map-route-badge" aria-hidden="true">
-            <span id="floating-map-route-loc"></span>
+            <span id="floating-map-route-loc" data-no-i18n></span>
             <span id="floating-map-route-tag">Satélite</span>
         </div>
     </div>
 
     <!-- Texto flotante cinematográfico para el Modo Ruta (sin fondo ni borde, estilo documental con text-shadow) -->
     <div id="route-cinematic-hud" style="display: none; position: absolute; top: 28px; left: 50%; transform: translateX(-50%); z-index: var(--z-modal); flex-direction: column; align-items: center; text-align: center; gap: 8px; pointer-events: none; max-width: 760px; width: calc(100vw - 32px); box-sizing: border-box;">
-        <div id="route-scene-title" style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: #f8fafc; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 2px 14px rgba(0,0,0,0.95), 0 0 24px rgba(0,0,0,0.9); line-height: 1.3;"></div>
-        <p id="route-scene-desc" style="font-family: var(--font-body); font-size: 0.95rem; line-height: 1.45; color: #cbd5e1; margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.95), 0 0 20px rgba(0,0,0,0.95); max-width: 660px; font-weight: 400;"></p>
+        <div id="route-scene-title" data-no-i18n style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: #f8fafc; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 2px 14px rgba(0,0,0,0.95), 0 0 24px rgba(0,0,0,0.9); line-height: 1.3;"></div>
+        <p id="route-scene-desc" data-no-i18n style="font-family: var(--font-body); font-size: 0.95rem; line-height: 1.45; color: #cbd5e1; margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.95), 0 0 20px rgba(0,0,0,0.95); max-width: 660px; font-weight: 400;"></p>
     </div>
     <!-- Barra Flotante de Paneles Minimizados (Apilados a la izquierda) -->
     <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
@@ -1459,6 +1460,7 @@
         </div>
     </aside>
 
+    <script src="shared_ui_panels.js?v=20261210_v1"></script>
     <script src="baily_activity_log.js?v=20260916_v14"></script>
     <script src="route_director.js?v=20261209_v1"></script>
     <script src="lunar_limb_engine.js?v=20260916_v14"></script>
@@ -1466,19 +1468,9 @@
     <script src="celestial_sphere_3d.js?v=20261209_v2"></script>
     <script src="solar_scene_3d.js?v=20261209_v2"></script>
     <script src="eclipse_map_2d.js?v=20261210_v1"></script>
-    <script src="shared_ui_panels.js?v=20261210_v1"></script>
     <script src="terrain_elevation_profile.js?v=20261209_v1"></script>
     <script>
-        // RAD y DEG definidos en besselian_engine.js
-
-        const _domCache = new Map();
-        function getDOM(id) {
-            if (typeof document === 'undefined' || !document.getElementById) return null;
-            if (!_domCache.has(id)) {
-                _domCache.set(id, document.getElementById(id));
-            }
-            return _domCache.get(id);
-        }
+        // RAD y DEG definidos en besselian_engine.js; getDOM definido en shared_ui_panels.js
 
         const OBSERVER_PRESETS = (typeof window !== 'undefined' && window.OBSERVER_LOCATIONS_CATALOG && window.OBSERVER_LOCATIONS_CATALOG.length > 0)
             ? window.OBSERVER_LOCATIONS_CATALOG
@@ -2554,63 +2546,96 @@
         function render3DSearchResults(features, originalQuery, matchedPresets = [], isLoading = false) {
             const dropdown = getDOM('space-3d-search-dropdown');
             if (!dropdown) return;
+            dropdown.textContent = '';
 
             if ((!features || features.length === 0) && matchedPresets.length === 0) {
                 if (isLoading) {
-                    dropdown.innerHTML = `<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando localidades...</span></div>`;
+                    const wrap = document.createElement('div');
+                    wrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;';
+                    const icon = document.createElement('i');
+                    icon.className = 'fa-solid fa-spinner fa-spin';
+                    icon.style.color = '#38bdf8';
+                    const span = document.createElement('span');
+                    span.textContent = 'Buscando localidades...';
+                    wrap.append(icon, span);
+                    dropdown.appendChild(wrap);
                     dropdown.style.display = 'block';
                     return;
                 }
-                const offlineNotice = (!navigator.onLine)
-                    ? `<div style="font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-triangle-exclamation"></i> Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.</div>`
-                    : '';
-                dropdown.innerHTML = `<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.74rem;">No se encontraron localidades para "${originalQuery}"${offlineNotice}</div>`;
+                const emptyWrap = document.createElement('div');
+                emptyWrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem;';
+                emptyWrap.textContent = `No se encontraron localidades para "${originalQuery || ''}"`;
+                if (!navigator.onLine) {
+                    const offlineNotice = document.createElement('div');
+                    offlineNotice.style.cssText = 'font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;';
+                    const warnIcon = document.createElement('i');
+                    warnIcon.className = 'fa-solid fa-triangle-exclamation';
+                    offlineNotice.append(warnIcon, document.createTextNode(' Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.'));
+                    emptyWrap.appendChild(offlineNotice);
+                }
+                dropdown.appendChild(emptyWrap);
                 dropdown.style.display = 'block';
                 return;
             }
 
-            let html = '';
+            const buildItem = (lat, lon, titleText, subtitleText, elevVal, isPreset) => {
+                const item = document.createElement('div');
+                item.className = 'space-3d-search-result-item';
+                if (isPreset) item.style.background = 'rgba(56, 189, 248, 0.08)';
+
+                const icon = document.createElement('i');
+                icon.className = isPreset ? 'fa-solid fa-star' : 'fa-solid fa-location-dot';
+                icon.style.cssText = isPreset
+                    ? 'color: #facc15; font-size: 0.80rem; flex-shrink: 0;'
+                    : 'color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;';
+
+                const textWrap = document.createElement('div');
+                textWrap.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+
+                const titleEl = document.createElement('div');
+                titleEl.style.cssText = 'font-weight: 600; color: #f8fafc;';
+                titleEl.textContent = titleText;
+
+                const subEl = document.createElement('div');
+                subEl.style.cssText = isPreset ? 'font-size: 0.68rem; color: #38bdf8;' : 'font-size: 0.68rem; color: #94a3b8;';
+                subEl.textContent = subtitleText;
+
+                textWrap.append(titleEl, subEl);
+                item.append(icon, textWrap);
+                item.addEventListener('click', () => select3DSearchResult(lat, lon, titleText, elevVal));
+                return item;
+            };
 
             matchedPresets.forEach(preset => {
-                const safeName = (preset.name || '').replace(/'/g, "\\'");
-                const elevArg = (preset.elev != null && isFinite(preset.elev)) ? Math.round(preset.elev) : 'null';
-                const elevTag = (preset.elev != null && isFinite(preset.elev)) ? ` · ${Math.round(preset.elev)} m` : '';
-                html += `
-                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${preset.lat}, ${preset.lon}, '${safeName}', ${elevArg})" style="background: rgba(56, 189, 248, 0.08);">
-                        <i class="fa-solid fa-star" style="color: #facc15; font-size: 0.80rem; flex-shrink: 0;"></i>
-                        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            <div style="font-weight: 600; color: #f8fafc;">${preset.name}</div>
-                            <div style="font-size: 0.68rem; color: #38bdf8;">Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°${elevTag}</div>
-                        </div>
-                    </div>
-                `;
+                const elevVal = (preset.elev != null && isFinite(preset.elev)) ? Math.round(preset.elev) : null;
+                const elevTag = (elevVal != null) ? ` · ${elevVal} m` : '';
+                const subtitle = `Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°${elevTag}`;
+                dropdown.appendChild(buildItem(preset.lat, preset.lon, preset.name || '', subtitle, elevVal, true));
             });
 
             (features || []).forEach(f => {
                 const props = f.properties || {};
-                const name = props.name || props.street || originalQuery;
+                const name = props.name || props.street || originalQuery || '';
                 const contextParts = [props.city, props.state, props.country].filter(Boolean);
                 const context = contextParts.join(', ') || props.country || '';
                 const lon = f.geometry.coordinates[0];
                 const lat = f.geometry.coordinates[1];
-                const elevArg = (props.elev != null && isFinite(props.elev)) ? Math.round(props.elev) : 'null';
-                const safeName = name.replace(/'/g, "\\'");
-                html += `
-                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${lat}, ${lon}, '${safeName}', ${elevArg})">
-                        <i class="fa-solid fa-location-dot" style="color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;"></i>
-                        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            <div style="font-weight: 600; color: #f8fafc;">${name}</div>
-                            <div style="font-size: 0.68rem; color: #94a3b8;">${context}</div>
-                        </div>
-                    </div>
-                `;
+                const elevVal = (props.elev != null && isFinite(props.elev)) ? Math.round(props.elev) : null;
+                dropdown.appendChild(buildItem(lat, lon, name, context, elevVal, false));
             });
 
             if (isLoading) {
-                html += `<div style="padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando más localidades...</span></div>`;
+                const loadingRow = document.createElement('div');
+                loadingRow.style.cssText = 'padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;';
+                const spin = document.createElement('i');
+                spin.className = 'fa-solid fa-spinner fa-spin';
+                spin.style.color = '#38bdf8';
+                const span = document.createElement('span');
+                span.textContent = 'Buscando más localidades...';
+                loadingRow.append(spin, span);
+                dropdown.appendChild(loadingRow);
             }
 
-            dropdown.innerHTML = html;
             dropdown.style.display = 'block';
         }
 
@@ -2816,6 +2841,7 @@
             });
 
             tbody.innerHTML = rowsHtml;
+            window._sceneActiveContactRowId = undefined;
 
             if (badge) {
                 if (res.isTotal) {
@@ -2863,6 +2889,7 @@
                 tbody.querySelectorAll('tr').forEach(r => r.classList.remove('active'));
                 const activeRow = getDOM(`row-contact-${key}`);
                 if (activeRow) activeRow.classList.add('active');
+                window._sceneActiveContactRowId = activeRow ? `row-contact-${key}` : null;
             }
 
             // Actualizar perfil de relieve para la fase seleccionada
@@ -3650,11 +3677,32 @@
                         ctx.fillStyle = coronaAtm;
                         ctx.fill();
 
-                        // El "Aro" de plata continuo de la sortija con grosor y opacidad graduales
+                        // El "Aro" de plata continuo de la sortija con halo radial en caché (sin shadowBlur)
+                        const ringLineW = Math.max(1.0, rSunPx * 0.016 * diamondFactor);
+                        const ringHaloSpread = Math.min(12, 12 * diamondFactor) + ringLineW * 0.5;
+                        const ringInnerR = Math.max(0, rMoonPx - ringHaloSpread);
+                        const ringOuterR = rMoonPx + ringHaloSpread;
+                        const ringMidStop = (ringOuterR > ringInnerR)
+                            ? Math.min(0.95, Math.max(0.05, (rMoonPx - ringInnerR) / (ringOuterR - ringInnerR)))
+                            : 0.5;
+                        const ringHaloGrad = getCachedGradient(ctx, 'radial', [moonX, moonY, ringInnerR, moonX, moonY, ringOuterR], [
+                            [0, 'transparent'],
+                            [ringMidStop * 0.5, `rgba(224, 242, 254, ${(0.28 * diamondFactor).toFixed(3)})`],
+                            [ringMidStop, `rgba(224, 242, 254, ${(0.72 * diamondFactor).toFixed(3)})`],
+                            [ringMidStop + (1 - ringMidStop) * 0.5, `rgba(224, 242, 254, ${(0.28 * diamondFactor).toFixed(3)})`],
+                            [1, 'transparent']
+                        ]);
+
+                        ctx.beginPath();
+                        ctx.arc(moonX, moonY, ringOuterR, 0, Math.PI * 2);
+                        if (ringInnerR > 0) {
+                            ctx.arc(moonX, moonY, ringInnerR, 0, Math.PI * 2, true);
+                        }
+                        ctx.fillStyle = ringHaloGrad;
+                        ctx.fill();
+
                         ctx.strokeStyle = `rgba(255, 255, 255, ${(0.92 * diamondFactor).toFixed(3)})`;
-                        ctx.lineWidth = Math.max(1.0, rSunPx * 0.016 * diamondFactor);
-                        ctx.shadowColor = 'rgba(224, 242, 254, 0.95)';
-                        ctx.shadowBlur = Math.min(10, 12 * diamondFactor);
+                        ctx.lineWidth = ringLineW;
                         ctx.beginPath();
                         ctx.arc(moonX, moonY, rMoonPx, 0, Math.PI * 2);
                         ctx.stroke();
@@ -3709,12 +3757,20 @@
                                 ctx.stroke();
                             });
 
-                            // Núcleo blanco cegador de la gema con escala continua
-                            ctx.fillStyle = '#ffffff';
-                            ctx.shadowColor = '#ffffff';
-                            ctx.shadowBlur = Math.min(10, 18 * b.intensity);
+                            // Núcleo blanco cegador de la gema con halo radial en caché (sin shadowBlur)
+                            const coreR = Math.max(1.0, (rSunPx * 0.038) * b.intensity);
+                            const coreGlowR = coreR + Math.min(10, 18 * b.intensity);
+                            const coreStop = Math.min(0.85, coreR / coreGlowR);
+                            const coreMidStop = Math.min(0.95, coreStop + (1 - coreStop) * 0.4);
+                            const coreGrad = getCachedGradient(ctx, 'radial', [b.x, b.y, 0, b.x, b.y, coreGlowR], [
+                                [0, '#ffffff'],
+                                [coreStop, '#ffffff'],
+                                [coreMidStop, 'rgba(255, 255, 255, 0.45)'],
+                                [1, 'rgba(255, 255, 255, 0)']
+                            ]);
+                            ctx.fillStyle = coreGrad;
                             ctx.beginPath();
-                            ctx.arc(b.x, b.y, Math.max(1.0, (rSunPx * 0.038) * b.intensity), 0, Math.PI * 2);
+                            ctx.arc(b.x, b.y, coreGlowR, 0, Math.PI * 2);
                             ctx.fill();
 
                             // Etiqueta flotante del anillo de diamantes (sin recuadro de fondo ni borde)
@@ -3883,24 +3939,7 @@
                         if (p && p.delta < p.L1) {
                             const rS = (p.L1 + p.L2) / 2.0;
                             const rM = (p.L1 - p.L2) / 2.0;
-                            const d = p.delta;
-                            if (d >= rS + rM) {
-                                obsFraction = 0.0;
-                            } else if (rM >= rS && d <= rM - rS) {
-                                // Totalidad completa
-                                obsFraction = 1.0;
-                            } else if (rM < rS && d <= rS - rM) {
-                                // Anularidad completa: Luna totalmente dentro del disco solar
-                                obsFraction = (rM * rM) / (rS * rS);
-                            } else if (d > 0.00001) {
-                                const r1sq = rS * rS, r2sq = rM * rM;
-                                const cosAlpha = Math.max(-1.0, Math.min(1.0, (d * d + r1sq - r2sq) / (2.0 * d * rS)));
-                                const cosBeta = Math.max(-1.0, Math.min(1.0, (d * d + r2sq - r1sq) / (2.0 * d * rM)));
-                                const alpha = 2.0 * Math.acos(cosAlpha);
-                                const beta = 2.0 * Math.acos(cosBeta);
-                                const area = 0.5 * (r1sq * (alpha - Math.sin(alpha)) + r2sq * (beta - Math.sin(beta)));
-                                obsFraction = Math.max(0.0, Math.min(1.0, area / (Math.PI * r1sq)));
-                            }
+                            obsFraction = calculatePhysicalObscuration(p.delta, rS, rM);
                         }
 
                         // Mientras existan perlas de Baily o anillo de diamantes, la ocultación física de la fotosfera no es del 100%
@@ -4297,8 +4336,11 @@
                             phaseText = `${magPct.toFixed(0)}%`;
                         }
                     }
-                    if (phaseEl.textContent !== phaseText) {
-                        phaseEl.textContent = phaseText;
+                    const translatedPhase = (typeof window !== 'undefined' && window.CosmosI18n && typeof window.CosmosI18n.translate === 'function')
+                        ? window.CosmosI18n.translate(phaseText)
+                        : phaseText;
+                    if (phaseEl.textContent !== translatedPhase) {
+                        phaseEl.textContent = translatedPhase;
                     }
                     if (phaseEl.classList.contains('is-climax') !== isClimax) {
                         phaseEl.classList.toggle('is-climax', isClimax);
@@ -4307,6 +4349,63 @@
             }
         }
         window.renderFloatingTelescopeView = renderFloatingTelescopeView;
+
+        function getDaysInCalendarMonth(year, month) {
+            if (month === 2) {
+                const isGregorian = year > 1582;
+                const isLeap = isGregorian
+                    ? (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0))
+                    : (year % 4 === 0);
+                return isLeap ? 29 : 28;
+            }
+            return (month === 4 || month === 6 || month === 9 || month === 11) ? 30 : 31;
+        }
+
+        function normalizeEclipseUtcDateTime(ec, hoursUT) {
+            let y = ec.year != null ? ec.year : 2026;
+            let m = ec.month || 1;
+            let d = ec.day || 1;
+            const totalSecs = Math.round((hoursUT || 0) * 3600);
+            const dayDelta = Math.floor(totalSecs / 86400);
+            const secOfDay = totalSecs - dayDelta * 86400;
+            d += dayDelta;
+            while (d < 1) {
+                m--;
+                if (m < 1) { m = 12; y--; }
+                d += getDaysInCalendarMonth(y, m);
+            }
+            while (true) {
+                const maxD = getDaysInCalendarMonth(y, m);
+                if (d <= maxD) break;
+                d -= maxD;
+                m++;
+                if (m > 12) { m = 1; y++; }
+            }
+            const hh = Math.floor(secOfDay / 3600);
+            const mm = Math.floor((secOfDay % 3600) / 60);
+            const ss = secOfDay % 60;
+            return { y, m, d, hh, mm, ss };
+        }
+
+        function formatExportUtTime(hoursUT) {
+            if (hoursUT == null || isNaN(hoursUT)) return '--:--:--';
+            const totalSecs = Math.round(hoursUT * 3600);
+            const secOfDay = ((totalSecs % 86400) + 86400) % 86400;
+            const hh = Math.floor(secOfDay / 3600);
+            const mm = Math.floor((secOfDay % 3600) / 60);
+            const ss = secOfDay % 60;
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')} UT`;
+        }
+
+        function escapeXml(unsafe) {
+            if (unsafe == null) return '';
+            return String(unsafe)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
+        }
 
         // --- EXPORTACIÓN A CALENDARIO ICAL (.ICS) ---
         function exportSelectedEclipseToICal() {
@@ -4321,14 +4420,9 @@
             const endUT = (ec.t0 || 0) + dtEnd - dtHours;
 
             function toICalDate(hoursUT) {
-                let h = hoursUT;
-                let day = ec.day || 1;
-                while (h < 0) { h += 24; day--; }
-                while (h >= 24) { h -= 24; day++; }
-                const hh = Math.floor(h);
-                const mm = Math.floor((h - hh) * 60);
-                const ss = Math.round(((h - hh) * 60 - mm) * 60);
-                return `${ec.year}${String(ec.month).padStart(2,'0')}${String(day).padStart(2,'0')}T${String(hh).padStart(2,'0')}${String(mm).padStart(2,'0')}${String(ss).padStart(2,'0')}Z`;
+                const { y, m, d, hh, mm, ss } = normalizeEclipseUtcDateTime(ec, hoursUT);
+                const yearStr = y >= 0 ? String(y).padStart(4, '0') : '-' + String(Math.abs(y)).padStart(4, '0');
+                return `${yearStr}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}T${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}${String(ss).padStart(2, '0')}Z`;
             }
 
             const typeName = ec.eclipse_type === 'T' ? 'Eclipse Solar Total' : (ec.eclipse_type === 'A' ? 'Eclipse Solar Anular' : (ec.eclipse_type === 'H' ? 'Eclipse Solar Híbrido' : 'Eclipse Solar Parcial'));
@@ -4342,7 +4436,7 @@
                 'METHOD:PUBLISH',
                 'BEGIN:VEVENT',
                 `UID:solar-eclipse-${ec.cat_no || ec.year}-${Date.now()}@cosmosmataro.org`,
-                `DTSTAMP:${toICalDate(ec.t0 || 12)}`,
+                `DTSTAMP:${toICalDate(ec.t0 != null ? ec.t0 : 12)}`,
                 `DTSTART:${toICalDate(startUT)}`,
                 `DTEND:${toICalDate(endUT)}`,
                 `SUMMARY:${typeName} (${ec.year}-${String(ec.month).padStart(2,'0')}-${String(ec.day).padStart(2,'0')})`,
@@ -4382,11 +4476,6 @@
                 : (ec.eclipse_type === 'A' ? 'Eclipse Solar Anular'
                 : (ec.eclipse_type === 'H' ? 'Eclipse Solar Híbrido' : 'Eclipse Solar Parcial'));
 
-            const escapeXml = (unsafe) => {
-                if (!unsafe) return '';
-                return String(unsafe).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-            };
-
             const normalizeLon = (lon) => {
                 let l = lon % 360;
                 if (l > 180) l -= 360;
@@ -4394,15 +4483,7 @@
                 return l;
             };
 
-            const formatUT = (hoursUT) => {
-                if (hoursUT == null || isNaN(hoursUT)) return '--:--:--';
-                let h = hoursUT % 24;
-                if (h < 0) h += 24;
-                const hh = Math.floor(h);
-                const mm = Math.floor((h - hh) * 60);
-                const ss = Math.round(((h - hh) * 60 - mm) * 60);
-                return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')} UT`;
-            };
+            const formatUT = formatExportUtTime;
 
             const splitLineAtAntimeridian = (pts) => {
                 if (!pts || pts.length === 0) return [];
@@ -4633,11 +4714,6 @@
                 : (ec.eclipse_type === 'A' ? 'Eclipse Solar Anular'
                 : (ec.eclipse_type === 'H' ? 'Eclipse Solar Híbrido' : 'Eclipse Solar Parcial'));
 
-            const escapeXml = (unsafe) => {
-                if (!unsafe) return '';
-                return String(unsafe).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-            };
-
             const normalizeLon = (lon) => {
                 let l = lon % 360;
                 if (l > 180) l -= 360;
@@ -4645,38 +4721,10 @@
                 return l;
             };
 
-            const formatUT = (hoursUT) => {
-                if (hoursUT == null || isNaN(hoursUT)) return '--:--:--';
-                let h = hoursUT % 24;
-                if (h < 0) h += 24;
-                const hh = Math.floor(h);
-                const mm = Math.floor((h - hh) * 60);
-                const ss = Math.round(((h - hh) * 60 - mm) * 60);
-                return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')} UT`;
-            };
+            const formatUT = formatExportUtTime;
 
             const toIsoUtc = (hoursUT) => {
-                let h = hoursUT;
-                let y = ec.year;
-                let m = ec.month;
-                let d = ec.day || 1;
-                while (h < 0) {
-                    h += 24; d--;
-                    if (d < 1) {
-                        m--;
-                        if (m < 1) { m = 12; y--; }
-                        d = new Date(Date.UTC(y, m, 0)).getUTCDate();
-                    }
-                }
-                while (h >= 24) {
-                    h -= 24; d++;
-                    const maxD = new Date(Date.UTC(y, m, 0)).getUTCDate();
-                    if (d > maxD) { d = 1; m++; if (m > 12) { m = 1; y++; } }
-                }
-                const totalSecs = Math.round(h * 3600);
-                const hh = Math.floor(totalSecs / 3600) % 24;
-                const mm = Math.floor((totalSecs % 3600) / 60);
-                const ss = totalSecs % 60;
+                const { y, m, d, hh, mm, ss } = normalizeEclipseUtcDateTime(ec, hoursUT);
                 const yearStr = y >= 0 ? String(y).padStart(4, '0') : '-' + String(Math.abs(y)).padStart(4, '0');
                 return `${yearStr}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}Z`;
             };
@@ -4720,20 +4768,6 @@
 
             const dtHours = (ec.dt || 0) / 3600;
 
-            const getSunAltitude = (latDeg, lonDeg, tVal) => {
-                const phi = latDeg * RAD;
-                const d = ((ec.d0 || 0) + (ec.d1 || 0) * tVal + (ec.d2 || 0) * tVal * tVal) * RAD;
-                let muDeg = (ec.mu0 || 0) + (ec.mu1 || 0) * tVal + (ec.mu2 || 0) * tVal * tVal;
-                if (ec.dt) {
-                    muDeg -= ((typeof getEarthRotationAngleDeg === 'function')
-                        ? getEarthRotationAngleDeg(ec.dt)
-                        : (ec.dt * 15.04107 / 3600));
-                }
-                const theta = (muDeg + lonDeg) * RAD;
-                const sinH = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(theta);
-                return Math.asin(Math.max(-1, Math.min(1, sinH))) * DEG;
-            };
-
             const buildCircText = (lat, lon, isGEPoint = false, elevMeters = 0) => {
                 const res = calculateLocalSolarCircumstances(ec, lat, lon, elevMeters);
                 const lines = [];
@@ -4774,10 +4808,7 @@
                 if (geLat != null && geLon != null) {
                     const tClosest = (typeof getEclipseTimeBounds === 'function') ? getEclipseTimeBounds(ec).tClosest : 0;
                     const geUtHours = (ec.t0 || 0) + tClosest - dtHours;
-                    const geCirc = calculateLocalSolarCircumstances(ec, geLat, geLon);
-                    const geAlt = (geCirc && geCirc.maxParams) ? geCirc.maxParams.alt : (ec.sun_alt != null ? ec.sun_alt : 0);
                     gpxParts.push(`  <wpt lat="${geLat.toFixed(5)}" lon="${normalizeLon(geLon).toFixed(5)}">`);
-                    gpxParts.push(`    <ele>${geAlt.toFixed(1)}</ele>`);
                     gpxParts.push(`    <time>${toIsoUtc(geUtHours)}</time>`);
                     gpxParts.push('    <name>Mayor Eclipse (GE)</name>');
                     gpxParts.push(`    <desc>${escapeXml(buildCircText(geLat, geLon, true))}</desc>`);
@@ -4803,10 +4834,7 @@
                 if (geLat != null && geLon != null) {
                     const tClosest = (typeof getEclipseTimeBounds === 'function') ? getEclipseTimeBounds(ec).tClosest : 0;
                     const geUtHours = (ec.t0 || 0) + tClosest - dtHours;
-                    const geCirc = calculateLocalSolarCircumstances(ec, geLat, geLon);
-                    const geAlt = (geCirc && geCirc.maxParams) ? geCirc.maxParams.alt : (ec.sun_alt != null ? ec.sun_alt : 0);
                     gpxParts.push(`  <wpt lat="${geLat.toFixed(5)}" lon="${normalizeLon(geLon).toFixed(5)}">`);
-                    gpxParts.push(`    <ele>${geAlt.toFixed(1)}</ele>`);
                     gpxParts.push(`    <time>${toIsoUtc(geUtHours)}</time>`);
                     gpxParts.push('    <name>Mayor Eclipse (GE)</name>');
                     gpxParts.push(`    <desc>${escapeXml(buildCircText(geLat, geLon, true))}</desc>`);
@@ -4826,9 +4854,7 @@
                         gpxParts.push('    <trkseg>');
                         seg.forEach(p => {
                             const ptUtHours = (ec.t0 || 0) + (p.t || 0) - dtHours;
-                            const sunAlt = getSunAltitude(p.lat, p.lon, p.t || 0);
                             gpxParts.push(`      <trkpt lat="${p.lat.toFixed(5)}" lon="${p.lon.toFixed(5)}">`);
-                            gpxParts.push(`        <ele>${sunAlt.toFixed(1)}</ele>`);
                             gpxParts.push(`        <time>${toIsoUtc(ptUtHours)}</time>`);
                             gpxParts.push('      </trkpt>');
                         });
@@ -6719,7 +6745,21 @@
         }
         window.getTFromDate = getTFromDate;
 
+        let liveClockSyncTimer = null;
+
+        function syncLiveClockTimer() {
+            if (isLiveMode) {
+                if (liveClockSyncTimer === null) {
+                    liveClockSyncTimer = setInterval(checkLiveClockSync, 250);
+                }
+            } else if (liveClockSyncTimer !== null) {
+                clearInterval(liveClockSyncTimer);
+                liveClockSyncTimer = null;
+            }
+        }
+
         function updateLiveBadgeState() {
+            syncLiveClockTimer();
             const badge = getDOM('live-indicator-badge');
             const chkLive = getDOM('chk-live-mode');
             const playButton = getDOM('btn-play-pause') || getDOM('play-btn');
@@ -6750,7 +6790,11 @@
         window.updateLiveBadgeState = updateLiveBadgeState;
 
         function checkLiveClockSync() {
-            if (isLiveMode && currentEclipse) {
+            if (!isLiveMode) {
+                syncLiveClockTimer();
+                return;
+            }
+            if (currentEclipse) {
                 const range = getEclipseTimeRangeMs(currentEclipse);
                 const now = Date.now();
                 const isInside = range && (now >= range.startMs && now <= range.endMs);
@@ -6782,7 +6826,6 @@
         window.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') checkLiveClockSync();
         });
-        setInterval(checkLiveClockSync, 250);
 
         function toggleLiveModeCheckbox(isChecked) {
             if (isChecked) {
@@ -6875,59 +6918,7 @@
             // 2. Lienzo 2D de la vista telescópica
             resizeTelescopicCanvas();
 
-            // 3. Gestión y contención de paneles en la UI
-            const isSmall = window.innerWidth <= 900;
-
-            if (isSmall) {
-                const sidePanel = getDOM('sidebar-panel');
-                const setPanel = getDOM('settings-panel');
-                const limbPanel = getDOM('lunar-limb-panel');
-
-                const sideOpen = sidePanel && !sidePanel.classList.contains('collapsed');
-                const setOpen = setPanel && !setPanel.classList.contains('collapsed');
-                const limbOpen = limbPanel && !limbPanel.classList.contains('collapsed');
-
-                const openPanels = [];
-                if (sideOpen) openPanels.push('sidebar-panel');
-                if (setOpen) openPanels.push('settings-panel');
-                if (limbOpen) openPanels.push('lunar-limb-panel');
-
-                if (openPanels.length > 1) {
-                    smallScreenPanelStack.length = 0;
-                    openPanels.forEach(id => smallScreenPanelStack.push(id));
-                    const activeId = smallScreenPanelStack[smallScreenPanelStack.length - 1];
-                    openPanels.forEach(id => {
-                        if (id !== activeId) {
-                            const p = document.getElementById(id);
-                            if (p) p.classList.add('collapsed');
-                        }
-                    });
-                } else if (openPanels.length === 1) {
-                    if (!smallScreenPanelStack.includes(openPanels[0])) {
-                        smallScreenPanelStack.push(openPanels[0]);
-                    }
-                }
-                resetAllPanelsPositions();
-            } else {
-                // En pantallas > 900px, asegurar que paneles arrastrados no queden fuera del viewport al achicar ventana
-                ['sidebar-panel', 'settings-panel', 'lunar-limb-panel'].forEach(id => {
-                    const p = document.getElementById(id);
-                    if (p && p.style.left) {
-                        const curLeft = parseFloat(p.style.left) || 0;
-                        const curTop = parseFloat(p.style.top) || 0;
-                        const panelW = p.offsetWidth || 340;
-                        const maxLeft = Math.max(10, window.innerWidth - panelW - 10);
-                        const maxTop = Math.max(10, window.innerHeight - 60);
-                        if (curLeft > maxLeft) {
-                            p.style.left = `${maxLeft}px`;
-                        }
-                        if (curTop > maxTop) {
-                            p.style.top = `${maxTop}px`;
-                        }
-                    }
-                });
-            }
-            updateTopNavButtonsState();
+            // 3. La contención de paneles y updateTopNavButtonsState() en resize los gestiona shared_ui_panels.js
             if (currentActiveView === 'telescopic') {
                 renderTelescopicView();
             }

@@ -698,8 +698,8 @@
     </aside>
 
     <!-- SCRIPT PRINCIPAL DE LA APLICACIÓN -->
-    <script src="lunar_observer_manager.js?v=20261208_v2"></script>
     <script src="shared_ui_panels.js?v=20261210_v1"></script>
+    <script src="lunar_observer_manager.js?v=20261208_v2"></script>
     <script src="celestial_sphere_3d.js?v=20260929_v1"></script>
     <script src="lunar_scene_3d.js?v=20261210_v1"></script>
     <script src="lunar_telescopic.js?v=20261210_v2"></script>
@@ -1280,7 +1280,21 @@ END:VCALENDAR`;
             updateLiveBadgeState();
         }
 
+        let liveClockSyncTimer = null;
+
+        function syncLiveClockTimer() {
+            if (isLiveMode) {
+                if (liveClockSyncTimer === null) {
+                    liveClockSyncTimer = setInterval(checkLiveClockSync, 250);
+                }
+            } else if (liveClockSyncTimer !== null) {
+                clearInterval(liveClockSyncTimer);
+                liveClockSyncTimer = null;
+            }
+        }
+
         function updateLiveBadgeState() {
+            syncLiveClockTimer();
             const badge = document.getElementById('live-indicator-badge');
             const chkLive = document.getElementById('chk-live-mode');
             const playBtn = document.getElementById('btn-play-pause');
@@ -1309,7 +1323,11 @@ END:VCALENDAR`;
         }
 
         function checkLiveClockSync() {
-            if (isLiveMode && currentEclipse) {
+            if (!isLiveMode) {
+                syncLiveClockTimer();
+                return;
+            }
+            if (currentEclipse) {
                 const now = Date.now();
                 const isInside = (now >= simStartTimeMs && now <= simEndTimeMs);
                 isPlaying = isInside;
@@ -1328,7 +1346,6 @@ END:VCALENDAR`;
         window.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') checkLiveClockSync();
         });
-        setInterval(checkLiveClockSync, 250);
 
         function toggleLiveModeCheckbox(isChecked) {
             if (isChecked) {

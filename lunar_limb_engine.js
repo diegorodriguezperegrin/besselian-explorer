@@ -54,9 +54,11 @@ function _getDOM(id) {
 
         const _cachedGradients = new Map();
         function getCachedGradient(ctx, type, args, colorStops) {
-            const key = type + '_' + args.map(a => Math.round(a * 10) / 10).join('_');
+            const argsKey = args.map(a => Math.round(a * 10) / 10).join('_');
+            const stopsKey = colorStops.map(s => `${Math.round(s[0] * 1000)}:${s[1]}`).join('|');
+            const key = `${type}_${argsKey}_${stopsKey}`;
             if (!_cachedGradients.has(key)) {
-                if (_cachedGradients.size > 100) _cachedGradients.clear();
+                if (_cachedGradients.size > 150) _cachedGradients.clear();
                 const g = type === 'radial' ? ctx.createRadialGradient(...args) : ctx.createLinearGradient(...args);
                 colorStops.forEach(stop => g.addColorStop(stop[0], stop[1]));
                 _cachedGradients.set(key, g);

@@ -5,9 +5,23 @@
    (z-index dinámico), sincronización de barra superior y pila adaptativa para móviles.
    ========================================================================= */
 
-var getDOM = window.getDOM || function(id) {
-    return document.getElementById(id);
-};
+const _domCache = new Map();
+function getDOM(id) {
+    if (typeof document === 'undefined' || !document.getElementById) return null;
+    const cached = _domCache.get(id);
+    if (cached && cached.isConnected) return cached;
+    const el = document.getElementById(id);
+    if (el) {
+        _domCache.set(id, el);
+    } else {
+        _domCache.delete(id);
+    }
+    return el;
+}
+
+if (typeof window !== 'undefined') {
+    window.getDOM = getDOM;
+}
 
 function _getDOM(id) {
     return getDOM(id);
@@ -483,40 +497,76 @@ function updateTopNavButtonsState() {
             updateTopNavButtonsState();
         }
 
-// Contención y recentrado en redimensionamiento de ventana
-window.addEventListener('resize', () => {
+// Contención, pila adaptativa y recentrado en redimensionamiento de ventana
+function clampPanelPositionToViewport(panel, maxLeft, maxTop) {
+    const rawLeft = parseFloat(panel.style.left);
+    const rawTop = parseFloat(panel.style.top);
+    const curLeft = Number.isFinite(rawLeft) ? rawLeft : (panel.offsetLeft || 0);
+    const curTop = Number.isFinite(rawTop) ? rawTop : (panel.offsetTop || 0);
+    const safeMaxL = Math.max(10, maxLeft);
+    const safeMaxT = Math.max(10, maxTop);
+    if (curLeft > safeMaxL) panel.style.left = `${safeMaxL}px`;
+    if (curTop > safeMaxT) panel.style.top = `${safeMaxT}px`;
+}
+
+function handleSharedPanelsResize() {
     const isSmall = window.innerWidth <= 900;
-    const panelIds = ['sidebar-panel', 'settings-panel', 'lunar-limb-panel', 'playback-dock'];
-    
-    panelIds.forEach(id => {
-        const p = _getDOM(id);
-        if (!p || p.classList.contains('collapsed')) return;
-        
-        if (isSmall) {
-            if (id === 'playback-dock' && p.classList.contains('is-user-dragged')) {
-                const maxL = Math.max(10, window.innerWidth - p.offsetWidth - 10);
-                const maxT = Math.max(10, window.innerHeight - p.offsetHeight - 10);
-                if (p.offsetLeft > maxL) p.style.left = `${maxL}px`;
-                if (p.offsetTop > maxT) p.style.top = `${maxT}px`;
-                return;
+
+    if (isSmall) {
+        const openPanels = smallScreenPanels.filter(id => {
+            const p = _getDOM(id);
+            return p && !p.classList.contains('collapsed');
+        });
+
+        if (openPanels.length > 1) {
+            smallScreenPanelStack.length = 0;
+            openPanels.forEach(id => smallScreenPanelStack.push(id));
+            const activeId = smallScreenPanelStack[smallScreenPanelStack.length - 1];
+            openPanels.forEach(id => {
+                if (id !== activeId) {
+                    const p = _getDOM(id);
+                    if (p) p.classList.add('collapsed');
+                }
+            });
+        } else if (openPanels.length === 1) {
+            if (!smallScreenPanelStack.includes(openPanels[0])) {
+                smallScreenPanelStack.push(openPanels[0]);
             }
-            p.style.left = '';
-            p.style.top = '';
-            p.style.right = '';
-            p.style.bottom = '';
-            p.style.margin = '';
-            p.style.transform = '';
-        } else {
-            if (id === 'playback-dock' && !p.style.top) return;
-            const maxL = Math.max(10, window.innerWidth - p.offsetWidth - 10);
-            const maxT = Math.max(10, window.innerHeight - (id === 'playback-dock' ? p.offsetHeight + 10 : 60));
-            if (p.offsetLeft > maxL) p.style.left = `${maxL}px`;
-            if (p.offsetTop > maxT) p.style.top = `${maxT}px`;
         }
-    });
-    
+
+        smallScreenPanels.forEach(id => resetPanelDefaultPosition(id));
+
+        const dock = _getDOM('playback-dock');
+        if (dock && !dock.classList.contains('collapsed')) {
+            if (dock.classList.contains('is-user-dragged')) {
+                clampPanelPositionToViewport(
+                    dock,
+                    window.innerWidth - (dock.offsetWidth || 0) - 10,
+                    window.innerHeight - (dock.offsetHeight || 0) - 10
+                );
+            } else {
+                resetPanelDefaultPosition('playback-dock');
+            }
+        }
+    } else {
+        ['sidebar-panel', 'settings-panel', 'lunar-limb-panel', 'playback-dock'].forEach(id => {
+            const p = _getDOM(id);
+            if (!p || p.classList.contains('collapsed')) return;
+            const isDragged = p.classList.contains('is-user-dragged') || Boolean(id === 'playback-dock' ? p.style.top : p.style.left);
+            if (!isDragged) return;
+
+            const panelW = p.offsetWidth || 340;
+            const panelH = p.offsetHeight || 60;
+            const maxL = window.innerWidth - panelW - 10;
+            const maxT = window.innerHeight - (id === 'playback-dock' ? panelH + 10 : 60);
+            clampPanelPositionToViewport(p, maxL, maxT);
+        });
+    }
+
     updateTopNavButtonsState();
-});
+}
+
+window.addEventListener('resize', handleSharedPanelsResize);
 
 // Exposición global en window
 if (typeof window !== 'undefined') {

@@ -4,12 +4,6 @@
    celestes (Sol, Tierra, Luna, atmósfera, conos de sombra y marcadores).
    ========================================================================= */
 
-if (typeof window !== 'undefined' && typeof window.getDOM !== 'function') {
-    window.getDOM = function(id) {
-        return document.getElementById(id);
-    };
-}
-
 function _getDOM(id) {
     return (typeof getDOM === 'function') ? getDOM(id) : document.getElementById(id);
 }
@@ -2447,7 +2441,7 @@ var cloudsMesh = null;
         let _lastPhaseHtml = null;
         let _lastSliderVal = -999999;
         let _lastOrbitEclipseCat = null;
-        let _sceneActiveContactRowId = null;
+        window._sceneActiveContactRowId = undefined;
         let _sceneActiveLimbRowId = null;
 
         const _MAX_UMBRA_FAN_VERTICES = 512 * 3; // Hasta 512 triángulos subdivididos esféricamente
@@ -3206,22 +3200,30 @@ var cloudsMesh = null;
                     }
                 }
                 const targetRowId = closestKey ? `row-contact-${closestKey}` : null;
-                if (targetRowId !== _sceneActiveContactRowId) {
-                    if (_sceneActiveContactRowId) {
-                        const prevRow = getDOM(_sceneActiveContactRowId);
+                if (targetRowId !== window._sceneActiveContactRowId) {
+                    const tbody = getDOM('observer-contacts-tbody');
+                    if (tbody) {
+                        tbody.querySelectorAll('tr.active').forEach(r => r.classList.remove('active'));
+                    } else if (window._sceneActiveContactRowId) {
+                        const prevRow = getDOM(window._sceneActiveContactRowId);
                         if (prevRow) prevRow.classList.remove('active');
                     }
                     if (targetRowId) {
                         const newRow = getDOM(targetRowId);
                         if (newRow) newRow.classList.add('active');
                     }
-                _sceneActiveContactRowId = targetRowId;
+                    window._sceneActiveContactRowId = targetRowId;
+                }
+            } else if (window._sceneActiveContactRowId !== null) {
+                const tbody = getDOM('observer-contacts-tbody');
+                if (tbody) {
+                    tbody.querySelectorAll('tr.active').forEach(r => r.classList.remove('active'));
+                } else if (window._sceneActiveContactRowId) {
+                    const prevRow = getDOM(window._sceneActiveContactRowId);
+                    if (prevRow) prevRow.classList.remove('active');
+                }
+                window._sceneActiveContactRowId = null;
             }
-        } else if (_sceneActiveContactRowId) {
-            const prevRow = getDOM(_sceneActiveContactRowId);
-            if (prevRow) prevRow.classList.remove('active');
-            _sceneActiveContactRowId = null;
-        }
 
         // Iluminar fila activa en la tabla del perfil del limbo lunar (C2', C3')
         if (localCircumstancesCache) {
