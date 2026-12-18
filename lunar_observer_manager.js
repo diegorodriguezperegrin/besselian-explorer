@@ -334,11 +334,30 @@ function _getDOM(id) {
             );
         }
 
+        let _lunarTzLookupSeq = 0;
+
         function updateObserverPosition(lat, lon, name, tz) {
             currentObserver.lat = lat;
             currentObserver.lon = lon;
             if (name) currentObserver.name = name;
-            currentObserver.tz = tz;
+            currentObserver.tz = (typeof resolveObserverTimeZone === 'function')
+                ? resolveObserverTimeZone(lat, lon, tz)
+                : (tz || 'UTC');
+
+            const tzSeq = ++_lunarTzLookupSeq;
+            if (!tz && typeof fetchTimeZoneForCoords === 'function') {
+                fetchTimeZoneForCoords(lat, lon).then((resolvedTz) => {
+                    if (tzSeq !== _lunarTzLookupSeq || !resolvedTz || resolvedTz === currentObserver.tz) return;
+                    currentObserver.tz = resolvedTz;
+                    updateObserverHeaderTz();
+                    if (currentEclipse) {
+                        renderLocalLunarCircumstances();
+                    }
+                    updateTimeUI();
+                    if (currentActiveView === 'telescopic') renderTelescopicView();
+                    scene3DNeedsRender = true;
+                }).catch(() => {});
+            }
 
             if (observerMarkerGroup3D) {
                 observerMarkerGroup3D.position.copy(latLngToVector3(lat, lon, EARTH_RADIUS * 1.004));
@@ -496,12 +515,12 @@ function _getDOM(id) {
             if (typeof requestRender3D === 'function') requestRender3D();
         }
 
-        function showGlobe3DPopup(lat, lon, locationName = null) {
+        function showGlobe3DPopup(lat, lon, locationName = null, tz = null) {
             const popupEl = document.getElementById('globe-3d-popup');
             const contentEl = document.getElementById('globe-3d-popup-content');
             if (!popupEl || !contentEl) return;
 
-            contentEl.innerHTML = buildGlobe3DPopupHtml(lat, lon, locationName);
+            contentEl.innerHTML = buildGlobe3DPopupHtml(lat, lon, locationName, tz);
 
             isGlobePopupOpen = true;
             popupEl.style.display = 'block';
@@ -545,23 +564,23 @@ function _getDOM(id) {
             popupEl.style.top = `${Math.round(screenY)}px`;
         }
 
-        function inspectGlobeLocation(lat, lon, locationName = null, autoSetObserver = false, localPoint = null) {
+        function inspectGlobeLocation(lat, lon, locationName = null, autoSetObserver = false, localPoint = null, tz = null) {
             if (autoSetObserver) {
                 const coordsStr = formatLatLonString(lat, lon, 4);
-                updateObserverPosition(lat, lon, locationName || coordsStr, null);
+                updateObserverPosition(lat, lon, locationName || coordsStr, tz);
             }
 
             if (!localPoint && typeof latLngToVector3 === 'function') {
                 localPoint = latLngToVector3(lat, lon, EARTH_RADIUS * 1.004);
             }
             activeGlobePopupPoint = localPoint ? localPoint.clone() : null;
-            lastInspectedLocation3D = { lat, lon, locationName };
+            lastInspectedLocation3D = { lat, lon, locationName, tz: tz || null };
             isGlobePopupOpen = true;
 
-            showGlobe3DPopup(lat, lon, locationName);
+            showGlobe3DPopup(lat, lon, locationName, tz);
         }
 
-        function buildGlobe3DPopupHtml(lat, lon, locationName = null) {
+        function buildGlobe3DPopupHtml(lat, lon, locationName = null, tz = null) {
             const ec = currentEclipse;
             const latStr = `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}`;
             const lonStr = `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'O'}`;
@@ -677,16 +696,16 @@ function _getDOM(id) {
                         </tbody>
                     </table>
 
-                    <button type="button" class="btn-set-obs-map" onclick="setAsActiveObserver(${lat}, ${lon}, '${safeName}')" style="width: 100%; height: 28px; background: ${btnBg}; border: 1px solid ${btnBorder}; border-radius: 6px; color: ${btnColor}; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; margin-top: 4px; ${isCurrentObs ? 'pointer-events: none;' : ''}">
+                    <button type="button" class="btn-set-obs-map" onclick="setAsActiveObserver(${lat}, ${lon}, '${safeName}', ${tz ? `'${String(tz).replace(/'/g, "\\'")}'` : 'null'})" style="width: 100%; height: 28px; background: ${btnBg}; border: 1px solid ${btnBorder}; border-radius: 6px; color: ${btnColor}; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; margin-top: 4px; ${isCurrentObs ? 'pointer-events: none;' : ''}">
                         ${btnText}
                     </button>
                 </div>
             `;
         }
 
-        function setAsActiveObserver(lat, lon, name = null) {
+        function setAsActiveObserver(lat, lon, name = null, explicitTz = null) {
             let matchedPreset = null;
-            if (!name) {
+            if (!name || !explicitTz) {
                 for (const p of OBSERVER_PRESETS) {
                     const dLat = (p.lat - lat) * 111.0;
                     const dLon = (p.lon - lon) * 111.0 * Math.cos(lat * RAD);
@@ -697,7 +716,7 @@ function _getDOM(id) {
                 }
             }
             const finalName = name || (matchedPreset ? matchedPreset.name : formatLatLonString(lat, lon, 2));
-            const tz = matchedPreset ? matchedPreset.tz : (currentObserver.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+            const tz = explicitTz || (matchedPreset ? matchedPreset.tz : null);
 
             const input = document.getElementById('observer-location-input');
             if (input) input.value = finalName;
@@ -1048,8 +1067,9 @@ function _getDOM(id) {
 
             matchedPresets.forEach(preset => {
                 const safeName = (preset.name || '').replace(/'/g, "\\'");
+                const safeTzArg = preset.tz ? `'${String(preset.tz).replace(/'/g, "\\'")}'` : 'null';
                 html += `
-                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${preset.lat}, ${preset.lon}, '${safeName}')" style="background: rgba(56, 189, 248, 0.08);">
+                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${preset.lat}, ${preset.lon}, '${safeName}', ${safeTzArg})" style="background: rgba(56, 189, 248, 0.08);">
                         <i class="fa-solid fa-star" style="color: #facc15; font-size: 0.80rem; flex-shrink: 0;"></i>
                         <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                             <div style="font-weight: 600; color: #f8fafc;">${preset.name}</div>
@@ -1067,8 +1087,9 @@ function _getDOM(id) {
                 const lon = f.geometry.coordinates[0];
                 const lat = f.geometry.coordinates[1];
                 const safeName = name.replace(/'/g, "\\'");
+                const safeTzArg = props.tz ? `'${String(props.tz).replace(/'/g, "\\'")}'` : 'null';
                 html += `
-                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${lat}, ${lon}, '${safeName}')">
+                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${lat}, ${lon}, '${safeName}', ${safeTzArg})">
                         <i class="fa-solid fa-location-dot" style="color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;"></i>
                         <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                             <div style="font-weight: 600; color: #f8fafc;">${name}</div>
@@ -1086,7 +1107,7 @@ function _getDOM(id) {
             dropdown.style.display = 'block';
         }
 
-        function select3DSearchResult(lat, lon, name) {
+        function select3DSearchResult(lat, lon, name, tz = null) {
             const dropdown = document.getElementById('space-3d-search-dropdown');
             const input = document.getElementById('space-3d-search-input');
             if (dropdown) dropdown.style.display = 'none';
@@ -1095,7 +1116,7 @@ function _getDOM(id) {
             if (typeof recenterEarth === 'function') {
                 recenterEarth(lat, lon);
             }
-            inspectGlobeLocation(lat, lon, name, false);
+            inspectGlobeLocation(lat, lon, name, false, null, tz);
             collapseLocationSearch();
         }
 

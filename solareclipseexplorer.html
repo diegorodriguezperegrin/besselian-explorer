@@ -97,7 +97,7 @@
     <script src="solar_eclipses_c21.js?v=20261210_v1"></script>
     <!-- Matriz Altimétrica Discreta LOLA LRO (720 puntos / 0.5°) -->
     <script src="lunar_limb_lola_data.js"></script>
-    <script src="observer_locations.js?v=20261217_v4"></script>
+    <script src="observer_locations.js?v=20261218_v1"></script>
     <script src="route_eclipse_2026_08_12.js"></script>
     <script src="route_eclipse_2027_08_02.js"></script>
     <script src="route_eclipse_2028_01_26.js"></script>
@@ -1587,7 +1587,7 @@
     <script src="besselian_engine.js?v=20261208_v7"></script>
     <script src="celestial_sphere_3d.js?v=20261209_v2"></script>
     <script src="solar_scene_3d.js?v=20261218_v2"></script>
-    <script src="eclipse_map_2d.js?v=20261217_v2"></script>
+    <script src="eclipse_map_2d.js?v=20261218_v1"></script>
     <script src="terrain_elevation_profile.js?v=20261209_v1"></script>
     <script>
         // RAD y DEG definidos en besselian_engine.js; getDOM definido en shared_ui_panels.js
@@ -1613,6 +1613,7 @@
             manualElev: false
         };
         let _elevLookupSeq = 0;
+        let _tzLookupSeq = 0;
         let selectedLocation = { ...currentObserver };
         window.selectedLocation = selectedLocation;
         var currentActiveView = '3d'; // '3d' | 'telescopic' | 'route'
@@ -1945,7 +1946,24 @@
             currentObserver.lon = lon;
             const dmsCoordsStr = `${formatCoordDms(lat, true)} · ${formatCoordDms(lon, false)}`;
             currentObserver.name = (name && name !== 'Personalizado') ? name : dmsCoordsStr;
-            currentObserver.tz = tz || getTimeZoneFromLon(lon);
+            currentObserver.tz = (typeof resolveObserverTimeZone === 'function')
+                ? resolveObserverTimeZone(lat, lon, tz)
+                : (tz || getTimeZoneFromLon(lon));
+
+            const tzSeq = ++_tzLookupSeq;
+            if (!tz && typeof fetchTimeZoneForCoords === 'function') {
+                fetchTimeZoneForCoords(lat, lon).then((resolvedTz) => {
+                    if (tzSeq !== _tzLookupSeq || activeExtremeMode || !resolvedTz || resolvedTz === currentObserver.tz) return;
+                    currentObserver.tz = resolvedTz;
+                    if (selectedLocation) selectedLocation.tz = resolvedTz;
+                    updateObserverHeaderTz();
+                    if (currentEclipse) {
+                        renderLocalSolarCircumstances();
+                        updateShadowAtTime(simCurrentT);
+                    }
+                    requestRender();
+                }).catch(() => {});
+            }
 
             const lookupSeq = ++_elevLookupSeq;
             if (elev != null && isFinite(elev)) {
@@ -2293,7 +2311,7 @@
         }
         window.closeGlobe3DPopup = closeGlobe3DPopup;
 
-        function showGlobe3DPopup(lat, lon, locationName = null, elevMeters = null) {
+        function showGlobe3DPopup(lat, lon, locationName = null, elevMeters = null, tz = null) {
             const popupEl = getDOM('globe-3d-popup');
             const contentEl = getDOM('globe-3d-popup-content');
             if (!popupEl || !contentEl) return;
@@ -2311,9 +2329,9 @@
                 : null;
 
             if (typeof EclipseMap2D !== 'undefined' && typeof EclipseMap2D.buildNasaPopupHtml === 'function') {
-                contentEl.innerHTML = EclipseMap2D.buildNasaPopupHtml(lat, lon, circ, locationName, currentEclipse);
+                contentEl.innerHTML = EclipseMap2D.buildNasaPopupHtml(lat, lon, circ, locationName, currentEclipse, tz);
             } else if (typeof buildNasaPopupHtml === 'function') {
-                contentEl.innerHTML = buildNasaPopupHtml(lat, lon, circ, locationName, currentEclipse);
+                contentEl.innerHTML = buildNasaPopupHtml(lat, lon, circ, locationName, currentEclipse, tz);
             }
 
             isGlobePopupOpen = true;
@@ -2360,21 +2378,21 @@
         }
         window.updateGlobe3DPopupPosition = updateGlobe3DPopupPosition;
 
-        function inspectGlobeLocation(lat, lon, locationName = null, autoSetObserver = false, localPoint = null, elevMeters = null) {
+        function inspectGlobeLocation(lat, lon, locationName = null, autoSetObserver = false, localPoint = null, elevMeters = null, tz = null) {
             if (autoSetObserver) {
                 clearObserverExtremeMode();
                 const coordsStr = formatLatLonString(lat, lon, 4);
-                updateObserverPosition(lat, lon, locationName || coordsStr, null, elevMeters);
+                updateObserverPosition(lat, lon, locationName || coordsStr, tz, elevMeters);
             }
 
             if (!localPoint && typeof latLngToVector3 === 'function') {
                 localPoint = latLngToVector3(lat, lon, EARTH_RADIUS * 1.004);
             }
             activeGlobePopupPoint = localPoint ? localPoint.clone() : null;
-            lastInspectedLocation3D = { lat, lon, locationName };
+            lastInspectedLocation3D = { lat, lon, locationName, tz: tz || null };
             isGlobePopupOpen = true;
 
-            showGlobe3DPopup(lat, lon, locationName, elevMeters);
+            showGlobe3DPopup(lat, lon, locationName, elevMeters, tz);
         }
         window.inspectGlobeLocation = inspectGlobeLocation;
 
@@ -2611,7 +2629,7 @@
         }
         window.select3DSearchCoords = select3DSearchCoords;
 
-        function select3DSearchResult(lat, lon, name, elev = null) {
+        function select3DSearchResult(lat, lon, name, elev = null, tz = null) {
             const dropdown = getDOM('space-3d-search-dropdown');
             const input = getDOM('space-3d-search-input');
             if (dropdown) dropdown.style.display = 'none';
@@ -2620,7 +2638,7 @@
             if (typeof recenterEarth === 'function') {
                 recenterEarth(lat, lon);
             }
-            inspectGlobeLocation(lat, lon, name, false, null, elev);
+            inspectGlobeLocation(lat, lon, name, false, null, elev, tz);
             collapseLocationSearch();
         }
         window.select3DSearchResult = select3DSearchResult;
@@ -3012,13 +3030,13 @@
                     : null;
                 const targetLoc = mapLoc || (isGlobePopupOpen ? lastInspectedLocation3D : null);
                 if (targetLoc) {
-                    inspectGlobeLocation(targetLoc.lat, targetLoc.lon, targetLoc.name || targetLoc.locationName, false);
+                    inspectGlobeLocation(targetLoc.lat, targetLoc.lon, targetLoc.name || targetLoc.locationName, false, null, null, targetLoc.tz || null);
                 }
             } else {
                 // Si cambiamos a Mapa y había una inspección abierta en 3D, abrirla en Mapa
                 if (mode === 'map' && isGlobePopupOpen && lastInspectedLocation3D) {
                     if (typeof EclipseMap2D !== 'undefined' && typeof EclipseMap2D.inspectLocation === 'function') {
-                        EclipseMap2D.inspectLocation(lastInspectedLocation3D.lat, lastInspectedLocation3D.lon, lastInspectedLocation3D.locationName, false);
+                        EclipseMap2D.inspectLocation(lastInspectedLocation3D.lat, lastInspectedLocation3D.lon, lastInspectedLocation3D.locationName, false, null, lastInspectedLocation3D.tz || null);
                     }
                 }
                 // Ocultar temporalmente el elemento 3D sin borrar los datos inspeccionados

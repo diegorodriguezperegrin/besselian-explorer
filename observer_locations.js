@@ -408,6 +408,60 @@ function dedupeLocationFeatures(features, matchedPresets = []) {
     });
 }
 
+const _coordTzCache = new Map();
+
+/**
+ * Resuelve de forma síncrona el huso horario IANA para una coordenada:
+ * usa el `tz` explícito si existe; si no, el preset más cercano (< 45 km);
+ * y en último término el huso solar aproximado por longitud.
+ */
+function resolveObserverTimeZone(lat, lon, explicitTz = null) {
+    if (explicitTz && typeof explicitTz === 'string' && explicitTz.trim()) {
+        return explicitTz.trim();
+    }
+    if (lat != null && lon != null && isFinite(lat) && isFinite(lon)) {
+        const cosLat = Math.cos(lat * Math.PI / 180);
+        let bestDist = Infinity;
+        let bestTz = null;
+        for (let i = 0; i < OBSERVER_LOCATIONS_CATALOG.length; i++) {
+            const p = OBSERVER_LOCATIONS_CATALOG[i];
+            if (!p || !p.tz) continue;
+            const dKm = Math.hypot((p.lat - lat) * 111.0, (p.lon - lon) * 111.0 * cosLat);
+            if (dKm < 45 && dKm < bestDist) {
+                bestDist = dKm;
+                bestTz = p.tz;
+            }
+        }
+        if (bestTz) return bestTz;
+        const offsetHours = Math.round(lon / 15);
+        if (offsetHours === 0) return 'UTC';
+        const sign = offsetHours > 0 ? '-' : '+';
+        return `Etc/GMT${sign}${Math.abs(offsetHours)}`;
+    }
+    return 'UTC';
+}
+
+/**
+ * Consulta asíncrona del huso horario IANA real para coordenadas libres (Open-Meteo).
+ */
+async function fetchTimeZoneForCoords(lat, lon) {
+    if (lat == null || lon == null || !isFinite(lat) || !isFinite(lon)) return null;
+    const gridKey = `${(Math.round(lat * 4) / 4).toFixed(2)},${(Math.round(lon * 4) / 4).toFixed(2)}`;
+    if (_coordTzCache.has(gridKey)) {
+        return _coordTzCache.get(gridKey);
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+    try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&timezone=auto&forecast_days=1`;
+        const data = await _fetchJsonWithTimeout(url, 3000);
+        if (data && typeof data.timezone === 'string' && data.timezone && data.timezone !== 'GMT') {
+            _coordTzCache.set(gridKey, data.timezone);
+            return data.timezone;
+        }
+    } catch (_) {}
+    return null;
+}
+
 /**
  * Renderiza los resultados de búsqueda combinando presets locales y geocoder (construcción DOM segura)
  */
@@ -455,7 +509,7 @@ function renderLocationSearchResults(dropdown, options = {}) {
         return;
     }
 
-    const buildItem = (lat, lon, titleText, subtitleText, elevVal, isPreset) => {
+    const buildItem = (lat, lon, titleText, subtitleText, elevVal, tzVal, isPreset) => {
         const item = document.createElement('div');
         item.className = itemClassName;
         if (itemBaseStyle) {
@@ -486,7 +540,7 @@ function renderLocationSearchResults(dropdown, options = {}) {
         textWrap.append(titleEl, subEl);
         item.append(icon, textWrap);
         item.addEventListener('click', () => {
-            if (typeof onSelect === 'function') onSelect(lat, lon, titleText, elevVal);
+            if (typeof onSelect === 'function') onSelect(lat, lon, titleText, elevVal, tzVal);
         });
         return item;
     };
@@ -495,7 +549,7 @@ function renderLocationSearchResults(dropdown, options = {}) {
         const elevVal = (preset.elev != null && isFinite(preset.elev)) ? Math.round(preset.elev) : null;
         const elevTag = (elevVal != null) ? ` · ${elevVal} m` : '';
         const subtitle = `Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°${elevTag}`;
-        dropdown.appendChild(buildItem(preset.lat, preset.lon, preset.name || '', subtitle, elevVal, true));
+        dropdown.appendChild(buildItem(preset.lat, preset.lon, preset.name || '', subtitle, elevVal, preset.tz || null, true));
     });
 
     (features || []).forEach(f => {
@@ -506,7 +560,7 @@ function renderLocationSearchResults(dropdown, options = {}) {
         const lon = f.geometry.coordinates[0];
         const lat = f.geometry.coordinates[1];
         const elevVal = (props.elev != null && isFinite(props.elev)) ? Math.round(props.elev) : null;
-        dropdown.appendChild(buildItem(lat, lon, name, context, elevVal, false));
+        dropdown.appendChild(buildItem(lat, lon, name, context, elevVal, props.tz || null, false));
     });
 
     if (isLoading) {
@@ -532,6 +586,8 @@ if (typeof window !== 'undefined') {
     window.parseCoordinatesInput = parseCoordinatesInput;
     window.dedupeLocationFeatures = dedupeLocationFeatures;
     window.renderLocationSearchResults = renderLocationSearchResults;
+    window.resolveObserverTimeZone = resolveObserverTimeZone;
+    window.fetchTimeZoneForCoords = fetchTimeZoneForCoords;
 }
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = OBSERVER_LOCATIONS_CATALOG;
@@ -540,4 +596,6 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports.parseCoordinatesInput = parseCoordinatesInput;
     module.exports.dedupeLocationFeatures = dedupeLocationFeatures;
     module.exports.renderLocationSearchResults = renderLocationSearchResults;
+    module.exports.resolveObserverTimeZone = resolveObserverTimeZone;
+    module.exports.fetchTimeZoneForCoords = fetchTimeZoneForCoords;
 }

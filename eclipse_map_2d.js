@@ -786,7 +786,7 @@ const EclipseMap2D = (() => {
     /**
      * Inspecciona una ubicación concreta (por clic o búsqueda) y muestra el cuadro estilo NASA
      */
-    function inspectLocation(lat, lng, locationName = null, autoSetObserver = false, elevMeters = null) {
+    function inspectLocation(lat, lng, locationName = null, autoSetObserver = false, elevMeters = null, tz = null) {
         const activeEclipse = currentEclipse || (typeof window !== 'undefined' && window.currentEclipse) || null;
         if (!map || !activeEclipse) return;
 
@@ -817,17 +817,18 @@ const EclipseMap2D = (() => {
             if (typeof clearObserverExtremeMode === 'function') {
                 clearObserverExtremeMode();
             }
-            updateObserverPosition(normLat, normLng, defaultName);
+            updateObserverPosition(normLat, normLng, defaultName, tz, elevMeters);
             setObserverMarker(normLat, normLng, defaultName);
         }
 
-        currentInspectedLocation = { lat: normLat, lon: normLng, name: locationName };
+        currentInspectedLocation = { lat: normLat, lon: normLng, name: locationName, tz: tz || null };
         if (typeof window !== 'undefined') {
             const isPure = typeof window.isPureCoordinates === 'function' ? window.isPureCoordinates(locationName) : false;
             window.selectedLocation = {
                 lat: normLat,
                 lon: normLng,
-                name: (locationName && !isPure) ? locationName : null
+                name: (locationName && !isPure) ? locationName : null,
+                tz: tz || null
             };
             if (typeof selectedLocation !== 'undefined') {
                 selectedLocation = window.selectedLocation;
@@ -835,7 +836,7 @@ const EclipseMap2D = (() => {
         }
 
         // Construir contenido HTML del popup interactivo estilo NASA
-        const popupContent = buildNasaPopupHtml(normLat, normLng, circ, locationName);
+        const popupContent = buildNasaPopupHtml(normLat, normLng, circ, locationName, null, tz);
 
         L.popup({
             offset: [0, -10],
@@ -852,7 +853,7 @@ const EclipseMap2D = (() => {
     /**
      * Construye el popup HTML detallado estilo NASA unificado con el panel lateral
      */
-    function buildNasaPopupHtml(lat, lon, circ, locationName, eclipse = null) {
+    function buildNasaPopupHtml(lat, lon, circ, locationName, eclipse = null, tz = null) {
         const activeEclipse = eclipse || currentEclipse || (typeof window !== 'undefined' && window.currentEclipse) || null;
         const latStr = `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}`;
         const lonStr = `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'O'}`;
@@ -944,6 +945,7 @@ const EclipseMap2D = (() => {
             ? ` · ${Math.round(circ.elevMeters)} m` : '';
 
         const btnElevArg = (circ && circ._explicitElev != null) ? circ._explicitElev : 'null';
+        const btnTzArg = tz ? `'${String(tz).replace(/'/g, "\\'")}'` : 'null';
 
         return `
             <div class="nasa-popup-inner ${obsClass}" style="font-family: var(--font-body, system-ui); width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 0; margin: 0;">
@@ -977,7 +979,7 @@ const EclipseMap2D = (() => {
                     </tbody>
                 </table>
 
-                <button type="button" class="btn-set-obs-map" onclick="EclipseMap2D.setAsActiveObserver(${lat}, ${lon}, '${(locationName || '').replace(/'/g, "\\'")}', ${btnElevArg})" style="width: 100%; height: 28px; background: ${btnBg}; border: 1px solid ${btnBorder}; border-radius: 6px; color: ${btnColor}; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; margin-top: 4px; ${isCurrentObs ? 'pointer-events: none;' : ''}">
+                <button type="button" class="btn-set-obs-map" onclick="EclipseMap2D.setAsActiveObserver(${lat}, ${lon}, '${(locationName || '').replace(/'/g, "\\'")}', ${btnElevArg}, ${btnTzArg})" style="width: 100%; height: 28px; background: ${btnBg}; border: 1px solid ${btnBorder}; border-radius: 6px; color: ${btnColor}; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; margin-top: 4px; ${isCurrentObs ? 'pointer-events: none;' : ''}">
                     ${btnText}
                 </button>
             </div>
@@ -1048,20 +1050,21 @@ const EclipseMap2D = (() => {
     /**
      * Fija la coordenada como observador de la aplicación global
      */
-    function setAsActiveObserver(lat, lon, name = null, elevMeters = null) {
+    function setAsActiveObserver(lat, lon, name = null, elevMeters = null, tz = null) {
         const finalName = name || `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'O'}`;
         if (typeof clearObserverExtremeMode === 'function') {
             clearObserverExtremeMode();
         }
         if (typeof updateObserverPosition === 'function') {
-            updateObserverPosition(lat, lon, finalName, null, elevMeters);
+            updateObserverPosition(lat, lon, finalName, tz, elevMeters);
         }
         if (typeof window !== 'undefined') {
             const isPure = typeof window.isPureCoordinates === 'function' ? window.isPureCoordinates(finalName) : false;
             window.selectedLocation = {
                 lat,
                 lon,
-                name: !isPure ? finalName : null
+                name: !isPure ? finalName : null,
+                tz: tz || (typeof currentObserver !== 'undefined' && currentObserver ? currentObserver.tz : null)
             };
             if (typeof selectedLocation !== 'undefined') {
                 selectedLocation = window.selectedLocation;
@@ -1507,7 +1510,7 @@ const EclipseMap2D = (() => {
     /**
      * Selecciona un resultado del buscador y vuela hacia él
      */
-    function selectSearchResult(lat, lon, name, elev = null) {
+    function selectSearchResult(lat, lon, name, elev = null, tz = null) {
         const dropdown = document.getElementById('map-search-dropdown');
         const input = document.getElementById('map-search-input');
         if (dropdown) dropdown.style.display = 'none';
@@ -1518,7 +1521,8 @@ const EclipseMap2D = (() => {
             window.selectedLocation = {
                 lat,
                 lon,
-                name: (name && !isPure) ? name : null
+                name: (name && !isPure) ? name : null,
+                tz: tz || null
             };
             if (typeof selectedLocation !== 'undefined') {
                 selectedLocation = window.selectedLocation;
@@ -1531,7 +1535,7 @@ const EclipseMap2D = (() => {
         if (map) {
             map.flyTo([lat, lon], 12, { duration: 1.2 });
             setTimeout(() => {
-                inspectLocation(lat, lon, name, false, elev);
+                inspectLocation(lat, lon, name, false, elev, tz);
             }, 1200);
         }
     }
