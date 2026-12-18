@@ -1165,7 +1165,7 @@
             // Celestial Coordinate Grid — centered on Sun (origin), latitude 0 = Ecliptic
             celestialGrid = createCelestialGrid();
             celestialGrid.visible = showHelpers.celestialGrid;
-            celestialGrid.material.opacity = parseFloat(document.getElementById('slider-grid-brightness')?.value || 0.15);
+            celestialGrid.material.opacity = 0.2;
             scene.add(celestialGrid);
             
             // Ecliptic Plane Mesh (Soft infinite fading gradient glow)
@@ -1269,7 +1269,7 @@
             axisProjectionLine.visible = showHelpers.axisProjectionLine;
             scene.add(axisProjectionLine);
 
-            const gridOpacity = parseFloat(document.getElementById('slider-grid-brightness')?.value || 0.15);
+            const gridOpacity = 0.2;
             celestialPrecessionCircle.material.opacity = Math.min(1.0, gridOpacity * 2.5);
             celestialPrecessionCross.material.opacity = Math.min(1.0, gridOpacity * 5.0);
 
@@ -1347,7 +1347,9 @@
             // GridHelper 3D vectorial en el plano horizontal Y = 0 (Eclíptica)
             const gridHelper = new THREE.GridHelper(3600, 600, 0xfacc15, 0xa16207);
             gridHelper.material.transparent = true;
-            gridHelper.material.opacity = 0.35;
+            const eclipticSlider = document.getElementById('slider-ecliptic-intensity');
+            const initOpacity = eclipticSlider ? parseFloat(eclipticSlider.value) : 0.35;
+            gridHelper.material.opacity = Number.isFinite(initOpacity) ? initOpacity : 0.35;
             gridHelper.material.depthWrite = false;
 
             // Inyección GLSL: Difumina la opacidad de las líneas con la distancia radial desde el centro (0,0,0)

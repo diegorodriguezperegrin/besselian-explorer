@@ -32,10 +32,10 @@
     <!-- Tokens de diseño compartidos -->
     <link rel="stylesheet" href="shared.css">
 
-    <link rel="stylesheet" href="simulador3d.css?v=20261218_v1">
+    <link rel="stylesheet" href="simulador3d.css?v=20261218_v2">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_sol_tierra_luna.js?v=20261218_v1" defer></script>
+    <script src="i18n_sol_tierra_luna.js?v=20261218_v4" defer></script>
 
 </head>
 <body>
@@ -284,10 +284,13 @@
                     <button type="button" class="btn" id="btn-clear-trails" onclick="clearTrajectoryTrails()" style="padding: 2px 8px; font-size: 0.7rem; opacity: 0.45;" disabled>🧹 Limpiar trazos</button>
                 </div>
 
-                <label class="checkbox-row">
-                    <input type="checkbox" id="check-show-ecliptic-plane" checked onchange="toggleHelper('eclipticPlane', this.checked)">
-                    <span>Plano eclíptico (malla)</span>
-                </label>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                    <label class="checkbox-row" style="flex: 1; min-width: 0;">
+                        <input type="checkbox" id="check-show-ecliptic-plane" checked onchange="toggleHelper('eclipticPlane', this.checked)">
+                        <span>Plano eclíptico</span>
+                    </label>
+                    <input type="range" id="slider-ecliptic-intensity" min="0.05" max="1.0" step="0.05" value="0.35" class="mini-layer-slider" oninput="updateEclipticIntensity(this.value)" title="Intensidad y brillo del plano eclíptico" aria-label="Intensidad del plano eclíptico">
+                </div>
 
                 <label class="checkbox-row">
                     <input type="checkbox" id="check-show-axes" checked onchange="toggleHelper('axes', this.checked)">
@@ -296,14 +299,8 @@
 
                 <label class="checkbox-row">
                     <input type="checkbox" id="check-show-grid" checked onchange="toggleHelper('celestialGrid', this.checked)">
-                    <span>Bóveda celeste</span>
+                    <span>Red astronómica</span>
                 </label>
-
-                <div class="control-row" style="margin-top: 0.15rem; margin-bottom: 0.25rem;">
-                    <span class="control-label">Brillo bóveda</span>
-                    <input type="range" id="slider-grid-brightness" min="0" max="1" step="0.05" value="0.5" oninput="updateGridBrightness(this.value)" title="Brillo de la bóveda celeste y de las estrellas">
-                    <span class="value-display" id="val-grid-brightness">0.50x</span>
-                </div>
 
                 <label class="checkbox-row">
                     <input type="checkbox" id="check-show-geo-grids" checked onchange="toggleHelper('geoGrids', this.checked)">
@@ -425,8 +422,8 @@
     <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
-    <script src="simulador3d_engine.js?v=20261218_v1"></script>
-    <script src="simulador3d_widgets.js?v=20261218_v1"></script>
+    <script src="simulador3d_engine.js?v=20261218_v3"></script>
+    <script src="simulador3d_widgets.js?v=20261218_v3"></script>
 
     <!-- App Logic -->
     <script>

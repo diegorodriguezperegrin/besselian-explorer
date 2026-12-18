@@ -309,6 +309,28 @@
             if (displayEl) displayEl.innerText = factor.toFixed(2) + 'x';
         }
 
+        function updateEclipticIntensity(val) {
+            const slider = document.getElementById('slider-ecliptic-intensity');
+            const parsed = (val != null) ? parseFloat(val) : (slider ? parseFloat(slider.value) : 0.35);
+            const k = Number.isFinite(parsed) ? Math.min(1.0, Math.max(0.05, parsed)) : 0.35;
+
+            const chk = document.getElementById('check-show-ecliptic-plane');
+            if (chk && !chk.checked && k > 0.05) {
+                chk.checked = true;
+                showHelpers.eclipticPlane = true;
+                if (typeof eclipticPlaneMesh !== 'undefined' && eclipticPlaneMesh) {
+                    eclipticPlaneMesh.visible = true;
+                }
+            }
+            if (typeof eclipticPlaneMesh !== 'undefined' && eclipticPlaneMesh) {
+                eclipticPlaneMesh.traverse((child) => {
+                    if (child.material) {
+                        child.material.opacity = k;
+                    }
+                });
+            }
+        }
+
 
 
         function resetSimulation() {
@@ -356,15 +378,14 @@
             if (document.getElementById('check-show-constellations')) document.getElementById('check-show-constellations').checked = true;
             if (document.getElementById('check-show-grid')) document.getElementById('check-show-grid').checked = true;
             if (document.getElementById('check-show-geo-grids')) document.getElementById('check-show-geo-grids').checked = true;
-            const gridSlider = document.getElementById('slider-grid-brightness');
-            if (gridSlider) {
-                gridSlider.value = 0.5;
-                const gridVal = document.getElementById('val-grid-brightness');
-                if (gridVal) gridVal.innerText = '0.50x';
-            }
             showHelpers.constellations = true;
             showHelpers.celestialGrid = true;
             showHelpers.geoGrids = true;
+            showHelpers.eclipticPlane = true;
+            if (document.getElementById('check-show-ecliptic-plane')) document.getElementById('check-show-ecliptic-plane').checked = true;
+            const eclipticSlider = document.getElementById('slider-ecliptic-intensity');
+            if (eclipticSlider) eclipticSlider.value = 0.35;
+            updateEclipticIntensity(0.35);
             if (constellationLines) constellationLines.visible = true;
             updateGridBrightness(0.5);
             
@@ -1413,6 +1434,7 @@ if (typeof window !== 'undefined') {
     window.updateNutationAmplitude = updateNutationAmplitude;
     window.updateStarBrightness = updateStarBrightness;
     window.updateGridBrightness = updateGridBrightness;
+    window.updateEclipticIntensity = updateEclipticIntensity;
     window.resetSimulation = resetSimulation;
     window.toggleHelp = toggleHelp;
     window.openLeftPanel = openLeftPanel;
