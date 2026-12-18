@@ -108,7 +108,7 @@
     <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_eclipses.js?v=20261209_v3" defer></script>
+    <script src="i18n_eclipses.js?v=20261218_v1" defer></script>
     <!-- Precarga de textura terrestre 2K y nubes -->
     <link rel="preload" as="image" href="earth_topo_2048.jpg" crossorigin="anonymous">
     <link rel="preload" as="image" href="earth_clouds_1024.png" crossorigin="anonymous">
@@ -251,6 +251,104 @@
             color: #fcd34d;
             border-color: rgba(251, 191, 36, 0.55);
             background: rgba(28, 19, 6, 0.82);
+        }
+
+        /* PiP telescópico fijo del observador (disponible en 3D y Ruta) */
+        #observer-pip-window {
+            position: fixed;
+            z-index: 9997;
+            width: 230px;
+            height: 230px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(14, 165, 233, 0.07)), rgba(11, 19, 41, 0.96);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+            overflow: hidden;
+            box-sizing: border-box;
+            cursor: grab;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+        #observer-pip-window.is-dragging {
+            cursor: grabbing;
+        }
+        #observer-pip-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 2;
+        }
+        #observer-pip-loc,
+        #observer-pip-phase {
+            font-family: var(--font-body);
+            font-size: 0.7rem;
+            font-weight: 600;
+            line-height: 1.2;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: rgba(6, 12, 28, 0.76);
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            color: #e2e8f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        #observer-pip-loc {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            max-width: 68%;
+        }
+        #observer-pip-loc i {
+            color: #34d399;
+            font-size: 0.65rem;
+            flex-shrink: 0;
+        }
+        #observer-pip-phase {
+            flex-shrink: 0;
+            color: #6ee7b7;
+        }
+        #observer-pip-phase.is-climax {
+            color: #fcd34d;
+            border-color: rgba(251, 191, 36, 0.55);
+            background: rgba(28, 19, 6, 0.82);
+        }
+        #observer-pip-phase.is-subhorizon {
+            color: #94a3b8;
+            border-color: rgba(148, 163, 184, 0.3);
+            background: rgba(15, 23, 42, 0.82);
+        }
+        #observer-pip-time {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 400;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+            color: #f8fafc;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(6, 12, 28, 0.76);
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 2;
         }
 
         /* Píldora de Baily Beads en HUD Telescópico */
@@ -858,6 +956,16 @@
         </div>
     </div>
 
+    <!-- Ventana Flotante Fija de Vista Telescópica del Observador (#observer-pip-window) -->
+    <div id="observer-pip-window" role="region" aria-label="Vista telescópica del observador" style="display: none;" title="Arrastra para mover · Doble clic para cerrar">
+        <canvas id="canvas-observer-pip" style="width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 11px;"></canvas>
+        <div id="observer-pip-badge" aria-hidden="true">
+            <span id="observer-pip-loc" data-no-i18n></span>
+            <span id="observer-pip-phase" data-no-i18n></span>
+        </div>
+        <span id="observer-pip-time" data-no-i18n aria-hidden="true"></span>
+    </div>
+
     <!-- Ventana Flotante de Mapa 2D Satélite para Modo Ruta (#floating-map-window) -->
     <div id="floating-map-window" style="display: none; position: fixed; z-index: 9998; width: 272px; height: 204px; border-radius: 12px; background: rgba(7, 17, 36, 0.96); border: 1px solid rgba(56, 189, 248, 0.28); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75); overflow: hidden; cursor: grab; user-select: none; touch-action: none; box-sizing: border-box;" title="Arrastra para mover · Doble clic para ocultar durante la ruta">
         <div id="route-minimap-container" style="width: 100%; height: 100%; pointer-events: none; border-radius: 11px;"></div>
@@ -1269,6 +1377,10 @@
                         <input type="checkbox" id="chk-show-observer" checked>
                         <span>Observador</span>
                     </label>
+                    <label class="checkbox-row" id="lbl-observer-pip" style="padding-left: 24px; transition: var(--transition-smooth);" title="Ventana flotante fija con la vista telescópica desde la ubicación del observador (disponible en 3D y Ruta)">
+                        <input type="checkbox" id="chk-observer-pip" onchange="toggleObserverPip(this.checked)">
+                        <span>Vista observador (PiP)</span>
+                    </label>
                     <label class="checkbox-row" id="lbl-show-subsolar">
                         <input type="checkbox" id="chk-show-subsolar" checked>
                         <span>Punto subsolar</span>
@@ -1470,11 +1582,11 @@
 
     <script src="shared_ui_panels.js?v=20261210_v1"></script>
     <script src="baily_activity_log.js?v=20260916_v14"></script>
-    <script src="route_director.js?v=20261217_v2"></script>
+    <script src="route_director.js?v=20261218_v1"></script>
     <script src="lunar_limb_engine.js?v=20260916_v14"></script>
     <script src="besselian_engine.js?v=20261208_v7"></script>
     <script src="celestial_sphere_3d.js?v=20261209_v2"></script>
-    <script src="solar_scene_3d.js?v=20261209_v2"></script>
+    <script src="solar_scene_3d.js?v=20261218_v2"></script>
     <script src="eclipse_map_2d.js?v=20261217_v2"></script>
     <script src="terrain_elevation_profile.js?v=20261209_v1"></script>
     <script>
@@ -2719,6 +2831,9 @@
             if (typeof TerrainElevationProfile !== 'undefined' && currentObserver && currentEclipse) {
                 TerrainElevationProfile.updateForCircumstances(currentObserver, currentEclipse, res, activeContactRowId || 'MÁX');
             }
+            if (typeof renderObserverPipView === 'function' && isObserverPipActive) {
+                renderObserverPipView();
+            }
         }
 
         function jumpToContact(key, tVal) {
@@ -2931,6 +3046,20 @@
                     if (typeof resizeFloatingTelescopeCanvas === 'function') resizeFloatingTelescopeCanvas();
                     if (typeof renderFloatingTelescopeView === 'function') renderFloatingTelescopeView();
                 }
+            }
+            // Sincronizar PiP fijo del observador (activo en modos 3D y Ruta, oculto temporalmente en Mapa/Telescopio)
+            const obsPipWin = getDOM('observer-pip-window');
+            if (mode === '3d' || mode === 'route') {
+                if (isObserverPipActive && obsPipWin) {
+                    obsPipWin.style.display = 'block';
+                    if (obsPipWin.dataset.userMoved !== 'true' && typeof positionObserverPipWindow === 'function') {
+                        positionObserverPipWindow();
+                    }
+                    if (typeof resizeObserverPipCanvas === 'function') resizeObserverPipCanvas();
+                    if (typeof renderObserverPipView === 'function') renderObserverPipView();
+                }
+            } else if (obsPipWin) {
+                obsPipWin.style.display = 'none';
             }
             updateTopNavButtonsState();
             updateRecenterBtnState();
@@ -3916,6 +4045,7 @@
 
             win.addEventListener('pointerdown', (e) => {
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (typeof bringFloatingPipToFront === 'function') bringFloatingPipToFront(win);
                 isDragging = true;
                 hasMoved = false;
                 startX = e.clientX;
@@ -4036,6 +4166,7 @@
 
             win.addEventListener('pointerdown', (e) => {
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (typeof bringFloatingPipToFront === 'function') bringFloatingPipToFront(win);
                 isDragging = true;
                 hasMoved = false;
                 startX = e.clientX;
@@ -4197,6 +4328,332 @@
             }
         }
         window.renderFloatingTelescopeView = renderFloatingTelescopeView;
+
+        let isObserverPipActive = false;
+        window.isObserverPipActive = isObserverPipActive;
+
+        function bringFloatingPipToFront(activeWin) {
+            const wins = [
+                getDOM('observer-pip-window'),
+                getDOM('floating-map-window'),
+                getDOM('floating-telescope-window')
+            ].filter(Boolean);
+            let z = 9997;
+            wins.forEach((w) => {
+                if (w !== activeWin) {
+                    w.style.zIndex = String(z++);
+                }
+            });
+            if (activeWin) {
+                activeWin.style.zIndex = '9999';
+            }
+        }
+        window.bringFloatingPipToFront = bringFloatingPipToFront;
+
+        function resizeObserverPipCanvas() {
+            const win = getDOM('observer-pip-window');
+            const canvas = getDOM('canvas-observer-pip');
+            if (!win || !canvas) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            let w = win.clientWidth;
+            let h = win.clientHeight;
+            if (!w || !h) {
+                const rect = win.getBoundingClientRect();
+                w = Math.round(rect.width) || parseFloat(win.style.width) || 230;
+                h = Math.round(rect.height) || parseFloat(win.style.height) || 230;
+            }
+            const targetW = Math.round(w * dpr);
+            const targetH = Math.round(h * dpr);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
+        }
+        window.resizeObserverPipCanvas = resizeObserverPipCanvas;
+
+        function positionObserverPipWindow() {
+            const win = getDOM('observer-pip-window');
+            if (!win || win.dataset.userMoved === 'true') return;
+
+            const wWidth = window.innerWidth;
+            const wHeight = window.innerHeight;
+            let size, left, top;
+
+            if (wWidth <= 900) {
+                size = Math.round(Math.max(136, Math.min(164, wWidth * 0.40, wHeight * 0.36)));
+                left = 12;
+                top = wHeight <= 500 ? 12 : 56;
+            } else {
+                size = wHeight < 700 ? Math.max(160, Math.min(230, Math.round(wHeight * 0.30))) : 230;
+                const margin = 20;
+                const sidebar = getDOM('sidebar-panel');
+                const isSidebarOpen = sidebar && sidebar.offsetParent !== null && !sidebar.classList.contains('collapsed');
+                const sidebarRect = isSidebarOpen ? sidebar.getBoundingClientRect() : null;
+
+                if (!sidebarRect || (sidebarRect.bottom + 16 + size <= wHeight - 16)) {
+                    left = margin;
+                    top = wHeight - size - margin;
+                } else {
+                    left = Math.round(sidebarRect.right + 16);
+                    const dock = getDOM('playback-dock');
+                    const isDockOpen = dock && dock.offsetParent !== null && !dock.classList.contains('collapsed');
+                    const dockRect = isDockOpen ? dock.getBoundingClientRect() : null;
+                    if (!dockRect || (left + size + 16 <= dockRect.left)) {
+                        top = wHeight - size - margin;
+                    } else {
+                        top = Math.max(76, Math.round((wHeight - size) * 0.45));
+                    }
+                }
+            }
+
+            left = Math.max(10, Math.min(wWidth - size - 10, left));
+            top = Math.max(10, Math.min(wHeight - size - 10, top));
+
+            win.style.width = `${size}px`;
+            win.style.height = `${size}px`;
+            win.style.left = `${Math.round(left)}px`;
+            win.style.top = `${Math.round(top)}px`;
+            win.style.right = 'auto';
+            win.style.bottom = 'auto';
+            resizeObserverPipCanvas();
+        }
+        window.positionObserverPipWindow = positionObserverPipWindow;
+
+        function clampObserverPipWindow() {
+            const win = getDOM('observer-pip-window');
+            if (!win || win.style.display === 'none' || win.dataset.userMoved !== 'true') return;
+            const winW = win.offsetWidth || 230;
+            const winH = win.offsetHeight || 230;
+            const curLeft = parseFloat(win.style.left) || 0;
+            const curTop = parseFloat(win.style.top) || 0;
+            const maxLeft = Math.max(10, window.innerWidth - winW - 10);
+            const maxTop = Math.max(10, window.innerHeight - winH - 10);
+            win.style.left = `${Math.round(Math.max(10, Math.min(maxLeft, curLeft)))}px`;
+            win.style.top = `${Math.round(Math.max(10, Math.min(maxTop, curTop)))}px`;
+        }
+
+        function initObserverPipEvents() {
+            const win = getDOM('observer-pip-window');
+            if (!win || win.dataset.eventsInitialized) return;
+            win.dataset.eventsInitialized = 'true';
+
+            let isDragging = false;
+            let hasMoved = false;
+            let activePointerId = null;
+            let startX = 0, startY = 0;
+            let initialLeft = 0, initialTop = 0;
+            let tapTimer = null;
+
+            function clearDragState() {
+                isDragging = false;
+                activePointerId = null;
+                win.classList.remove('is-dragging');
+            }
+
+            win.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                bringFloatingPipToFront(win);
+                isDragging = true;
+                hasMoved = false;
+                activePointerId = e.pointerId;
+                startX = e.clientX;
+                startY = e.clientY;
+
+                const rect = win.getBoundingClientRect();
+                initialLeft = rect.left;
+                initialTop = rect.top;
+
+                win.style.right = 'auto';
+                win.style.bottom = 'auto';
+                win.style.left = `${Math.round(initialLeft)}px`;
+                win.style.top = `${Math.round(initialTop)}px`;
+
+                try {
+                    win.setPointerCapture(e.pointerId);
+                } catch (_) {}
+            });
+
+            win.addEventListener('pointermove', (e) => {
+                if (!isDragging || e.pointerId !== activePointerId) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (!hasMoved && Math.hypot(dx, dy) > 5) {
+                    hasMoved = true;
+                    win.classList.add('is-dragging');
+                    win.dataset.userMoved = 'true';
+                }
+                if (hasMoved) {
+                    const winW = win.offsetWidth || 230;
+                    const winH = win.offsetHeight || 230;
+                    const maxLeft = Math.max(10, window.innerWidth - winW - 10);
+                    const maxTop = Math.max(10, window.innerHeight - winH - 10);
+                    const newLeft = Math.max(10, Math.min(maxLeft, initialLeft + dx));
+                    const newTop = Math.max(10, Math.min(maxTop, initialTop + dy));
+                    win.style.left = `${Math.round(newLeft)}px`;
+                    win.style.top = `${Math.round(newTop)}px`;
+                }
+            });
+
+            const onPointerEnd = (e) => {
+                if (!isDragging || e.pointerId !== activePointerId) return;
+                const moved = hasMoved;
+                try {
+                    if (win.hasPointerCapture && win.hasPointerCapture(e.pointerId)) {
+                        win.releasePointerCapture(e.pointerId);
+                    }
+                } catch (_) {}
+                clearDragState();
+
+                if (moved) return;
+
+                if (tapTimer) {
+                    clearTimeout(tapTimer);
+                    tapTimer = null;
+                    toggleObserverPip(false);
+                } else {
+                    tapTimer = setTimeout(() => {
+                        tapTimer = null;
+                    }, 260);
+                }
+            };
+
+            win.addEventListener('pointerup', onPointerEnd);
+            win.addEventListener('pointercancel', onPointerEnd);
+            win.addEventListener('lostpointercapture', clearDragState);
+
+            win.addEventListener('dblclick', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (tapTimer) {
+                    clearTimeout(tapTimer);
+                    tapTimer = null;
+                }
+                toggleObserverPip(false);
+            });
+
+            const sidebar = getDOM('sidebar-panel');
+            if (sidebar && typeof MutationObserver !== 'undefined') {
+                let sidebarTimer = null;
+                const mo = new MutationObserver(() => {
+                    if (win.dataset.userMoved === 'true' || !isObserverPipActive || win.style.display === 'none') return;
+                    requestAnimationFrame(() => positionObserverPipWindow());
+                    if (sidebarTimer) clearTimeout(sidebarTimer);
+                    sidebarTimer = setTimeout(() => {
+                        sidebarTimer = null;
+                        if (win.dataset.userMoved !== 'true' && isObserverPipActive && win.style.display !== 'none') {
+                            positionObserverPipWindow();
+                        }
+                    }, 260);
+                });
+                mo.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+            }
+        }
+        window.initObserverPipEvents = initObserverPipEvents;
+
+        function toggleObserverPip(enable) {
+            initObserverPipEvents();
+            const win = getDOM('observer-pip-window');
+            const chk = getDOM('chk-observer-pip');
+            if (chk) chk.checked = !!enable;
+
+            isObserverPipActive = !!enable;
+            window.isObserverPipActive = isObserverPipActive;
+
+            if (enable) {
+                if (win && (currentActiveView === '3d' || currentActiveView === 'route')) {
+                    win.style.display = 'block';
+                    if (win.dataset.userMoved !== 'true') {
+                        positionObserverPipWindow();
+                    }
+                    resizeObserverPipCanvas();
+                    bringFloatingPipToFront(win);
+                    renderObserverPipView();
+                }
+            } else if (win) {
+                win.style.display = 'none';
+                delete win.dataset.userMoved;
+            }
+        }
+        window.toggleObserverPip = toggleObserverPip;
+
+        function renderObserverPipView(explicitT = null) {
+            if (!isObserverPipActive || !currentEclipse || !currentObserver) return;
+            const win = getDOM('observer-pip-window');
+            if (!win || win.style.display === 'none') return;
+            const canvas = getDOM('canvas-observer-pip');
+            if (!canvas) return;
+            if (canvas.width === 0 || canvas.height === 0) {
+                resizeObserverPipCanvas();
+            }
+
+            const t = (explicitT != null && isFinite(explicitT))
+                ? explicitT
+                : ((typeof simCurrentT !== 'undefined' && isFinite(simCurrentT)) ? simCurrentT : (parseFloat(timeSlider?.value) || 0));
+            const circ = localCircumstancesCache || calculateLocalSolarCircumstances(currentEclipse, currentObserver.lat, currentObserver.lon, currentObserver.elev || 0);
+            renderTelescopicScene(canvas, true, { circ, observer: currentObserver, t });
+
+            const _tr = (s) => (window.CosmosI18n && typeof window.CosmosI18n.translate === 'function')
+                ? window.CosmosI18n.translate(s)
+                : s;
+
+            const locEl = getDOM('observer-pip-loc');
+            if (locEl) {
+                let span = locEl.querySelector('span');
+                if (!span) {
+                    locEl.innerHTML = '<i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span></span>';
+                    span = locEl.querySelector('span');
+                }
+                const locName = _tr(currentObserver.name || '');
+                if (span && span.textContent !== locName) {
+                    span.textContent = locName;
+                }
+            }
+
+            const phaseEl = getDOM('observer-pip-phase');
+            if (phaseEl && circ) {
+                const p = circ.getParamsAtT(t);
+                let phaseText = 'Sin eclipse';
+                let isClimax = false;
+                let isSubHorizon = false;
+
+                if (p && p.alt != null && p.alt <= 0) {
+                    phaseText = 'Bajo el horizonte';
+                    isSubHorizon = true;
+                } else if (p && p.delta < Math.abs(p.L2) && p.L2 < 0) {
+                    phaseText = 'Totalidad';
+                    isClimax = true;
+                } else if (p && p.delta < Math.abs(p.L2) && p.L2 > 0) {
+                    phaseText = 'Anularidad';
+                    isClimax = true;
+                } else if (p && p.delta < p.L1) {
+                    const magPct = Math.max(0, Math.min(99.9, ((p.L1 - p.delta) / (p.L1 + p.L2)) * 100));
+                    if (magPct > 0.1) {
+                        phaseText = `${magPct.toFixed(0)}%`;
+                    }
+                }
+
+                const translatedPhase = _tr(phaseText);
+                if (phaseEl.textContent !== translatedPhase) {
+                    phaseEl.textContent = translatedPhase;
+                }
+                if (phaseEl.classList.contains('is-climax') !== isClimax) {
+                    phaseEl.classList.toggle('is-climax', isClimax);
+                }
+                if (phaseEl.classList.contains('is-subhorizon') !== isSubHorizon) {
+                    phaseEl.classList.toggle('is-subhorizon', isSubHorizon);
+                }
+            }
+
+            const timeEl = getDOM('observer-pip-time');
+            const playerTimeEl = getDOM('time-local-text');
+            if (timeEl && playerTimeEl) {
+                const timeStr = playerTimeEl.textContent || '';
+                if (timeEl.textContent !== timeStr) {
+                    timeEl.textContent = timeStr;
+                }
+            }
+        }
+        window.renderObserverPipView = renderObserverPipView;
 
         function getDaysInCalendarMonth(year, month) {
             if (month === 2) {
@@ -6358,6 +6815,7 @@
                 preRealisticSavedStates = {};
                 const checkboxes = group3D.querySelectorAll('input[type="checkbox"]');
                 checkboxes.forEach(chk => {
+                    if (chk.id === 'chk-observer-pip') return;
                     preRealisticSavedStates[chk.id] = chk.checked;
                 });
 
@@ -6377,7 +6835,7 @@
 
                 // Desactivar de una sola vez todos los demás controles auxiliares
                 checkboxes.forEach(chk => {
-                    if (chk.id !== 'chk-show-space-cones' && chk.id !== 'chk-show-shadow' && chk.id !== 'chk-show-stars') {
+                    if (chk.id !== 'chk-show-space-cones' && chk.id !== 'chk-show-shadow' && chk.id !== 'chk-show-stars' && chk.id !== 'chk-observer-pip') {
                         if (chk.checked) {
                             chk.checked = false;
                             chk.dispatchEvent(new Event('change'));
@@ -6395,6 +6853,7 @@
                 if (preRealisticSavedStates) {
                     const checkboxes = group3D.querySelectorAll('input[type="checkbox"]');
                     checkboxes.forEach(chk => {
+                        if (chk.id === 'chk-observer-pip') return;
                         if (preRealisticSavedStates.hasOwnProperty(chk.id)) {
                             const desired = preRealisticSavedStates[chk.id];
                             if (chk.checked !== desired) {
@@ -6424,7 +6883,7 @@
         getDOM('layers-group-3d')?.addEventListener('change', (e) => {
             if (!isRealisticModeActive) return;
             if (e.target && e.target.type === 'checkbox') {
-                if (e.target.id !== 'chk-show-space-cones' && e.target.id !== 'chk-show-shadow' && e.target.id !== 'chk-show-stars' && e.target.checked) {
+                if (e.target.id !== 'chk-show-space-cones' && e.target.id !== 'chk-show-shadow' && e.target.id !== 'chk-show-stars' && e.target.id !== 'chk-observer-pip' && e.target.checked) {
                     isRealisticModeActive = false;
                     const btn = getDOM('btn-realistic-mode');
                     if (btn) {
@@ -6792,6 +7251,18 @@
                 }
                 if (typeof resizeFloatingTelescopeCanvas === 'function') resizeFloatingTelescopeCanvas();
                 if (typeof renderFloatingTelescopeView === 'function') renderFloatingTelescopeView();
+            }
+            if (typeof isObserverPipActive !== 'undefined' && isObserverPipActive) {
+                const obsPipWin = getDOM('observer-pip-window');
+                if (obsPipWin && obsPipWin.style.display !== 'none') {
+                    if (obsPipWin.dataset.userMoved === 'true') {
+                        clampObserverPipWindow();
+                    } else {
+                        positionObserverPipWindow();
+                    }
+                    resizeObserverPipCanvas();
+                    renderObserverPipView();
+                }
             }
         }
 

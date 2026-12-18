@@ -2540,6 +2540,7 @@ var cloudsMesh = null;
         let _lastConeHeight = -1;
         let _lastUtTotalSec = null;
         let _lastActiveExtremeMode = null;
+        let _lastObserverTz = null;
         let _lastPhaseHtml = null;
         let _lastSliderVal = -999999;
         let _lastOrbitEclipseCat = null;
@@ -3213,10 +3214,12 @@ var cloudsMesh = null;
             const utDecHour = (e.t0 || 12) + t - dtHours;
             const utTotalSec = Math.round(utDecHour * 3600);
             const isExtreme = (typeof activeExtremeMode !== 'undefined' && Boolean(activeExtremeMode));
+            const curTz = isExtreme ? 'UT1' : ((currentObserver && currentObserver.tz) || (currentObserver ? getTimeZoneFromLon(currentObserver.lon || 0) : "Europe/Madrid"));
 
-            if (_lastUtTotalSec !== utTotalSec || _lastActiveExtremeMode !== isExtreme) {
+            if (_lastUtTotalSec !== utTotalSec || _lastActiveExtremeMode !== isExtreme || _lastObserverTz !== curTz) {
                 _lastUtTotalSec = utTotalSec;
                 _lastActiveExtremeMode = isExtreme;
+                _lastObserverTz = curTz;
 
                 const year = e.year || 2026;
                 const month = (e.month || 8) - 1;
@@ -3250,7 +3253,7 @@ var cloudsMesh = null;
                         }
                     }
                 } else {
-                    const tz = (currentObserver && currentObserver.tz) || (currentObserver ? getTimeZoneFromLon(currentObserver.lon || 0) : "Europe/Madrid");
+                    const tz = curTz;
                     const tzStr = (typeof getUtcOffsetString === 'function') ? getUtcOffsetString(tz, utDateObj) : 'UTC';
                     if (_elPlayerTimeLocalLabel && _elPlayerTimeLocalLabel.textContent !== tzStr) {
                         _elPlayerTimeLocalLabel.textContent = tzStr;
@@ -3426,6 +3429,9 @@ var cloudsMesh = null;
             }
             if (typeof renderFloatingTelescopeView === 'function') {
                 renderFloatingTelescopeView();
+            }
+            if (typeof renderObserverPipView === 'function' && window.isObserverPipActive) {
+                renderObserverPipView(t);
             }
 
             // Sincronizar uniforms de sombra penumbral y anillos con el shader 3D

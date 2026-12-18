@@ -674,11 +674,15 @@ function _ensureRouteScratchpadPool() {
             const checkboxes = group.querySelectorAll('input[type="checkbox"][id]');
             if (!window._savedRouteLayerStates) {
                 const snapshot = {};
-                checkboxes.forEach((chk) => { snapshot[chk.id] = !!chk.checked; });
+                checkboxes.forEach((chk) => {
+                    if (chk.id === 'chk-observer-pip') return;
+                    snapshot[chk.id] = !!chk.checked;
+                });
                 window._savedRouteLayerStates = snapshot;
             }
             routeUserSpaceConesPref = true;
             checkboxes.forEach((chk) => {
+                if (chk.id === 'chk-observer-pip') return;
                 const targetVal = ROUTE_ENABLED_LAYER_IDS.has(chk.id);
                 if (chk.id === 'chk-ecliptic-orientation') {
                     chk.checked = false;
@@ -710,6 +714,7 @@ function _ensureRouteScratchpadPool() {
             if (!group) return;
             const checkboxes = group.querySelectorAll('input[type="checkbox"][id]');
             checkboxes.forEach((chk) => {
+                if (chk.id === 'chk-observer-pip') return;
                 if (!(chk.id in saved)) return;
                 const prevVal = !!saved[chk.id];
                 if (chk.id === 'chk-ecliptic-orientation') {
@@ -822,6 +827,10 @@ function _ensureRouteScratchpadPool() {
             updateRouteBadge(false);
             if (typeof updateRecenterBtnState === 'function') updateRecenterBtnState();
             updateCinematicRoute(0);
+            if (window.isObserverPipActive) {
+                if (typeof positionObserverPipWindow === 'function') positionObserverPipWindow();
+                if (typeof renderObserverPipView === 'function') renderObserverPipView(simCurrentT);
+            }
             requestRender();
         }
 
@@ -921,6 +930,10 @@ function _ensureRouteScratchpadPool() {
             }
             if (typeof updateRecenterBtnState === 'function') {
                 updateRecenterBtnState();
+            }
+            if (window.isObserverPipActive) {
+                if (typeof positionObserverPipWindow === 'function') positionObserverPipWindow();
+                if (typeof renderObserverPipView === 'function') renderObserverPipView(simCurrentT);
             }
         }
 
@@ -1768,6 +1781,9 @@ function _ensureRouteScratchpadPool() {
         updateRouteBadge(isRoutePlaying);
         updateRouteSpeedUI();
         updateCinematicRoute(0);
+        if (typeof renderObserverPipView === 'function' && window.isObserverPipActive) {
+            renderObserverPipView();
+        }
     }
 
 // Exposición en el objeto global

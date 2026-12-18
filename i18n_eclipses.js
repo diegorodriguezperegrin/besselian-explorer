@@ -213,6 +213,9 @@
     'Capa de nubes': 'Capa de núvols',
     'Capa de nubes atmosféricas en 3D sobre la superficie terrestre': 'Capa de núvols atmosfèrics en 3D sobre la superfície terrestre',
     'Ventana flotante': 'Finestra flotant',
+    'Vista observador (PiP)': 'Vista observador (PiP)',
+    'Vista telescópica del observador': "Vista telescòpica de l'observador",
+    'Arrastra para mover · Doble clic para cerrar': 'Arrossega per moure · Doble clic per tancar',
     'Orientación altazimutal': 'Orientació altazimutal',
     'Línea de horizonte': "Línia d'horitzó",
     'Registro de actividad': "Registre d'activitat",
@@ -430,6 +433,7 @@
     'Intensidad del plano eclíptico': 'Intensitat del pla eclíptic',
     'Nivelar la vista respecto al plano de la Eclíptica (horizontal), mostrando la Tierra inclinada 23,44°': "Anivellar la vista respecte al pla de l'Eclíptica (horitzontal), mostrant la Terra inclinada 23,44°",
     'Abrir una ventana flotante minimalista con la simulación telescópica en tiempo real': 'Obrir una finestra flotant minimalista amb la simulació telescòpica en temps real',
+    'Ventana flotante fija con la vista telescópica desde la ubicación del observador (disponible en 3D y Ruta)': "Finestra flotant fixa amb la vista telescòpica des de la ubicació de l'observador (disponible en 3D i Ruta)",
     'Marcar para orientación Altazimutal (Cenit) o desmarcar para Ecuatorial (Norte celeste)': 'Marcar per a orientació altazimutal (Zenit) o desmarcar per a equatorial (Nord celeste)',
     'Trazar la línea de horizonte astronómico (altura 0°) y atenuación sub-horizonte': "Traçar la línia d'horitzó astronòmic (altura 0°) i atenuació sota l'horitzó",
     'Mostrar u ocultar los rótulos en el lienzo principal (marcas de orientación, contactos y telemetría)': "Mostrar o ocultar els rètols al llenç principal (marques d'orientació, contactes i telemetria)",
@@ -645,6 +649,9 @@
     'Capa de nubes': 'Cloud layer',
     'Capa de nubes atmosféricas en 3D sobre la superficie terrestre': '3D atmospheric cloud layer over the Earth surface',
     'Ventana flotante': 'Floating window',
+    'Vista observador (PiP)': 'Observer view (PiP)',
+    'Vista telescópica del observador': 'Observer telescopic view',
+    'Arrastra para mover · Doble clic para cerrar': 'Drag to move · Double-click to close',
     'Orientación altazimutal': 'Alt-azimuth orientation',
     'Línea de horizonte': 'Horizon line',
     'Registro de actividad': 'Activity log',
@@ -862,6 +869,7 @@
     'Intensidad del plano eclíptico': 'Ecliptic plane intensity',
     'Nivelar la vista respecto al plano de la Eclíptica (horizontal), mostrando la Tierra inclinada 23,44°': 'Level the view to the ecliptic plane (horizontal), showing Earth tilted 23.44°',
     'Abrir una ventana flotante minimalista con la simulación telescópica en tiempo real': 'Open a minimalist floating window with the real-time telescopic simulation',
+    'Ventana flotante fija con la vista telescópica desde la ubicación del observador (disponible en 3D y Ruta)': 'Fixed floating window showing the telescopic view from the observer location (available in 3D and Route)',
     'Marcar para orientación Altazimutal (Cenit) o desmarcar para Ecuatorial (Norte celeste)': 'Check for alt-azimuth (Zenith-up) orientation or uncheck for equatorial (Celestial North)',
     'Trazar la línea de horizonte astronómico (altura 0°) y atenuación sub-horizonte': 'Draw the astronomical horizon line (0° altitude) and below-horizon dimming',
     'Mostrar u ocultar los rótulos en el lienzo principal (marcas de orientación, contactos y telemetría)': 'Show or hide labels on the main canvas (orientation marks, contacts, and telemetry)',
@@ -1022,6 +1030,9 @@
         }
         if (typeof window.renderFloatingTelescopeView === 'function' && window.isFloatingTelescopeActive) {
           window.renderFloatingTelescopeView();
+        }
+        if (typeof window.renderObserverPipView === 'function' && window.isObserverPipActive) {
+          window.renderObserverPipView();
         }
         if (typeof window.refreshLunarTelescopeHUD === 'function') {
           window.refreshLunarTelescopeHUD();
