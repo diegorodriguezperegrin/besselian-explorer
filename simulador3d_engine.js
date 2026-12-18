@@ -2025,22 +2025,48 @@
             return group;
         }
 
+        function getTourMarkerLabels() {
+            const rawLang = (window.CosmosI18n && typeof window.CosmosI18n.getLang === 'function')
+                ? window.CosmosI18n.getLang()
+                : (document.documentElement.lang || 'es');
+            const lang = String(rawLang || 'es').toLowerCase().slice(0, 2);
+            const fallback = {
+                es: { synodic: 'Sinódico', draconic: 'Draconítico', anomalistic: 'Anomalístico' },
+                ca: { synodic: 'Sinòdic', draconic: 'Draconític', anomalistic: 'Anomalístic' },
+                en: { synodic: 'Synodic', draconic: 'Draconic', anomalistic: 'Anomalistic' }
+            };
+            const fb = fallback[lang] || fallback.es;
+            const tr = (window.CosmosI18n && typeof window.CosmosI18n.translate === 'function')
+                ? (esWord, fbWord) => {
+                    const res = window.CosmosI18n.translate(esWord, lang);
+                    return (res && (lang === 'es' || res !== esWord)) ? res : fbWord;
+                }
+                : (_esWord, fbWord) => fbWord;
+
+            return {
+                synodic: tr('Sinódico', fb.synodic),
+                draconic: `${tr('Draconítico', fb.draconic)} ☊`,
+                anomalistic: tr('Anomalístico', fb.anomalistic)
+            };
+        }
+
         function createTourMarkers() {
             if (!moonOrbitGroup) return;
             if (tourMarkersGroup) dispose3DObject(tourMarkersGroup);
 
             tourMarkersGroup = new THREE.Group();
+            const labels = getTourMarkerLabels();
             
             // 1. Synodic Marker (New Moon)
-            tourMarkerSynodic = buildSingleTourMarker(0x38bdf8, "Sinódico: 0%", "#38bdf8");
+            tourMarkerSynodic = buildSingleTourMarker(0x38bdf8, `${labels.synodic}: 0%`, "#38bdf8");
             tourMarkersGroup.add(tourMarkerSynodic);
 
             // 2. Draconic Marker (Ascending Node ☊)
-            tourMarkerDraconic = buildSingleTourMarker(0x34d399, "Draconítico ☊: 0%", "#34d399");
+            tourMarkerDraconic = buildSingleTourMarker(0x34d399, `${labels.draconic}: 0%`, "#34d399");
             tourMarkersGroup.add(tourMarkerDraconic);
 
             // 3. Anomalistic Marker (Perigee)
-            tourMarkerAnomalistic = buildSingleTourMarker(0xfef08a, "Anomalístico: 0%", "#fef08a");
+            tourMarkerAnomalistic = buildSingleTourMarker(0xfef08a, `${labels.anomalistic}: 0%`, "#fef08a");
             tourMarkersGroup.add(tourMarkerAnomalistic);
 
             moonOrbitGroup.add(tourMarkersGroup);
@@ -2114,22 +2140,24 @@
             const dAngleAnom = (((angleMoon - omega) % TWO_PI) + TWO_PI) % TWO_PI;
             const pctAnom = Math.floor((dAngleAnom / TWO_PI) * 100);
 
+            const labels = getTourMarkerLabels();
+
             if (tourMarkerSynodic && showSynodic) {
-                const text = `Sinódico: ${pctSyn}%`;
+                const text = `${labels.synodic}: ${pctSyn}%`;
                 if (tourMarkerSynodic.userData.lastText !== text) {
                     tourMarkerSynodic.userData.lastText = text;
                     updateMarkerSpriteText(tourMarkerSynodic, text, "#38bdf8");
                 }
             }
             if (tourMarkerDraconic && showDraconic) {
-                const text = `Draconítico ☊: ${pctDrac}%`;
+                const text = `${labels.draconic}: ${pctDrac}%`;
                 if (tourMarkerDraconic.userData.lastText !== text) {
                     tourMarkerDraconic.userData.lastText = text;
                     updateMarkerSpriteText(tourMarkerDraconic, text, "#34d399");
                 }
             }
             if (tourMarkerAnomalistic && showAnomalistic) {
-                const text = `Anomalístico: ${pctAnom}%`;
+                const text = `${labels.anomalistic}: ${pctAnom}%`;
                 if (tourMarkerAnomalistic.userData.lastText !== text) {
                     tourMarkerAnomalistic.userData.lastText = text;
                     updateMarkerSpriteText(tourMarkerAnomalistic, text, "#fef08a");
@@ -2582,6 +2610,7 @@ if (typeof window !== 'undefined') {
     window.createUniverse = createUniverse;
     window.createVisualHelpers = createVisualHelpers;
     window.updatePositionsAndTilts = updatePositionsAndTilts;
+    window.updateTourMarkers = updateTourMarkers;
     window.updateShadowFrustum = updateShadowFrustum;
     window.setCameraPreset = setCameraPreset;
     window.handleCameraFollow = handleCameraFollow;

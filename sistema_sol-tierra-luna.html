@@ -32,10 +32,10 @@
     <!-- Tokens de diseño compartidos -->
     <link rel="stylesheet" href="shared.css">
 
-    <link rel="stylesheet" href="simulador3d.css">
+    <link rel="stylesheet" href="simulador3d.css?v=20261218_v1">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_sol_tierra_luna.js" defer></script>
+    <script src="i18n_sol_tierra_luna.js?v=20261218_v1" defer></script>
 
 </head>
 <body>
@@ -337,39 +337,6 @@
             </div>
         </div>
 
-        <!-- 1. Itinerario Educativo Guiado 3D (Panel Flotante Derecho) -->
-        <div class="tour-card" id="tour-card" style="display: none;">
-            <div style="font-family: var(--font-heading); font-size: 0.92rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.4rem; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                <span class="dashboard-title-text"><i class="fa-solid fa-graduation-cap" style="margin-right: 6px; color: #38bdf8;"></i> Itinerario de meses lunares</span>
-                <div style="display: flex; align-items: center; gap: 0.6rem;">
-                    <div class="panel-toggle" onclick="toggleTourPanel(false)" title="Cerrar itinerario"><i class="fa-solid fa-chevron-right"></i></div>
-                </div>
-            </div>
-            
-            <!-- Barra Superior Fija: Puntos de Etapa + Botones de Navegación -->
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 2px 0; width: 100%;">
-                <div class="tour-stepper" id="tour-stepper" style="display: flex; gap: 4px; align-items: center;">
-                    <div class="tour-dot active" data-step="0" onclick="applyTourStep(0)"></div>
-                    <div class="tour-dot" data-step="1" onclick="applyTourStep(1)"></div>
-                    <div class="tour-dot" data-step="2" onclick="applyTourStep(2)"></div>
-                    <div class="tour-dot" data-step="3" onclick="applyTourStep(3)"></div>
-                    <div class="tour-dot" data-step="4" onclick="applyTourStep(4)"></div>
-                </div>
-                <div class="tour-nav" style="display: flex; gap: 4px; align-items: center; margin-left: auto;">
-                    <button class="btn" id="btn-tour-prev" onclick="navigateTour(-1)" style="display: none; padding: 3px 8px; font-size: 0.72rem; border-radius: 6px;"><i class="fa-solid fa-chevron-left" style="margin-right: 4px;"></i> Anterior</button>
-                    <button class="btn btn-primary" id="btn-tour-next" onclick="navigateTour(1)" style="padding: 3px 8px; font-size: 0.72rem; border-radius: 6px;">Siguiente <i class="fa-solid fa-chevron-right" style="margin-left: 4px;"></i></button>
-                </div>
-            </div>
-
-            <div class="tour-content" id="tour-content-box">
-                <div class="tour-step-title" id="tour-step-title">1. Mes sinódico (fases lunares)</div>
-                <div class="tour-step-sub" id="tour-step-sub">Duración: 29.53 días • Sol-Tierra-Luna</div>
-                <div class="tour-step-text" id="tour-step-text">
-                    El mes sinódico mide el ciclo completo de las fases (de Luna Nueva a Luna Nueva). Como la Tierra se mueve alrededor del Sol, la Luna debe girar ~389° en lugar de 360° para volver a alinearse con el Sol.
-                </div>
-            </div>
-        </div>
-
         <!-- 2. Registro de Eventos (Dashboard Panel) -->
         <div class="dashboard-panel" id="dashboard-panel" style="display: none;">
             <div style="font-family: var(--font-heading); font-size: 0.92rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.4rem; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; width: 100%;">
@@ -385,6 +352,45 @@
             </div>
         </div>
     </div>
+
+    <!-- Itinerario Educativo Guiado 3D (Ventana Flotante Arrastrable) -->
+    <aside class="tour-card" id="tour-card" role="region" aria-label="Itinerario de meses lunares" style="display: none;">
+        <div class="tour-card-header" id="tour-card-header" title="Arrastrar para mover (Doble clic para restablecer posición)">
+            <div class="tour-card-header-left">
+                <button type="button" class="tour-drag-handle" id="tour-drag-handle" aria-label="Mover ventana de itinerario. Usa las flechas para mover o doble clic para restablecer posición." title="Arrastrar para mover (flechas con teclado, doble clic para restablecer posición)">
+                    <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+                </button>
+                <span class="dashboard-title-text"><i class="fa-solid fa-graduation-cap" style="margin-right: 6px; color: #38bdf8;" aria-hidden="true"></i> Itinerario de meses lunares</span>
+            </div>
+            <div class="tour-card-header-actions">
+                <button type="button" class="panel-toggle" onclick="toggleTourPanel(false)" title="Cerrar itinerario" aria-label="Cerrar itinerario"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+        </div>
+        
+        <!-- Barra Superior Fija: Puntos de Etapa + Botones de Navegación -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 2px 0; width: 100%;">
+            <div class="tour-stepper" id="tour-stepper" style="display: flex; gap: 4px; align-items: center;">
+                <div class="tour-dot active" data-step="0" onclick="applyTourStep(0)"></div>
+                <div class="tour-dot" data-step="1" onclick="applyTourStep(1)"></div>
+                <div class="tour-dot" data-step="2" onclick="applyTourStep(2)"></div>
+                <div class="tour-dot" data-step="3" onclick="applyTourStep(3)"></div>
+                <div class="tour-dot" data-step="4" onclick="applyTourStep(4)"></div>
+            </div>
+            <div class="tour-nav" style="display: flex; gap: 4px; align-items: center; margin-left: auto;">
+                <button class="btn" id="btn-tour-prev" onclick="navigateTour(-1)" style="display: none; padding: 3px 8px; font-size: 0.72rem; border-radius: 6px;"><i class="fa-solid fa-chevron-left" style="margin-right: 4px;"></i> Anterior</button>
+                <button class="btn btn-primary" id="btn-tour-next" onclick="navigateTour(1)" style="padding: 3px 8px; font-size: 0.72rem; border-radius: 6px;">Siguiente <i class="fa-solid fa-chevron-right" style="margin-left: 4px;"></i></button>
+            </div>
+        </div>
+
+        <div class="tour-content" id="tour-content-box">
+            <div class="tour-step-title" id="tour-step-title">1. Mes sinódico (fases lunares)</div>
+            <div class="tour-step-sub" id="tour-step-sub">Duración: 29.53 días • Sol-Tierra-Luna</div>
+            <div class="tour-step-text" id="tour-step-text">
+                El mes sinódico mide el ciclo completo de las fases (de Luna Nueva a Luna Nueva). Como la Tierra se mueve alrededor del Sol, la Luna debe girar ~389° en lugar de 360° para volver a alinearse con el Sol.
+            </div>
+        </div>
+    </aside>
+    <div id="tour-drag-status" class="visually-hidden" aria-live="polite"></div>
 
     <!-- Bottom Floating Playback Dock (matching SEE / LEE) -->
     <aside class="playback-dock stl-playback-dock" id="playback-dock" role="region" aria-label="Reproducción">
@@ -419,8 +425,8 @@
     <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
-    <script src="simulador3d_engine.js"></script>
-    <script src="simulador3d_widgets.js"></script>
+    <script src="simulador3d_engine.js?v=20261218_v1"></script>
+    <script src="simulador3d_widgets.js?v=20261218_v1"></script>
 
     <!-- App Logic -->
     <script>

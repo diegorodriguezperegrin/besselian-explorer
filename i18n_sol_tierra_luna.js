@@ -226,6 +226,14 @@
     'Registro de Eventos': "Registre d'Esdeveniments",
     'Itinerario educativo (meses lunares)': 'Itinerari educatiu (mesos lunars)',
     'Itinerario de meses lunares': 'Itinerari de mesos lunars',
+    'Arrastrar para mover (Doble clic para restablecer posición)': 'Arrossegar per moure (Doble clic per restablir la posició)',
+    'Arrastrar para mover (flechas con teclado, doble clic para restablecer posición)': 'Arrossegar per moure (fletxes amb teclat, doble clic per restablir la posició)',
+    'Mover ventana de itinerario. Usa las flechas para mover o doble clic para restablecer posición.': "Moure finestra d'itinerari. Fes servir les fletxes per moure o doble clic per restablir la posició.",
+    'Posición restablecida': 'Posició restablerta',
+    'Ventana movida a la izquierda': "Finestra moguda a l'esquerra",
+    'Ventana movida a la derecha': 'Finestra moguda a la dreta',
+    'Ventana movida hacia arriba': 'Finestra moguda amunt',
+    'Ventana movida hacia abajo': 'Finestra moguda avall',
     'Cerrar itinerario': 'Tancar itinerari',
     'Cerrar registro': 'Tancar registre',
     'Anterior': 'Anterior',
@@ -265,7 +273,10 @@
     '🍂 Inicio otoño boreal': '🍂 Inici tardor boreal',
     '❄️ Inicio invierno boreal': '❄️ Inici hivern boreal',
     '☀️ Eclipse Solar': '☀️ Eclipsi Solar',
-    '🌔 Eclipse Lunar': '🌔 Eclipsi Lunar'
+    '🌔 Eclipse Lunar': '🌔 Eclipsi Lunar',
+    'Sinódico': 'Sinòdic',
+    'Draconítico': 'Draconític',
+    'Anomalístico': 'Anomalístic'
   };
 
   const EXACT_EN = {
@@ -335,6 +346,14 @@
     'Registro de Eventos': 'Event Log',
     'Itinerario educativo (meses lunares)': 'Guided tour (lunar months)',
     'Itinerario de meses lunares': 'Lunar months tour',
+    'Arrastrar para mover (Doble clic para restablecer posición)': 'Drag to move (Double-click to reset position)',
+    'Arrastrar para mover (flechas con teclado, doble clic para restablecer posición)': 'Drag to move (arrow keys to move, double-click to reset position)',
+    'Mover ventana de itinerario. Usa las flechas para mover o doble clic para restablecer posición.': 'Move tour window. Use arrow keys to move or double-click to reset position.',
+    'Posición restablecida': 'Position reset',
+    'Ventana movida a la izquierda': 'Window moved left',
+    'Ventana movida a la derecha': 'Window moved right',
+    'Ventana movida hacia arriba': 'Window moved up',
+    'Ventana movida hacia abajo': 'Window moved down',
     'Cerrar itinerario': 'Close tour',
     'Cerrar registro': 'Close log',
     'Anterior': 'Previous',
@@ -374,7 +393,10 @@
     '🍂 Inicio otoño boreal': '🍂 Northern autumn begins',
     '❄️ Inicio invierno boreal': '❄️ Northern winter begins',
     '☀️ Eclipse Solar': '☀️ Solar Eclipse',
-    '🌔 Eclipse Lunar': '🌔 Lunar Eclipse'
+    '🌔 Eclipse Lunar': '🌔 Lunar Eclipse',
+    'Sinódico': 'Synodic',
+    'Draconítico': 'Draconic',
+    'Anomalístico': 'Anomalistic'
   };
 
   if (window.CosmosI18n) {
@@ -403,6 +425,11 @@
         'help-modal': {
           ca: HELP_MODAL_CA,
           en: HELP_MODAL_EN
+        }
+      },
+      onApply: function () {
+        if (typeof window.updateTourMarkers === 'function') {
+          window.updateTourMarkers();
         }
       }
     });

@@ -542,6 +542,9 @@
                 }
                 navBar.style.top = '15px';
             }
+            if (typeof positionTourCardDefault === 'function') {
+                positionTourCardDefault();
+            }
         }
 
         function togglePlaybackDock(open) {
@@ -602,6 +605,14 @@
         syncTopNavPosition();
         updateSpeedUI();
 
+        function bringFloatingToFront(panelEl) {
+            const dock = document.getElementById('playback-dock');
+            const card = document.getElementById('tour-card');
+            if (dock && dock !== panelEl) dock.style.zIndex = '32';
+            if (card && card !== panelEl) card.style.zIndex = '32';
+            if (panelEl) panelEl.style.zIndex = '36';
+        }
+
         function clampPlaybackDock() {
             const dock = document.getElementById('playback-dock');
             if (!dock || !dock.classList.contains('is-user-dragged')) return;
@@ -618,6 +629,10 @@
             const dock = document.getElementById('playback-dock');
             const handle = dock ? dock.querySelector('.playback-dock-top') : null;
             if (!dock || !handle) return;
+
+            dock.addEventListener('pointerdown', () => {
+                bringFloatingToFront(dock);
+            });
 
             function resetDockPosition() {
                 dock.classList.remove('is-user-dragged');
@@ -653,6 +668,7 @@
                 sx = e.clientX; sy = e.clientY;
                 sl = rect.left; st = rect.top;
                 dragging = true;
+                bringFloatingToFront(dock);
                 document.body.classList.add('is-dragging-panel');
                 dock.classList.add('is-user-dragged');
                 handle.classList.add('is-dragging');
@@ -686,6 +702,255 @@
             handle.addEventListener('pointerup', stopDrag);
             handle.addEventListener('pointercancel', stopDrag);
             window.addEventListener('resize', clampPlaybackDock);
+        })();
+
+        let _tourStatusTimer = null;
+
+        function announceTourPosition(key) {
+            const statusEl = document.getElementById('tour-drag-status');
+            if (!statusEl) return;
+            const lang = (document.documentElement.lang || 'es').toLowerCase().slice(0, 2);
+            const dict = {
+                reset: {
+                    es: 'Posición restablecida',
+                    ca: 'Posició restablerta',
+                    en: 'Position reset'
+                },
+                left: {
+                    es: 'Ventana movida a la izquierda',
+                    ca: "Finestra moguda a l'esquerra",
+                    en: 'Window moved left'
+                },
+                right: {
+                    es: 'Ventana movida a la derecha',
+                    ca: 'Finestra moguda a la dreta',
+                    en: 'Window moved right'
+                },
+                up: {
+                    es: 'Ventana movida hacia arriba',
+                    ca: 'Finestra moguda amunt',
+                    en: 'Window moved up'
+                },
+                down: {
+                    es: 'Ventana movida hacia abajo',
+                    ca: 'Finestra moguda avall',
+                    en: 'Window moved down'
+                }
+            };
+            const msg = (dict[key] && (dict[key][lang] || dict[key].es)) || '';
+            statusEl.textContent = msg;
+            if (_tourStatusTimer) clearTimeout(_tourStatusTimer);
+            _tourStatusTimer = setTimeout(() => {
+                statusEl.textContent = '';
+                _tourStatusTimer = null;
+            }, 1000);
+        }
+
+        function positionTourCardDefault() {
+            const card = document.getElementById('tour-card');
+            if (!card || card.style.display === 'none' || card.classList.contains('is-user-dragged')) return;
+
+            const leftPanel = document.getElementById('main-panel');
+            const navBar = document.getElementById('top-nav-bar');
+
+            card.style.left = '15px';
+            card.style.right = 'auto';
+            card.style.transform = 'none';
+
+            if (leftPanel && leftPanel.style.display !== 'none' && leftPanel.offsetHeight > 0) {
+                let anchorBottom = leftPanel.offsetTop + leftPanel.offsetHeight;
+                if (navBar && navBar.offsetHeight > 0) {
+                    anchorBottom = Math.max(anchorBottom, navBar.offsetTop + navBar.offsetHeight);
+                }
+                const desiredTop = anchorBottom + 12;
+                const availH = window.innerHeight - desiredTop - 15;
+                if (availH >= 200) {
+                    card.style.top = `${desiredTop}px`;
+                    card.style.bottom = 'auto';
+                    card.style.maxHeight = `${availH}px`;
+                } else {
+                    card.style.top = 'auto';
+                    card.style.bottom = '15px';
+                    card.style.maxHeight = `${Math.max(180, window.innerHeight - 30)}px`;
+                }
+            } else {
+                card.style.top = 'auto';
+                card.style.bottom = '15px';
+                card.style.maxHeight = `${Math.max(200, window.innerHeight - 80)}px`;
+            }
+        }
+
+        function moveTourCardTo(left, top) {
+            const card = document.getElementById('tour-card');
+            if (!card) return;
+            card.style.maxHeight = '';
+            const margin = 8;
+            const maxL = Math.max(margin, window.innerWidth - card.offsetWidth - margin);
+            const maxT = Math.max(margin, window.innerHeight - card.offsetHeight - margin);
+            const clampedL = Math.min(Math.max(margin, left), maxL);
+            const clampedT = Math.min(Math.max(margin, top), maxT);
+
+            card.classList.add('is-user-dragged');
+            card.style.left = `${clampedL}px`;
+            card.style.top = `${clampedT}px`;
+            card.style.right = 'auto';
+            card.style.bottom = 'auto';
+            card.style.transform = 'none';
+        }
+
+        function clampTourCard() {
+            const card = document.getElementById('tour-card');
+            if (!card || card.style.display === 'none' || !card.classList.contains('is-user-dragged') || card.offsetWidth === 0) return;
+            const rect = card.getBoundingClientRect();
+            const curL = parseFloat(card.style.left);
+            const curT = parseFloat(card.style.top);
+            moveTourCardTo(Number.isFinite(curL) ? curL : rect.left, Number.isFinite(curT) ? curT : rect.top);
+        }
+
+        function resetTourCardPosition(announce) {
+            const card = document.getElementById('tour-card');
+            if (!card) return;
+            card.classList.remove('is-user-dragged');
+            card.style.left = '';
+            card.style.top = '';
+            card.style.right = '';
+            card.style.bottom = '';
+            card.style.transform = '';
+            card.style.maxHeight = '';
+            positionTourCardDefault();
+            if (announce) announceTourPosition('reset');
+        }
+
+        (function setupTourCardDrag() {
+            const card = document.getElementById('tour-card');
+            const header = document.getElementById('tour-card-header');
+            const dragHandle = document.getElementById('tour-drag-handle');
+            if (!card || !header) return;
+
+            card.addEventListener('pointerdown', () => {
+                bringFloatingToFront(card);
+            });
+
+            header.addEventListener('dblclick', (e) => {
+                if (e.target.closest('.panel-toggle')) return;
+                resetTourCardPosition(true);
+            });
+
+            let lastTapTime = 0;
+            header.addEventListener('touchend', (e) => {
+                if (e.target.closest('.panel-toggle')) return;
+                const now = Date.now();
+                if (now - lastTapTime < 350) {
+                    resetTourCardPosition(true);
+                    lastTapTime = 0;
+                } else {
+                    lastTapTime = now;
+                }
+            }, { passive: true });
+
+            let armed = false;
+            let dragging = false;
+            let activePointerId = null;
+            let startX = 0, startY = 0;
+            let offsetX = 0, offsetY = 0;
+
+            function clearDragState() {
+                armed = false;
+                dragging = false;
+                activePointerId = null;
+                document.body.classList.remove('is-dragging-panel');
+                card.classList.remove('is-dragging');
+                header.classList.remove('is-dragging');
+                if (dragHandle) dragHandle.classList.remove('is-dragging');
+            }
+
+            header.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                const control = e.target.closest('button, input, select, textarea, a, .panel-toggle');
+                if (control && control !== dragHandle) return;
+
+                const rect = card.getBoundingClientRect();
+                activePointerId = e.pointerId;
+                startX = e.clientX;
+                startY = e.clientY;
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                armed = true;
+                dragging = false;
+                bringFloatingToFront(card);
+                header.setPointerCapture(e.pointerId);
+                if (control !== dragHandle) {
+                    e.preventDefault();
+                }
+            });
+
+            header.addEventListener('pointermove', (e) => {
+                if (!armed || e.pointerId !== activePointerId) return;
+                if (!dragging) {
+                    if (Math.hypot(e.clientX - startX, e.clientY - startY) < 4) return;
+                    dragging = true;
+                    document.body.classList.add('is-dragging-panel');
+                    card.classList.add('is-dragging');
+                    header.classList.add('is-dragging');
+                    if (dragHandle) dragHandle.classList.add('is-dragging');
+                }
+                moveTourCardTo(e.clientX - offsetX, e.clientY - offsetY);
+            });
+
+            const finishPointerDrag = (e) => {
+                if (!armed || e.pointerId !== activePointerId) return;
+                if (header.hasPointerCapture && header.hasPointerCapture(e.pointerId)) {
+                    try { header.releasePointerCapture(e.pointerId); } catch (_) {}
+                }
+                clearDragState();
+            };
+
+            header.addEventListener('pointerup', finishPointerDrag);
+            header.addEventListener('pointercancel', finishPointerDrag);
+            header.addEventListener('lostpointercapture', clearDragState);
+
+            if (dragHandle) {
+                dragHandle.addEventListener('keydown', (e) => {
+                    const step = e.shiftKey ? 48 : 16;
+                    let dx = 0, dy = 0, dirKey = null;
+                    if (e.key === 'ArrowLeft') { dx = -step; dirKey = 'left'; }
+                    else if (e.key === 'ArrowRight') { dx = step; dirKey = 'right'; }
+                    else if (e.key === 'ArrowUp') { dy = -step; dirKey = 'up'; }
+                    else if (e.key === 'ArrowDown') { dy = step; dirKey = 'down'; }
+                    else if (e.key === 'Home') {
+                        e.preventDefault();
+                        resetTourCardPosition(true);
+                        return;
+                    } else {
+                        return;
+                    }
+                    e.preventDefault();
+                    bringFloatingToFront(card);
+                    const rect = card.getBoundingClientRect();
+                    moveTourCardTo(rect.left + dx, rect.top + dy);
+                    announceTourPosition(dirKey);
+                });
+            }
+
+            const syncTourCardBounds = () => {
+                if (card.classList.contains('is-user-dragged')) {
+                    clampTourCard();
+                } else {
+                    positionTourCardDefault();
+                }
+            };
+            window.addEventListener('resize', syncTourCardBounds);
+            if (typeof ResizeObserver !== 'undefined') {
+                let tourResizeRaf = 0;
+                const tourRo = new ResizeObserver(() => {
+                    if (tourResizeRaf) cancelAnimationFrame(tourResizeRaf);
+                    tourResizeRaf = requestAnimationFrame(() => {
+                        tourResizeRaf = 0;
+                        syncTourCardBounds();
+                    });
+                });
+                tourRo.observe(card);
+            }
         })();
 
         // Clickable help popover on .has-help labels (in addition to native hover title)
@@ -866,11 +1131,19 @@
             if (chkMain) chkMain.checked = isTourPanelOpen;
 
             if (isTourPanelOpen) {
-                appendToRightPanelsContainer(card);
-                if (card) card.style.display = 'flex';
+                if (card) {
+                    card.style.display = 'flex';
+                    bringFloatingToFront(card);
+                }
                 uncollapsePrecessionSection();
                 setTourActive(true);
                 applyTourStep(currentTourStep);
+                positionTourCardDefault();
+                clampTourCard();
+                requestAnimationFrame(() => {
+                    positionTourCardDefault();
+                    clampTourCard();
+                });
             } else {
                 if (card) card.style.display = 'none';
                 setTourActive(false);
@@ -1151,6 +1424,9 @@ if (typeof window !== 'undefined') {
     window.closeEventLog = closeEventLog;
     window.uncollapsePrecessionSection = uncollapsePrecessionSection;
     window.toggleTourPanel = toggleTourPanel;
+    window.positionTourCardDefault = positionTourCardDefault;
+    window.clampTourCard = clampTourCard;
+    window.resetTourCardPosition = resetTourCardPosition;
     window.setTourActive = setTourActive;
     window.applyTourStep = applyTourStep;
     window.navigateTour = navigateTour;
