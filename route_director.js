@@ -1503,7 +1503,12 @@ function _ensureRouteScratchpadPool() {
             }
 
             // 2. Capa de conos volumétricos por escena (controlada por el director respetando preferencia del usuario si la escena lo permite)
-            const sceneAllows = (typeof activeScene.showSpaceCones === 'boolean') ? activeScene.showSpaceCones : true;
+            let sceneAllows = (typeof activeScene.showSpaceCones === 'boolean') ? activeScene.showSpaceCones : true;
+            if (sceneAllows && (activeScene.showSpaceConesStart != null || activeScene.showSpaceConesEnd != null)) {
+                const coneStart = (activeScene.showSpaceConesStart != null) ? activeScene.showSpaceConesStart : 0.0;
+                const coneEnd = (activeScene.showSpaceConesEnd != null) ? activeScene.showSpaceConesEnd : 1.0;
+                sceneAllows = (rawT >= coneStart && rawT <= coneEnd);
+            }
             const effectiveShow = sceneAllows && routeUserSpaceConesPref;
 
             const chkCones = (typeof getDOM === 'function' ? getDOM('chk-show-space-cones') : document.getElementById('chk-show-space-cones'));

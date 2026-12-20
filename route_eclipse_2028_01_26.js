@@ -91,7 +91,8 @@ window.ECLIPSE_ROUTES["2028_01_26"] = {
       "horizonBlendEnd": 1.0,
       "tEclipseStart": 1.945,
       "tEclipseEnd":   1.970,
-      "showSpaceCones": false,
+      "showSpaceCones": true,
+      "showSpaceConesStart": 0.53,
       "telescopePip": { "name": "Valencia, España", "lat": 39.470, "lon": -0.376, "elev": 15, "showStart": 0.05, "showEnd": 0.90 }
     },
     {
