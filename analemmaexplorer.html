@@ -870,8 +870,15 @@
       font-weight: 700;
     }
 
+    #playback-dock .player-segmented-group {
+      position: static;
+      left: auto;
+      transform: none;
+      flex-shrink: 0;
+    }
+
     .player-segment-btn {
-      width: 28px;
+      width: 25px;
       height: 24px;
       display: inline-flex;
       align-items: center;
@@ -890,11 +897,41 @@
     .player-segment-btn.play-main {
       background: rgba(56, 189, 248, 0.22);
       color: var(--accent-blue);
-      width: 34px;
+      width: 30px;
     }
     .player-segment-btn.play-main:hover {
       background: rgba(56, 189, 248, 0.35);
       color: #ffffff;
+    }
+
+    .dock-live-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.70rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s ease;
+    }
+    .dock-live-check:hover {
+      color: var(--text-primary);
+    }
+    .dock-live-check input {
+      width: 13px;
+      height: 13px;
+      margin: 0;
+      accent-color: #ef4444;
+      cursor: pointer;
+    }
+    .dock-live-check.is-live {
+      color: #fca5a5;
+    }
+    #speed-indicator-badge.is-live {
+      color: #f87171 !important;
     }
 
     .playback-dock-bottom-right {
@@ -1100,6 +1137,11 @@
   <main id="viewport-3d">
     <canvas id="threeCanvas"></canvas>
   </main>
+
+  <div id="live-indicator-badge" class="live-indicator-badge" onclick="setLiveMode(false)" role="status" aria-live="polite" data-i18n-title="liveBadgeTitle" title="Modo en vivo activo (clic para desactivar)">
+    <span class="live-led"></span>
+    <span class="live-text" data-i18n="liveBadge">EN VIVO</span>
+  </div>
 
   <!-- PANEL SUPERIOR DE UBICACIÓN SEPARADO (Píldora Inteligente estilo SEE) -->
   <div id="location-top-container" class="floating-top-search-container is-collapsed" role="region" aria-label="Ubicación del observador">
@@ -1548,6 +1590,10 @@
         <button type="button" class="player-segment-btn" id="btn-faster" onclick="changeSpeedStep(1)" data-i18n-title="fasterTitle" title="Aumentar velocidad" aria-label="Más rápido"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
         <button type="button" class="player-segment-btn" id="btn-next-event" onclick="jumpEventStep(1)" data-i18n-title="nextSeasonTitle" title="Solsticio / Equinoccio siguiente" aria-label="Siguiente"><i class="fa-solid fa-step-forward" aria-hidden="true"></i></button>
       </div>
+      <label class="dock-live-check" id="lbl-live-mode" data-i18n-title="liveCheckTitle" title="Sincronizar en tiempo real con el reloj del sistema">
+        <input type="checkbox" id="chk-live-mode">
+        <span data-i18n="liveCheck">En vivo</span>
+      </label>
       <div class="playback-dock-bottom-right">
         <button type="button" class="ctrl-btn loop-active" id="toggleLoopBtn" data-i18n-title="toggleLoopTitle" title="Activar o desactivar bucle anual" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;" aria-label="Bucle anual">
           <i class="fa-solid fa-repeat" aria-hidden="true"></i>
@@ -1706,6 +1752,10 @@
         playPauseTitle: "Reproducir / Pausar",
         toggleLoopTitle: "Activar o desactivar bucle anual",
         recenterTitle: "Centrar vista horizonte",
+        liveCheck: "En vivo",
+        liveCheckTitle: "Sincronizar en tiempo real con el reloj del sistema",
+        liveBadge: "EN VIVO",
+        liveBadgeTitle: "Modo en vivo activo (clic para desactivar)",
         cardinalWestShort: "O",
         canvasNorth: "NORTE", canvasSouth: "SUR", canvasEast: "ESTE", canvasWest: "OESTE",
         modeAnalemma: "Analema",
@@ -1873,6 +1923,10 @@
         playPauseTitle: "Reproduir / Pausar",
         toggleLoopTitle: "Activar o desactivar bucle anual",
         recenterTitle: "Centrar vista horitzó",
+        liveCheck: "En viu",
+        liveCheckTitle: "Sincronitzar en temps real amb el rellotge del sistema",
+        liveBadge: "EN VIU",
+        liveBadgeTitle: "Mode en viu actiu (clic per desactivar)",
         cardinalWestShort: "O",
         canvasNorth: "NORD", canvasSouth: "SUD", canvasEast: "EST", canvasWest: "OEST",
         modeAnalemma: "Analema",
@@ -2040,6 +2094,10 @@
         playPauseTitle: "Play / Pause",
         toggleLoopTitle: "Toggle annual loop",
         recenterTitle: "Center horizon view",
+        liveCheck: "Live",
+        liveCheckTitle: "Sync in real time with the system clock",
+        liveBadge: "LIVE",
+        liveBadgeTitle: "Live mode active (click to disable)",
         cardinalWestShort: "W",
         canvasNorth: "NORTH", canvasSouth: "SOUTH", canvasEast: "EAST", canvasWest: "WEST",
         modeAnalemma: "Analemma",
@@ -2147,6 +2205,7 @@
       gnomonNsScale: 1, // 1 | 20 | 100
       sundialType: 'gnomon', // 'gnomon' | 'inverted'
       isPlaying: true,
+      isLive: false,
       speedIdx: 2, // 2x
       loop: true,
       activeTab: 'eot',
@@ -2168,6 +2227,7 @@
     let invertedBadgeSprites = {};
     let bullseyeGlowMesh = null;
     let currentYearSeasons = [];
+    let lastLiveTickTs = 0;
 
     function isInvertedSundialActive() {
       return state.simMode === 'sundial' && state.sundialType === 'inverted';
@@ -2270,6 +2330,7 @@
         bringPanelToFront(el);
         requestAnimationFrame(() => updateScene());
       }
+      updateLiveUI();
       updateTopNavBar();
     }
 
@@ -4292,7 +4353,7 @@
       const tstStr = AE.formatHour(pt.trueSolarHour);
 
       document.getElementById('dock-date-label').textContent = realEarth ? `${dateStr} ${state.year}` : dateStr;
-      document.getElementById('dock-clock-text').textContent = AE.formatHourShort(state.obsHour);
+      document.getElementById('dock-clock-text').textContent = state.isLive ? AE.formatHour(state.obsHour) : AE.formatHourShort(state.obsHour);
       document.getElementById('dock-tst-text').textContent = tstStr;
       document.getElementById('hourDisplay').textContent = AE.formatHourShort(state.obsHour);
       const datePickerEl = document.getElementById('datePicker');
@@ -4428,6 +4489,7 @@
     }
 
     function setDateFromISO(isoStr) {
+      if (state.isLive) setLiveMode(false, false);
       const picker = document.getElementById('datePicker');
       const m = typeof isoStr === 'string' && isoStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!m) {
@@ -4454,6 +4516,7 @@
     }
 
     function stepDay(delta) {
+      if (state.isLive) setLiveMode(false, false);
       const realEarth = isRealEarthActive();
       const dim = getActiveDaysInYear();
       let nextDay = Math.floor(state.dayOfYear) + delta;
@@ -4530,7 +4593,7 @@
       document.getElementById('sundial-slider-wrap').hidden = !isSundial;
       document.getElementById('mode-params-analemma').hidden = isSundial;
       document.getElementById('mode-params-sundial').hidden = !isSundial;
-      document.getElementById('dock-clock-wrap').hidden = !isSundial;
+      document.getElementById('dock-clock-wrap').hidden = !(isSundial || state.isLive);
 
       const isIntertropical = Math.abs(state.latDeg) <= Math.abs(state.obliquityDeg) + 1.0;
       document.getElementById('sundial-type-note').hidden = !(isInverted && isIntertropical);
@@ -4604,20 +4667,95 @@
       updateTopNavBar();
       updateScene();
     }
+    function syncToLiveNow() {
+      const nowMs = Date.now();
+      const offsetH = state.timeMode === 'civil' ? state.tzOffsetHours : (state.lonDeg / 15);
+      const localDate = new Date(nowMs + offsetH * 3600000);
+      const y = AE.clamp(localDate.getUTCFullYear(), 1900, 2100);
+      const mo = localDate.getUTCMonth();
+      const d = localDate.getUTCDate();
+      const dayInt = AE.getMonthStartDays(y)[mo] + (d - 1);
+      const obsHour = localDate.getUTCHours()
+        + localDate.getUTCMinutes() / 60
+        + localDate.getUTCSeconds() / 3600
+        + localDate.getUTCMilliseconds() / 3600000;
+      if (y !== state.year) {
+        state.year = y;
+        annualCacheKey = '';
+      }
+      if (dayInt !== Math.floor(state.dayOfYear)) {
+        diurnalCacheKey = '';
+      }
+      state.dayOfYear = dayInt;
+      state.obsHour = obsHour;
+      const dayEl = document.getElementById('daySlider');
+      if (dayEl) dayEl.value = dayInt;
+      const hrEl = document.getElementById('hourSlider');
+      if (hrEl) hrEl.value = AE.clamp(obsHour, 6, 18);
+      const sHrEl = document.getElementById('sundialHourSlider');
+      if (sHrEl) sHrEl.value = obsHour;
+      const sDayEl = document.getElementById('sundialDaySlider');
+      if (sDayEl) sDayEl.value = dayInt;
+    }
+
+    function updateLiveUI() {
+      const chk = document.getElementById('chk-live-mode');
+      const lbl = document.getElementById('lbl-live-mode');
+      const badge = document.getElementById('live-indicator-badge');
+      const speedBadge = document.getElementById('speed-indicator-badge');
+      const setPanel = document.getElementById('settings-panel');
+      const panelCollapsed = !setPanel || setPanel.classList.contains('collapsed');
+
+      if (chk) chk.checked = state.isLive;
+      if (lbl) lbl.classList.toggle('is-live', state.isLive);
+      if (badge) {
+        badge.classList.toggle('active', state.isLive);
+        badge.classList.toggle('panel-collapsed', panelCollapsed);
+      }
+      if (speedBadge) {
+        speedBadge.textContent = state.isLive ? '1x' : `${SPEED_STEPS[state.speedIdx]}x`;
+        speedBadge.classList.toggle('is-live', state.isLive);
+      }
+    }
+
+    function setLiveMode(enabled, shouldRedraw = true) {
+      const next = Boolean(enabled);
+      state.isLive = next;
+      if (next) {
+        state.isPlaying = false;
+        syncToLiveNow();
+        lastLiveTickTs = performance.now();
+        updatePlayButtonUI();
+        updateLiveUI();
+        syncModeUI();
+        if (shouldRedraw) updateScene();
+      } else {
+        updateLiveUI();
+        syncModeUI();
+        if (shouldRedraw) updateScene();
+      }
+    }
+    window.setLiveMode = setLiveMode;
+
     function updatePlayButtonUI() {
       document.getElementById('playIcon').className = state.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
     }
 
     function updateSpeedUI() {
-      document.getElementById('speed-indicator-badge').textContent = `${SPEED_STEPS[state.speedIdx]}x`;
+      const speedBadge = document.getElementById('speed-indicator-badge');
+      if (!speedBadge) return;
+      speedBadge.textContent = state.isLive ? '1x' : `${SPEED_STEPS[state.speedIdx]}x`;
+      speedBadge.classList.toggle('is-live', state.isLive);
     }
 
     function changeSpeedStep(dir) {
+      if (state.isLive) setLiveMode(false, false);
       state.speedIdx = AE.clamp(state.speedIdx + dir, 0, SPEED_STEPS.length - 1);
       updateSpeedUI();
     }
 
     function jumpEventStep(dir) {
+      if (state.isLive) setLiveMode(false, false);
       if (state.simMode === 'sundial') {
         const activeDay = diurnalData;
         if (activeDay && activeDay.polarState === 'normal' && activeDay.sunriseHour !== null && activeDay.sunsetHour !== null) {
@@ -4671,7 +4809,12 @@
     document.getElementById('btnSundialGnomon').addEventListener('click', () => setSundialType('gnomon'));
     document.getElementById('btnSundialInverted').addEventListener('click', () => setSundialType('inverted'));
 
+    document.getElementById('chk-live-mode').addEventListener('change', (e) => {
+      setLiveMode(e.target.checked);
+    });
+
     document.getElementById('playBtn').addEventListener('click', () => {
+      if (state.isLive) setLiveMode(false, false);
       state.isPlaying = !state.isPlaying;
       updatePlayButtonUI();
     });
@@ -4682,21 +4825,25 @@
     });
 
     document.getElementById('daySlider').addEventListener('input', (e) => {
+      if (state.isLive) setLiveMode(false, false);
       state.dayOfYear = parseFloat(e.target.value);
       updateScene();
     });
 
     document.getElementById('hourSlider').addEventListener('input', (e) => {
+      if (state.isLive) setLiveMode(false, false);
       state.obsHour = parseFloat(e.target.value);
       updateScene();
     });
 
     document.getElementById('sundialHourSlider').addEventListener('input', (e) => {
+      if (state.isLive) setLiveMode(false, false);
       state.obsHour = parseFloat(e.target.value);
       updateScene();
     });
 
     document.getElementById('sundialDaySlider').addEventListener('input', (e) => {
+      if (state.isLive) setLiveMode(false, false);
       state.dayOfYear = parseFloat(e.target.value);
       updateScene();
     });
@@ -4707,6 +4854,7 @@
 
     document.querySelectorAll('.quick-date-chip').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (state.isLive) setLiveMode(false, false);
         const idx = parseInt(btn.dataset.seasonIdx, 10);
         const s = currentYearSeasons[idx];
         if (!s) return;
@@ -4730,6 +4878,7 @@
       state.timeMode = mode;
       document.getElementById('btnTimeMean').classList.toggle('active', mode === 'mean');
       document.getElementById('btnTimeCivil').classList.toggle('active', mode === 'civil');
+      if (state.isLive) syncToLiveNow();
       updateScene();
     }
     document.getElementById('btnTimeMean').addEventListener('click', () => setTimeMode('mean'));
@@ -4820,14 +4969,15 @@
         state.latDeg = loc.lat;
         state.lonDeg = loc.lon;
         state.tzOffsetHours = loc.tz;
+        if (state.isLive) syncToLiveNow();
         syncLocationUI();
         updateScene();
       });
     });
 
-    document.getElementById('latSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.latDeg = parseFloat(e.target.value); syncLocationUI(); updateScene(); });
-    document.getElementById('lonSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.lonDeg = parseFloat(e.target.value); syncLocationUI(); updateScene(); });
-    document.getElementById('tzSelect').addEventListener('change', (e) => { state.activeLocPreset = ''; state.tzOffsetHours = parseFloat(e.target.value); syncLocationUI(); updateScene(); });
+    document.getElementById('latSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.latDeg = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
+    document.getElementById('lonSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.lonDeg = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
+    document.getElementById('tzSelect').addEventListener('change', (e) => { state.activeLocPreset = ''; state.tzOffsetHours = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
 
     function detectUserLocation() {
       if (!navigator.geolocation) return;
@@ -4836,6 +4986,7 @@
         state.latDeg = Math.round(pos.coords.latitude * 2) / 2;
         state.lonDeg = Math.round(pos.coords.longitude);
         state.tzOffsetHours = AE.clamp(Math.round(pos.coords.longitude / 15), -12, 14);
+        if (state.isLive) syncToLiveNow();
         syncLocationUI();
         updateScene();
       }, () => {});
@@ -4915,7 +5066,13 @@
         }
       }
 
-      if (state.isPlaying) {
+      if (state.isLive) {
+        if (now - lastLiveTickTs >= 1000) {
+          lastLiveTickTs = now;
+          syncToLiveNow();
+          updateScene();
+        }
+      } else if (state.isPlaying) {
         if (state.simMode === 'sundial') {
           const activeDay = diurnalData;
           if (activeDay && activeDay.polarState === 'normal' && activeDay.sunriseHour !== null && activeDay.sunsetHour !== null) {
@@ -5020,6 +5177,7 @@
       syncModeUI();
       updatePlayButtonUI();
       updateSpeedUI();
+      updateLiveUI();
       selectEotTab('eot', false);
       const urlMode = new URLSearchParams(window.location.search).get('mode');
       if (urlMode === 'sundial') {
