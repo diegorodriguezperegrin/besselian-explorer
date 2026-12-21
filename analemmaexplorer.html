@@ -34,7 +34,7 @@
   <script src="cosmos_i18n.js"></script>
   <script src="cosmos_fullscreen.js" defer></script>
   <script src="cosmos_ephemeris.js"></script>
-  <script src="analema_engine.js?v=20261221_v6"></script>
+  <script src="analema_engine.js?v=20261221_v7"></script>
 
   <style>
     /* =========================================================================
@@ -243,7 +243,7 @@
     .eot-tablist {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       overflow-x: auto;
       margin-bottom: 6px;
@@ -251,14 +251,14 @@
 
     .eot-tab {
       position: relative;
-      padding: 5px 8px 6px 8px;
+      padding: 5px 4px 6px 4px;
       background: transparent;
       border: 0;
       color: var(--text-secondary);
       font-family: var(--font-heading);
-      font-size: 0.72rem;
+      font-size: 0.64rem;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.015em;
       text-transform: uppercase;
       white-space: nowrap;
       cursor: pointer;
@@ -679,6 +679,64 @@
       width: 100%;
       height: 100%;
       display: block;
+    }
+
+    .daylight-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .daylight-twilight-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+      transition: color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .daylight-twilight-toggle:hover { color: var(--text-primary); }
+
+    .daylight-twilight-toggle input {
+      width: 12px;
+      height: 12px;
+      margin: 0;
+      accent-color: #a78bfa;
+      cursor: pointer;
+    }
+
+    .daylight-twilight-toggle.is-disabled {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    #daylightCanvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .daylight-hover-pill {
+      position: absolute;
+      top: 5px;
+      left: 32px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(2, 6, 23, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #f1f5f9;
+      font-family: var(--font-mono);
+      font-size: 0.61rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
     }
 
     .eot-tel-grid {
@@ -1464,8 +1522,9 @@
         <!-- Contenido único reparentable entre el panel acoplado y el panel flotante -->
         <div id="eot-widget-content" class="panel-box">
           <div class="eot-tablist" role="tablist" aria-label="Gráficas 2D">
-            <button type="button" role="tab" id="tab-eot" aria-selected="true" class="eot-tab" data-tab="eot" data-i18n="tabEoT">Ecuación del Tiempo</button>
+            <button type="button" role="tab" id="tab-eot" aria-selected="true" class="eot-tab" data-tab="eot" data-i18n="tabEoT">Ec. del Tiempo</button>
             <button type="button" role="tab" id="tab-gnomon" aria-selected="false" class="eot-tab" data-tab="gnomon" data-i18n="tabGnomon">Planta Gnomon</button>
+            <button type="button" role="tab" id="tab-daylight" aria-selected="false" class="eot-tab" data-tab="daylight" data-i18n="tabDaylight">Horas de luz</button>
           </div>
 
           <div role="tabpanel" id="panel-eot" aria-labelledby="tab-eot">
@@ -1515,6 +1574,24 @@
             </div>
             <div class="eot-canvas-wrap">
               <canvas id="gnomonCanvas"></canvas>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-daylight" aria-labelledby="tab-daylight" hidden>
+            <div class="daylight-subbar">
+              <div class="gnomon-subswitch" role="group" aria-label="Vista de horas de luz">
+                <button type="button" class="gnomon-subbtn daylight-mode-btn active" data-dl-mode="refracted" data-i18n="dlModeRefr" data-i18n-title="dlModeRefrTitle" title="Orto y ocaso oficiales (borde superior + refracción, −0,833°)">Refracción</button>
+                <button type="button" class="gnomon-subbtn daylight-mode-btn" data-dl-mode="geometric" data-i18n="dlModeGeom" data-i18n-title="dlModeGeomTitle" title="Centro solar geométrico en el horizonte sin atmósfera (0°)">Geométrico</button>
+                <button type="button" class="gnomon-subbtn daylight-mode-btn" data-dl-mode="delta" data-i18n="dlModeDelta" data-i18n-title="dlModeDeltaTitle" title="Luz adicional ganada por refracción atmosférica y radio solar">Δ Refr.</button>
+              </div>
+              <label class="daylight-twilight-toggle" id="lblDaylightTwilight" data-i18n-title="dlTwilightTitle" title="Límites de crepúsculo continuo / noche polar: civil (−6°), náutico (−12°), astronómico (−18°)">
+                <input type="checkbox" id="chkDaylightTwilight">
+                <span data-i18n="dlTwilight">Crepúsc.</span>
+              </label>
+            </div>
+            <div class="eot-canvas-wrap">
+              <canvas id="daylightCanvas"></canvas>
+              <div id="daylightHoverPill" class="daylight-hover-pill" hidden></div>
             </div>
           </div>
 
@@ -1717,8 +1794,20 @@
         detachTitle: "Separar como panel flotante independiente",
         btnRedock: "Acoplar",
         redockTitle: "Volver a acoplar en Visualización",
-        tabEoT: "Ecuación del Tiempo",
+        tabEoT: "Ec. del Tiempo",
         tabGnomon: "Planta Gnomon",
+        tabDaylight: "Horas de luz",
+        dlModeRefr: "Refracción",
+        dlModeRefrTitle: "Orto y ocaso oficiales (borde superior + refracción, −0,833°)",
+        dlModeGeom: "Geométrico",
+        dlModeGeomTitle: "Centro solar geométrico en el horizonte sin atmósfera (0°)",
+        dlModeDelta: "Δ Refr.",
+        dlModeDeltaTitle: "Luz adicional ganada por refracción atmosférica y radio solar",
+        dlTwilight: "Crepúsc.",
+        dlTwilightTitle: "Límites de crepúsculo continuo / noche polar: civil (−6°), náutico (−12°), astronómico (−18°)",
+        telDaylightRefr: "Refracción",
+        telDaylightGeom: "Geométrico",
+        telDaylightDelta: "Δ Refracción",
         legTotal: "Total",
         legEcc: "Excentricidad",
         legObl: "Oblicuidad",
@@ -1889,8 +1978,20 @@
         detachTitle: "Separar com a panell flotant independent",
         btnRedock: "Acoblar",
         redockTitle: "Tornar a acoblar a Visualització",
-        tabEoT: "Equació del Temps",
+        tabEoT: "Eq. del Temps",
         tabGnomon: "Planta Gnomon",
+        tabDaylight: "Hores de llum",
+        dlModeRefr: "Refracció",
+        dlModeRefrTitle: "Ort i ocàs oficials (vora superior + refracció, −0,833°)",
+        dlModeGeom: "Geomètric",
+        dlModeGeomTitle: "Centre solar geomètric a l'horitzó sense atmosfera (0°)",
+        dlModeDelta: "Δ Refr.",
+        dlModeDeltaTitle: "Llum addicional guanyada per refracció atmosfèrica i radi solar",
+        dlTwilight: "Crepusc.",
+        dlTwilightTitle: "Límits de crepuscle continu / nit polar: civil (−6°), nàutic (−12°), astronòmic (−18°)",
+        telDaylightRefr: "Refracció",
+        telDaylightGeom: "Geomètric",
+        telDaylightDelta: "Δ Refracció",
         legTotal: "Total",
         legEcc: "Excentricitat",
         legObl: "Obliqüitat",
@@ -2061,8 +2162,20 @@
         detachTitle: "Detach as independent floating panel",
         btnRedock: "Dock",
         redockTitle: "Dock back inside Visualization",
-        tabEoT: "Equation of Time",
+        tabEoT: "Eq. of Time",
         tabGnomon: "Gnomon Plan",
+        tabDaylight: "Daylight",
+        dlModeRefr: "Refracted",
+        dlModeRefrTitle: "Official sunrise/sunset (upper limb + refraction, −0.833°)",
+        dlModeGeom: "Geometric",
+        dlModeGeomTitle: "Geometric Sun center at horizon without atmosphere (0°)",
+        dlModeDelta: "Δ Refr.",
+        dlModeDeltaTitle: "Extra daylight gained from atmospheric refraction and solar radius",
+        dlTwilight: "Twilight",
+        dlTwilightTitle: "Continuous twilight / polar dark boundaries: civil (−6°), nautical (−12°), astronomical (−18°)",
+        telDaylightRefr: "Refracted",
+        telDaylightGeom: "Geometric",
+        telDaylightDelta: "Δ Refraction",
         legTotal: "Total",
         legEcc: "Eccentricity",
         legObl: "Obliquity",
@@ -2207,6 +2320,8 @@
       gnomonView: 'plan', // 'plan' | 'residual'
       gnomonNsScale: 1, // 1 | 20 | 100
       sundialType: 'gnomon', // 'gnomon' | 'inverted'
+      daylightMode: 'refracted', // 'refracted' | 'geometric' | 'delta'
+      showDaylightTwilight: false,
       isPlaying: true,
       isLive: false,
       speedIdx: 2, // 2x
@@ -2231,6 +2346,13 @@
     let bullseyeGlowMesh = null;
     let currentYearSeasons = [];
     let lastLiveTickTs = 0;
+    let daylightGridCacheKey = '';
+    let daylightGridData = null;
+    let daylightBitmapKey = '';
+    const daylightOffscreen = document.createElement('canvas');
+    let daylightHover = null;
+    let daylightPlotRect = null;
+    let isDraggingDaylight = false;
 
     function isInvertedSundialActive() {
       return state.simMode === 'sundial' && state.sundialType === 'inverted';
@@ -3214,6 +3336,9 @@
     const eotCtx = eotCanvas.getContext('2d');
     const gnomonCanvas = document.getElementById('gnomonCanvas');
     const gnomonCtx = gnomonCanvas.getContext('2d');
+    const daylightCanvas = document.getElementById('daylightCanvas');
+    const daylightCtx = daylightCanvas.getContext('2d');
+    const daylightHoverPill = document.getElementById('daylightHoverPill');
 
     function isEotVisible() {
       if (state.isEotDetached) {
@@ -4501,7 +4626,501 @@
 
       drawEoTPlot(pt);
       drawGnomonPlot(pt);
+      drawDaylightPlot();
+      if (state.activeTab === 'daylight') {
+        const refD = daylightHover ? daylightHover.dayOfYear : state.dayOfYear;
+        const refL = daylightHover ? daylightHover.latDeg : state.latDeg;
+        updateDaylightTelemetry(refD, refL);
+      }
     }
+
+    /* ============================================================================
+     * MAPA DE CALOR: HORAS DE LUZ (LATITUD × DÍA DEL AÑO) + REFRACCIÓN
+     * ============================================================================ */
+    const DAYLIGHT_STOPS = [
+      [0,  7, 13, 30],
+      [4,  23, 37, 84],
+      [8,  30, 64, 175],
+      [11, 14, 116, 144],
+      [12, 34, 211, 238],
+      [14, 217, 119, 6],
+      [17, 245, 158, 11],
+      [20, 250, 204, 21],
+      [24, 254, 249, 195]
+    ];
+
+    const DELTA_STOPS = [
+      [0.00, 10, 18, 42],
+      [0.22, 13, 148, 136],
+      [0.42, 16, 185, 129],
+      [0.60, 245, 158, 11],
+      [0.78, 249, 115, 22],
+      [0.92, 244, 63, 94],
+      [1.00, 253, 242, 248]
+    ];
+
+    const DELTA_LOG_DENOM = Math.log1p(360 / 8);
+
+    function sampleStops(stops, val) {
+      if (val <= stops[0][0]) return [stops[0][1], stops[0][2], stops[0][3]];
+      for (let i = 1; i < stops.length; i++) {
+        if (val <= stops[i][0]) {
+          const s0 = stops[i - 1], s1 = stops[i];
+          const t = (val - s0[0]) / (s1[0] - s0[0]);
+          return [
+            Math.round(s0[1] + (s1[1] - s0[1]) * t),
+            Math.round(s0[2] + (s1[2] - s0[2]) * t),
+            Math.round(s0[3] + (s1[3] - s0[3]) * t)
+          ];
+        }
+      }
+      const last = stops[stops.length - 1];
+      return [last[1], last[2], last[3]];
+    }
+
+    function sampleDeltaColor(mins) {
+      const u = AE.clamp(Math.log1p(Math.max(0, mins) / 8) / DELTA_LOG_DENOM, 0, 1);
+      return sampleStops(DELTA_STOPS, u);
+    }
+
+    function ensureDaylightBitmap() {
+      if (!annualData || !annualData.points || !annualData.points.length) return false;
+      if (daylightGridCacheKey !== annualCacheKey) {
+        daylightGridData = AE.computeDaylightGrid(annualData.points);
+        daylightGridCacheKey = annualCacheKey;
+        daylightBitmapKey = '';
+      }
+      const bmKey = `${daylightGridCacheKey}|${state.daylightMode}`;
+      if (daylightBitmapKey === bmKey) return true;
+
+      const { nx, ny, refracted, geometric, deltaMin } = daylightGridData;
+      daylightOffscreen.width = nx;
+      daylightOffscreen.height = ny;
+      const octx = daylightOffscreen.getContext('2d');
+      const img = octx.createImageData(nx, ny);
+      const data = img.data;
+      const src = state.daylightMode === 'delta' ? deltaMin : (state.daylightMode === 'geometric' ? geometric : refracted);
+      const isDelta = state.daylightMode === 'delta';
+
+      for (let i = 0; i < nx * ny; i++) {
+        const rgb = isDelta ? sampleDeltaColor(src[i]) : sampleStops(DAYLIGHT_STOPS, src[i]);
+        const p = i * 4;
+        data[p] = rgb[0];
+        data[p + 1] = rgb[1];
+        data[p + 2] = rgb[2];
+        data[p + 3] = 255;
+      }
+      octx.putImageData(img, 0, 0);
+      daylightBitmapKey = bmKey;
+      return true;
+    }
+
+    function drawIsolineSegments(ctx, arr, nx, ny, level, padL, padT, pw, ph, stepX, stepY) {
+      ctx.beginPath();
+      const maxIx = nx - 1;
+      const maxIy = ny - 1;
+      for (let iy = 0; iy < maxIy; iy += stepY) {
+        const iy1 = Math.min(maxIy, iy + stepY);
+        const y0 = padT + (iy / maxIy) * ph;
+        const y1 = padT + (iy1 / maxIy) * ph;
+        const r0 = iy * nx;
+        const r1 = iy1 * nx;
+        for (let ix = 0; ix < maxIx; ix += stepX) {
+          const ix1 = Math.min(maxIx, ix + stepX);
+          const v00 = arr[r0 + ix];
+          const v10 = arr[r0 + ix1];
+          const v11 = arr[r1 + ix1];
+          const v01 = arr[r1 + ix];
+          const b0 = v00 >= level;
+          const b1 = v10 >= level;
+          const b2 = v11 >= level;
+          const b3 = v01 >= level;
+          if (b0 === b1 && b1 === b2 && b2 === b3) continue;
+
+          const x0 = padL + (ix / maxIx) * pw;
+          const x1 = padL + (ix1 / maxIx) * pw;
+          const pts = [];
+          if (b0 !== b1) pts.push(x0 + ((level - v00) / (v10 - v00)) * (x1 - x0), y0);
+          if (b1 !== b2) pts.push(x1, y0 + ((level - v10) / (v11 - v10)) * (y1 - y0));
+          if (b3 !== b2) pts.push(x0 + ((level - v01) / (v11 - v01)) * (x1 - x0), y1);
+          if (b0 !== b3) pts.push(x0, y0 + ((level - v00) / (v01 - v00)) * (y1 - y0));
+
+          if (pts.length === 4) {
+            ctx.moveTo(pts[0], pts[1]);
+            ctx.lineTo(pts[2], pts[3]);
+          } else if (pts.length === 8) {
+            ctx.moveTo(pts[0], pts[1]);
+            ctx.lineTo(pts[2], pts[3]);
+            ctx.moveTo(pts[4], pts[5]);
+            ctx.lineTo(pts[6], pts[7]);
+          }
+        }
+      }
+      ctx.stroke();
+    }
+
+    function getDaylightDecRadAt(dayOfYear) {
+      if (!daylightGridData) return 0;
+      const { nx, decRadByDay } = daylightGridData;
+      const dim = getActiveDaysInYear();
+      const frac = (((dayOfYear % dim) + dim) % dim) / dim * nx;
+      const i0 = Math.floor(frac) % nx;
+      const i1 = (i0 + 1) % nx;
+      const t = frac - Math.floor(frac);
+      return decRadByDay[i0] + (decRadByDay[i1] - decRadByDay[i0]) * t;
+    }
+
+    function updateDaylightTelemetry(dayOfYear, latDeg) {
+      if (!daylightGridData) return;
+      const decRad = getDaylightDecRadAt(dayOfYear);
+      const parallaxDeg = isRealEarthActive() ? (AE.SOLAR_PARALLAX_ARCSEC / 3600) : 0;
+      const hR = AE.daylightHoursForDeclination(latDeg, decRad, AE.OFFICIAL_SUNRISE_ALT_DEG + parallaxDeg);
+      const hG = AE.daylightHoursForDeclination(latDeg, decRad, parallaxDeg);
+      const dMin = Math.max(0, (hR - hG) * 60);
+      document.getElementById('telEoTVal').textContent = AE.formatDurationHours(hR);
+      document.getElementById('telAltAzVal').textContent = AE.formatDurationHours(hG);
+      document.getElementById('telShadowVal').textContent = AE.formatDeltaMinutes(dMin);
+    }
+
+    function drawDaylightPlot() {
+      if (!isEotVisible() || state.activeTab !== 'daylight') return;
+      const sz = syncCanvasSize(daylightCanvas);
+      if (!sz || !ensureDaylightBitmap()) return;
+      const { w, h, dpr } = sz;
+      const ctx = daylightCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 29 * dpr;
+      const padR = 32 * dpr;
+      const padT = 8 * dpr;
+      const padB = 18 * dpr;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+      if (pw <= 10 || ph <= 10) return;
+
+      daylightPlotRect = { padL, padT, pw, ph, w, h, dpr };
+
+      const dim = getActiveDaysInYear();
+      const xOfDay = d => padL + (AE.clamp(d, 0, dim) / dim) * pw;
+      const yOfLat = lat => padT + ((90 - AE.clamp(lat, -90, 90)) / 180) * ph;
+
+      // 1. Mapa de calor precalculado
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(daylightOffscreen, padL, padT, pw, ph);
+
+      const { nx, ny, refracted, geometric, deltaMin, decRadByDay } = daylightGridData;
+      const isDelta = state.daylightMode === 'delta';
+      const src = isDelta ? deltaMin : (state.daylightMode === 'geometric' ? geometric : refracted);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, pw, ph);
+      ctx.clip();
+
+      // 2. Ecuador y círculos polares de referencia (se actualizan con la oblicuidad)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 0.8 * dpr;
+      const yEq = yOfLat(0);
+      ctx.beginPath(); ctx.moveTo(padL, yEq); ctx.lineTo(padL + pw, yEq); ctx.stroke();
+
+      const polarLat = Math.max(0, 90 - Math.abs(state.obliquityDeg));
+      if (polarLat > 1 && polarLat < 89) {
+        ctx.save();
+        ctx.setLineDash([2.5 * dpr, 2.5 * dpr]);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
+        ctx.lineWidth = 0.85 * dpr;
+        const yPN = yOfLat(polarLat), yPS = yOfLat(-polarLat);
+        ctx.beginPath();
+        ctx.moveTo(padL, yPN); ctx.lineTo(padL + pw, yPN);
+        ctx.moveTo(padL, yPS); ctx.lineTo(padL + pw, yPS);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Isolíneas
+      if (isDelta) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 0.85 * dpr;
+        [10, 15, 30, 180].forEach(lvl => drawIsolineSegments(ctx, src, nx, ny, lvl, padL, padT, pw, ph, 2, 2));
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+        ctx.lineWidth = 1.2 * dpr;
+        drawIsolineSegments(ctx, src, nx, ny, 60, padL, padT, pw, ph, 2, 2);
+        ctx.font = `700 ${6.4 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('1h', padL + pw * 0.5, yOfLat(63.2) - 1 * dpr);
+      } else {
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.lineWidth = 0.8 * dpr;
+        [2, 4, 6, 8, 10, 14, 16, 18, 20, 22].forEach(lvl => {
+          drawIsolineSegments(ctx, src, nx, ny, lvl, padL, padT, pw, ph, 2, 2);
+        });
+        // Línea destacada de 12 h (curvatura visible en los equinoccios por refracción)
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 1.35 * dpr;
+        drawIsolineSegments(ctx, src, nx, ny, 12, padL, padT, pw, ph, 2, 2);
+        ctx.font = `700 ${6.4 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('12h', padL + pw * 0.245, yOfLat(32));
+      }
+
+      // 4. Bandas opcionales de crepúsculo continuo / oscuridad polar (-6°, -12°, -18°)
+      if (state.showDaylightTwilight && !isDelta) {
+        const twCurves = [
+          { dep: 6, color: '#fb923c', lbl: '−6°', xFrac: 0.36 },
+          { dep: 12, color: '#a78bfa', lbl: '−12°', xFrac: 0.47 },
+          { dep: 18, color: '#60a5fa', lbl: '−18°', xFrac: 0.58 }
+        ];
+        ctx.save();
+        ctx.setLineDash([3 * dpr, 2.5 * dpr]);
+        ctx.lineWidth = 1.15 * dpr;
+        twCurves.forEach(tw => {
+          ctx.strokeStyle = tw.color;
+          const plotBranch = (fn) => {
+            ctx.beginPath();
+            let started = false;
+            for (let ix = 0; ix < nx; ix += 2) {
+              const decDeg = decRadByDay[ix] * AE.DEG;
+              const lat = fn(decDeg);
+              if (lat >= -90 && lat <= 90) {
+                const px = padL + (ix / (nx - 1)) * pw;
+                const py = yOfLat(lat);
+                if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+              } else {
+                started = false;
+              }
+            }
+            ctx.stroke();
+          };
+          plotBranch(d => 90 - d - tw.dep);
+          plotBranch(d => -90 - d + tw.dep);
+          plotBranch(d => 90 + d + tw.dep);
+          plotBranch(d => -90 + d - tw.dep);
+
+          const ixLbl = Math.min(nx - 1, Math.max(0, Math.round(tw.xFrac * (nx - 1))));
+          const decLbl = decRadByDay[ixLbl] * AE.DEG;
+          const lblLat = 90 - decLbl - tw.dep;
+          if (lblLat > -85 && lblLat < 85) {
+            ctx.save();
+            ctx.setLineDash([]);
+            ctx.font = `700 ${5.9 * dpr}px 'JetBrains Mono', monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const lx = padL + tw.xFrac * pw;
+            const ly = yOfLat(lblLat);
+            ctx.lineWidth = 2.6 * dpr;
+            ctx.strokeStyle = 'rgba(2, 6, 23, 0.88)';
+            ctx.strokeText(tw.lbl, lx, ly);
+            ctx.fillStyle = tw.color;
+            ctx.fillText(tw.lbl, lx, ly);
+            ctx.restore();
+          }
+        });
+        ctx.restore();
+      }
+
+      // 5. Cruz fantasma al pasar el ratón
+      if (daylightHover) {
+        const hx = xOfDay(daylightHover.dayOfYear);
+        const hy = yOfLat(daylightHover.latDeg);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 0.85 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ph);
+        ctx.moveTo(padL, hy); ctx.lineTo(padL + pw, hy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. Cruz activa (fecha y latitud actuales)
+      const cx = xOfDay(state.dayOfYear);
+      const cy = yOfLat(state.latDeg);
+      ctx.save();
+      ctx.setLineDash([2.5 * dpr, 2 * dpr]);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.82)';
+      ctx.lineWidth = 1.0 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph);
+      ctx.moveTo(padL, cy); ctx.lineTo(padL + pw, cy);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.6 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Borde del área del mapa
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.strokeRect(padL, padT, pw, ph);
+
+      // Eje Y (latitud)
+      ctx.font = `${7.2 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [90, 45, 0, -45, -90].forEach(lat => {
+        const lbl = lat === 0 ? '0°' : (lat > 0 ? `${lat}°N` : `${-lat}°S`);
+        ctx.fillText(lbl, padL - 3.5 * dpr, yOfLat(lat));
+      });
+
+      // Eje X (meses)
+      const months = AE.getMonthNames(currentLang);
+      const mStarts = isRealEarthActive() ? AE.getMonthStartDays(state.year) : AE.MONTH_START_DAYS;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#94a3b8';
+      for (let m = 0; m < 12; m += 2) {
+        ctx.fillText(months[m], xOfDay(mStarts[m] + 14), padT + ph + 4 * dpr);
+      }
+
+      // Barra de color vertical a la derecha
+      const cbX = padL + pw + 6 * dpr;
+      const cbW = 7 * dpr;
+      for (let py = 0; py < Math.max(1, Math.floor(ph)); py++) {
+        const f = 1 - py / Math.max(1, ph - 1);
+        const rgb = isDelta
+          ? sampleStops(DELTA_STOPS, f)
+          : sampleStops(DAYLIGHT_STOPS, f * 24);
+        ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+        ctx.fillRect(cbX, padT + py, cbW, 1.5);
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 0.8 * dpr;
+      ctx.strokeRect(cbX, padT, cbW, ph);
+
+      ctx.font = `${6.7 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.textAlign = 'left';
+      if (isDelta) {
+        ctx.textBaseline = 'top';
+        ctx.fillText('6h+', cbX + cbW + 3 * dpr, padT);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('30m', cbX + cbW + 3 * dpr, padT + ph * 0.52);
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('0m', cbX + cbW + 3 * dpr, padT + ph);
+      } else {
+        ctx.textBaseline = 'top';
+        ctx.fillText('24h', cbX + cbW + 3 * dpr, padT);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('12h', cbX + cbW + 3 * dpr, padT + ph * 0.5);
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('0h', cbX + cbW + 3 * dpr, padT + ph);
+      }
+    }
+
+    function pointerToDayLat(e) {
+      if (!daylightPlotRect) return null;
+      const rect = daylightCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const dpr = daylightPlotRect.dpr;
+      const cx = (e.clientX - rect.left) * dpr;
+      const cy = (e.clientY - rect.top) * dpr;
+      const { padL, padT, pw, ph } = daylightPlotRect;
+      if (cx < padL || cx > padL + pw || cy < padT || cy > padT + ph) return null;
+      const dim = getActiveDaysInYear();
+      const dayOfYear = AE.clamp(((cx - padL) / pw) * (dim - 1), 0, dim - 1);
+      const latDeg = AE.clamp(90 - ((cy - padT) / ph) * 180, -89, 89);
+      return { dayOfYear, latDeg };
+    }
+
+    function applyDaylightPick(hit) {
+      if (!hit) return;
+      if (state.isLive) setLiveMode(false, false);
+      state.activeLocPreset = '';
+      state.dayOfYear = Math.round(hit.dayOfYear);
+      state.latDeg = Math.round(hit.latDeg * 2) / 2;
+      diurnalCacheKey = '';
+      syncLocationUI();
+      updateScene();
+    }
+
+    function updateDaylightHoverPill(hit) {
+      if (!hit || !daylightGridData) {
+        daylightHoverPill.hidden = true;
+        return;
+      }
+      const realEarth = isRealEarthActive();
+      const dStr = AE.formatDateShort(hit.dayOfYear, currentLang, realEarth ? state.year : 2026);
+      const latAbs = Math.abs(hit.latDeg).toFixed(1);
+      const latStr = `${latAbs}°${hit.latDeg >= 0 ? 'N' : 'S'}`;
+      const decRad = getDaylightDecRadAt(hit.dayOfYear);
+      const hR = AE.daylightHoursForDeclination(hit.latDeg, decRad, AE.OFFICIAL_SUNRISE_ALT_DEG);
+      const hG = AE.daylightHoursForDeclination(hit.latDeg, decRad, 0.0);
+      const valStr = state.daylightMode === 'delta'
+        ? AE.formatDeltaMinutes((hR - hG) * 60)
+        : AE.formatDurationHours(state.daylightMode === 'geometric' ? hG : hR);
+      daylightHoverPill.textContent = `${dStr} · ${latStr} · ${valStr}`;
+      daylightHoverPill.hidden = false;
+    }
+
+    daylightCanvas.addEventListener('pointerdown', (e) => {
+      const hit = pointerToDayLat(e);
+      if (!hit) return;
+      isDraggingDaylight = true;
+      daylightHover = hit;
+      try { daylightCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      applyDaylightPick(hit);
+      updateDaylightHoverPill(hit);
+    });
+
+    daylightCanvas.addEventListener('pointermove', (e) => {
+      const hit = pointerToDayLat(e);
+      if (isDraggingDaylight && hit) {
+        daylightHover = hit;
+        applyDaylightPick(hit);
+        updateDaylightHoverPill(hit);
+        return;
+      }
+      daylightHover = hit;
+      updateDaylightHoverPill(hit);
+      if (hit) {
+        updateDaylightTelemetry(hit.dayOfYear, hit.latDeg);
+      } else {
+        updateDaylightTelemetry(state.dayOfYear, state.latDeg);
+      }
+      drawDaylightPlot();
+    });
+
+    function endDaylightDrag() {
+      isDraggingDaylight = false;
+    }
+    daylightCanvas.addEventListener('pointerup', endDaylightDrag);
+    daylightCanvas.addEventListener('pointercancel', endDaylightDrag);
+    daylightCanvas.addEventListener('pointerleave', () => {
+      isDraggingDaylight = false;
+      daylightHover = null;
+      daylightHoverPill.hidden = true;
+      if (state.activeTab === 'daylight') {
+        updateDaylightTelemetry(state.dayOfYear, state.latDeg);
+        drawDaylightPlot();
+      }
+    });
+
+    document.querySelectorAll('.daylight-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.daylightMode = btn.dataset.dlMode;
+        document.querySelectorAll('.daylight-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('lblDaylightTwilight').classList.toggle('is-disabled', state.daylightMode === 'delta');
+        daylightBitmapKey = '';
+        if (daylightHover) updateDaylightHoverPill(daylightHover);
+        drawDaylightPlot();
+      });
+    });
+
+    document.getElementById('chkDaylightTwilight').addEventListener('change', (e) => {
+      state.showDaylightTwilight = e.target.checked;
+      drawDaylightPlot();
+    });
 
     /* ============================================================================
      * CONTROLES DE MODO, REPRODUCCIÓN, ORBITA Y UBICACIÓN
@@ -4639,9 +5258,15 @@
 
       document.getElementById('lblChkDiurnalArcs').textContent = t(isSundial ? 'chkDiurnalArcsSundial' : 'chkDiurnalArcs');
       document.getElementById('lblChkMonthMarkers').textContent = t(isSundial ? 'chkHourMarkers' : 'chkMonthMarkers');
-      document.getElementById('telCell1Lbl').textContent = t(isResidual ? 'telEqDec' : (isSundial ? 'telSunriseSunset' : 'telEoT'));
-      document.getElementById('telCell2Lbl').textContent = t(isResidual ? 'telEqRefr' : 'telAltAz');
-      document.getElementById('telCell3Lbl').textContent = t(isInverted ? 'telActiveRod' : (isResidual ? 'telEqDeltaY' : 'telShadow'));
+      if (state.activeTab === 'daylight') {
+        document.getElementById('telCell1Lbl').textContent = t('telDaylightRefr');
+        document.getElementById('telCell2Lbl').textContent = t('telDaylightGeom');
+        document.getElementById('telCell3Lbl').textContent = t('telDaylightDelta');
+      } else {
+        document.getElementById('telCell1Lbl').textContent = t(isResidual ? 'telEqDec' : (isSundial ? 'telSunriseSunset' : 'telEoT'));
+        document.getElementById('telCell2Lbl').textContent = t(isResidual ? 'telEqRefr' : 'telAltAz');
+        document.getElementById('telCell3Lbl').textContent = t(isInverted ? 'telActiveRod' : (isResidual ? 'telEqDeltaY' : 'telShadow'));
+      }
 
       const prevBtn = document.getElementById('btn-prev-event');
       const nextBtn = document.getElementById('btn-next-event');
@@ -5033,6 +5658,8 @@
       });
       document.getElementById('panel-eot').hidden = (tabId !== 'eot');
       document.getElementById('panel-gnomon').hidden = (tabId !== 'gnomon');
+      document.getElementById('panel-daylight').hidden = (tabId !== 'daylight');
+      syncModeUI();
       requestAnimationFrame(() => updateScene());
     }
     eotTabs.forEach((tab, idx) => {

@@ -19,6 +19,8 @@
   const DEFAULT_DOME_RADIUS = 9.0;
   const SOLAR_DIAMETER_DEG = 0.533;
   const SOLAR_PARALLAX_ARCSEC = 8.794;
+  // Criterio oficial IGN/USNO de orto y ocaso: borde superior del disco con refracción (34' + 16' = 50')
+  const OFFICIAL_SUNRISE_ALT_DEG = -50 / 60;
   const MONTH_DAYS = Object.freeze([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
   const MONTH_START_DAYS = Object.freeze([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]);
 
@@ -720,8 +722,11 @@
     const nSteps = Math.max(24, Math.round(24 / stepH));
     const points = new Array(nSteps + 1);
 
+    const riseThresholdDeg = o.refraction ? OFFICIAL_SUNRISE_ALT_DEG : 0.0;
     let maxAltDeg = -Infinity;
     let minAltDeg = Infinity;
+    let maxTrueAltDeg = -Infinity;
+    let minTrueAltDeg = Infinity;
     let sunriseHour = null;
     let sunsetHour = null;
     const eqCrossingHours = [];
@@ -737,15 +742,17 @@
 
       if (pt.apparentAltDeg > maxAltDeg) maxAltDeg = pt.apparentAltDeg;
       if (pt.apparentAltDeg < minAltDeg) minAltDeg = pt.apparentAltDeg;
+      if (pt.trueAltDeg > maxTrueAltDeg) maxTrueAltDeg = pt.trueAltDeg;
+      if (pt.trueAltDeg < minTrueAltDeg) minTrueAltDeg = pt.trueAltDeg;
 
       if (i > 0) {
         const p0 = points[i - 1];
-        const a0 = p0.apparentAltDeg;
-        const a1 = pt.apparentAltDeg;
-        if (a0 < 0 && a1 >= 0 && sunriseHour === null) {
-          sunriseHour = p0.obsHour + ((0 - a0) / (a1 - a0)) * (pt.obsHour - p0.obsHour);
-        } else if (a0 >= 0 && a1 < 0 && sunsetHour === null) {
-          sunsetHour = p0.obsHour + ((0 - a0) / (a1 - a0)) * (pt.obsHour - p0.obsHour);
+        const a0 = p0.trueAltDeg;
+        const a1 = pt.trueAltDeg;
+        if (a0 < riseThresholdDeg && a1 >= riseThresholdDeg && sunriseHour === null) {
+          sunriseHour = p0.obsHour + ((riseThresholdDeg - a0) / (a1 - a0)) * (pt.obsHour - p0.obsHour);
+        } else if (a0 >= riseThresholdDeg && a1 < riseThresholdDeg && sunsetHour === null) {
+          sunsetHour = p0.obsHour + ((riseThresholdDeg - a0) / (a1 - a0)) * (pt.obsHour - p0.obsHour);
         }
 
         if (p0.isSunAboveHorizon && pt.isSunAboveHorizon) {
@@ -771,12 +778,12 @@
 
     let polarState = 'normal';
     let dayLengthHours = 0;
-    if (minAltDeg >= 0) {
+    if (minTrueAltDeg >= riseThresholdDeg) {
       polarState = 'midnightSun';
       dayLengthHours = 24;
       sunriseHour = null;
       sunsetHour = null;
-    } else if (maxAltDeg < 0) {
+    } else if (maxTrueAltDeg < riseThresholdDeg) {
       polarState = 'polarNight';
       dayLengthHours = 0;
       sunriseHour = null;
@@ -912,7 +919,7 @@
 
   /**
    * Calcula duración del día (horas de sol), orto, mediodía solar y ocaso
-   * de forma analítica coherente con computeHorizontalPoint (paralaje + refracción).
+   * de forma analítica usando el criterio oficial IGN/USNO (−50' = −0.8333°) con refracción.
    */
   function computeDaylightInfo(ephem, obs) {
     const o = obs || {};
@@ -924,14 +931,15 @@
     const useParallax = o.parallax !== undefined ? Boolean(o.parallax) : Boolean(o.useRealEarth);
 
     const latRad = latDeg * RAD;
-    const decRad = ephem.decRad;
+    const decRad = ephem.decRad !== undefined ? ephem.decRad : (ephem.decDeg * RAD);
     const parallaxDeg = useParallax ? (SOLAR_PARALLAX_ARCSEC / 3600) : 0;
-    // Coincide con computeHorizontalPoint: apparentAltDeg cruza 0 en trueAltTopoDeg = -0.50° con refracción
-    const h0Deg = (useRefraction ? -0.50 : 0.0) + parallaxDeg;
+    const h0Deg = Number.isFinite(o.horizonAltDeg)
+      ? (Number(o.horizonAltDeg) + parallaxDeg)
+      : ((useRefraction ? OFFICIAL_SUNRISE_ALT_DEG : 0.0) + parallaxDeg);
     const denom = Math.cos(latRad) * Math.cos(decRad);
     const cosH = Math.abs(denom) > 1e-9
       ? (Math.sin(h0Deg * RAD) - Math.sin(latRad) * Math.sin(decRad)) / denom
-      : (Math.sin(latRad) * Math.sin(decRad) >= 0 ? -2 : 2);
+      : (Math.sin(latRad) * Math.sin(decRad) >= Math.sin(h0Deg * RAD) ? -2 : 2);
 
     const lonOffsetMin = timeMode === 'civil' ? (lonDeg - 15 * tzOffsetHours) * 4 : 0;
     const solarNoonHour = wrap24(12 - (ephem.eotMin + lonOffsetMin) / 60);
@@ -952,6 +960,80 @@
     };
   }
 
+  /**
+   * Duración de luz solar (0–24 h) para una latitud, declinación y altura crítica h0.
+   */
+  function daylightHoursForDeclination(latDeg, decRad, h0Deg) {
+    const latRad = clamp(latDeg, -90, 90) * RAD;
+    const sinH0 = Math.sin((Number(h0Deg) || 0) * RAD);
+    const denom = Math.cos(latRad) * Math.cos(decRad);
+    if (Math.abs(denom) <= 1e-10) {
+      return (Math.sin(latRad) * Math.sin(decRad) >= sinH0) ? 24 : 0;
+    }
+    const cosH = (sinH0 - Math.sin(latRad) * Math.sin(decRad)) / denom;
+    if (cosH <= -1) return 24;
+    if (cosH >= 1) return 0;
+    return (2 * Math.acos(cosH) * DEG) / 15;
+  }
+
+  /**
+   * Precalcula la rejilla 2D (latitud +90°..−90° × día del año) de horas de luz
+   * con refracción oficial (−0.8333°), geométrica (0°) y ganancia en minutos.
+   */
+  function computeDaylightGrid(annualPoints, opts) {
+    const pts = annualPoints || [];
+    const nx = pts.length;
+    const ny = (opts && opts.ny) ? opts.ny : 181;
+    const hRefr = (opts && Number.isFinite(opts.hRefr)) ? opts.hRefr : OFFICIAL_SUNRISE_ALT_DEG;
+    const hGeom = (opts && Number.isFinite(opts.hGeom)) ? opts.hGeom : 0.0;
+    const sinRefr = Math.sin(hRefr * RAD);
+    const sinGeom = Math.sin(hGeom * RAD);
+
+    const decRadByDay = new Float32Array(nx);
+    const sinDec = new Float32Array(nx);
+    const cosDec = new Float32Array(nx);
+    for (let x = 0; x < nx; x++) {
+      const p = pts[x];
+      const dr = p.decRad !== undefined ? p.decRad : (p.decDeg * RAD);
+      decRadByDay[x] = dr;
+      sinDec[x] = Math.sin(dr);
+      cosDec[x] = Math.cos(dr);
+    }
+
+    const refracted = new Float32Array(nx * ny);
+    const geometric = new Float32Array(nx * ny);
+    const deltaMin = new Float32Array(nx * ny);
+    const kHour = (2 * DEG) / 15;
+
+    for (let y = 0; y < ny; y++) {
+      const latDeg = 90 - (y / (ny - 1)) * 180;
+      const latRad = latDeg * RAD;
+      const sinLat = Math.sin(latRad);
+      const cosLat = Math.cos(latRad);
+      const rowOffset = y * nx;
+      for (let x = 0; x < nx; x++) {
+        const denom = cosLat * cosDec[x];
+        const term = sinLat * sinDec[x];
+        let hR, hG;
+        if (Math.abs(denom) <= 1e-10) {
+          hR = term >= sinRefr ? 24 : 0;
+          hG = term >= sinGeom ? 24 : 0;
+        } else {
+          const cR = (sinRefr - term) / denom;
+          hR = cR <= -1 ? 24 : (cR >= 1 ? 0 : kHour * Math.acos(cR));
+          const cG = (sinGeom - term) / denom;
+          hG = cG <= -1 ? 24 : (cG >= 1 ? 0 : kHour * Math.acos(cG));
+        }
+        const idx = rowOffset + x;
+        refracted[idx] = hR;
+        geometric[idx] = hG;
+        deltaMin[idx] = Math.max(0, (hR - hG) * 60);
+      }
+    }
+
+    return { nx, ny, refracted, geometric, deltaMin, decRadByDay };
+  }
+
   function formatDurationHours(hours) {
     const hClamped = clamp(Number(hours) || 0, 0, 24);
     let totalMin = Math.round(hClamped * 60);
@@ -959,6 +1041,19 @@
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
     return `${h}h ${String(m).padStart(2, '0')}m`;
+  }
+
+  function formatDeltaMinutes(mins) {
+    const mVal = Math.max(0, Number(mins) || 0);
+    if (mVal < 0.05) return '0m';
+    if (mVal < 60) {
+      let wholeM = Math.floor(mVal);
+      let secs = Math.round((mVal - wholeM) * 60);
+      if (secs === 60) { wholeM += 1; secs = 0; }
+      if (wholeM >= 60) return `+${formatDurationHours(wholeM / 60)}`;
+      return `+${wholeM}m ${String(secs).padStart(2, '0')}s`;
+    }
+    return `+${formatDurationHours(mVal / 60)}`;
   }
 
   /**
@@ -1229,6 +1324,7 @@
     DEFAULT_DOME_RADIUS,
     SOLAR_DIAMETER_DEG,
     SOLAR_PARALLAX_ARCSEC,
+    OFFICIAL_SUNRISE_ALT_DEG,
     MONTH_DAYS,
     MONTH_START_DAYS,
     PRESETS,
@@ -1255,6 +1351,8 @@
     computeEoTArc,
     computeDiurnalPath,
     computeDaylightInfo,
+    daylightHoursForDeclination,
+    computeDaylightGrid,
     computeSundialReferenceCurves,
     computeInvertedSundial,
     projectInvertedSundialShadows,
@@ -1265,6 +1363,7 @@
     formatHour,
     formatHourShort,
     formatDurationHours,
+    formatDeltaMinutes,
     formatEoT,
     getMonthNames
   };
