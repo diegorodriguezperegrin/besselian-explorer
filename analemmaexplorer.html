@@ -2503,8 +2503,11 @@
     // Plataforma circular métrica
     const platform = new THREE.Mesh(
       new THREE.CylinderGeometry(PLATFORM_RADIUS, PLATFORM_RADIUS + 0.25, 0.28, 72),
-      new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.85, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.85, metalness: 0.05 })
     );
+    // Color del pedestal adaptado a la altura solar: piedra clara de día, azul oscuro de noche
+    const PLATFORM_NIGHT_COLOR = new THREE.Color(0x162033);
+    const PLATFORM_DAY_COLOR = new THREE.Color(0x2e3b52);
     platform.position.y = -0.14;
     platform.receiveShadow = true;
     scene.add(platform);
@@ -4271,6 +4274,12 @@
       sunMesh.position.set(pt.domePos.x, pt.domePos.y, pt.domePos.z);
       sunMesh.visible = pt.apparentAltDeg > -1.0;
       sunLight.position.set(pt.domePos.x * 1.4, Math.max(0.5, pt.domePos.y * 1.4), pt.domePos.z * 1.4);
+
+      // Iluminación diurna progresiva del pedestal (0 = noche, 1 = Sol ≥ 25° de altura)
+      const dayFactor = AE.clamp(pt.apparentAltDeg / 25, 0, 1);
+      const daySmooth = dayFactor * dayFactor * (3 - 2 * dayFactor);
+      platform.material.color.copy(PLATFORM_NIGHT_COLOR).lerp(PLATFORM_DAY_COLOR, daySmooth);
+      hemiLight.intensity = 0.55 + 0.25 * daySmooth;
 
       if (pt.apparentAltDeg <= 0) {
         scene.background.setHex(0x050811);
