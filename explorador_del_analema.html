@@ -1,0 +1,4344 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JFHH39TRND"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-JFHH39TRND');
+  </script>
+  <title>Explorador del Analema y Ecuación del Tiempo 3D — Cosmos Mataró</title>
+  <!-- Three.js (CDN con SRI y Fallback local offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+  <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
+  <!-- Font Awesome (CDN con SRI y Fallback local offline) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Sistema de diseño unificado Cosmos Mataró / SEE -->
+  <link rel="stylesheet" href="shared.css">
+  <script src="cosmos_i18n.js"></script>
+  <script src="cosmos_fullscreen.js" defer></script>
+  <script src="cosmos_ephemeris.js"></script>
+  <script src="analema_engine.js?v=20261221_v4"></script>
+
+  <style>
+    /* =========================================================================
+       ESTILOS ESPECÍFICOS: EXPLORADOR DEL ANALEMA (sobre shared.css de SEE)
+       ========================================================================= */
+    #viewport-3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: var(--z-canvas);
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0c182c 0%, var(--bg-space) 75%);
+    }
+
+    #threeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #threeCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Sobreescritura limpia para paneles flotantes separables (debajo de Visualización para no solapar la ubicación) */
+    #eot-floating-panel {
+      right: 15px;
+      top: 306px;
+      width: 350px;
+      z-index: 1105;
+    }
+
+    #eot-floating-panel.collapsed {
+      transform: translateX(calc(100% + 40px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.is-dragging-panel #eot-floating-panel {
+      transition: none !important;
+    }
+
+    /* Paneles laterales compactos y limpios */
+    .panel-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .orbit-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .orbit-presets-grid .preset-chip {
+      text-align: center;
+      font-size: 0.75rem;
+      padding: 6px 8px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .slider-row-head strong {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--accent-blue);
+    }
+
+    .slider-row-head strong.accent-purple { color: var(--accent-purple); }
+    .slider-row-head strong.accent-amber { color: var(--cosmos-accent-amber, #f59e0b); }
+    .slider-row-head strong.accent-green { color: var(--accent-green); }
+
+    .ana-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.24);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .ana-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .ana-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.45);
+      cursor: pointer;
+    }
+
+    .ana-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Botón de separar / reacoplar sección EoT */
+    .detach-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent-blue);
+      font-family: var(--font-heading);
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      flex-shrink: 0;
+    }
+
+    .detach-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-blue);
+      color: #f8fafc;
+    }
+
+    /* Pestañas accesibles de EoT / Planta Gnomon */
+    .eot-tablist {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      overflow-x: auto;
+      margin-bottom: 6px;
+    }
+
+    .eot-tab {
+      position: relative;
+      padding: 5px 8px 6px 8px;
+      background: transparent;
+      border: 0;
+      color: var(--text-secondary);
+      font-family: var(--font-heading);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.16s ease;
+      flex: none;
+    }
+
+    .eot-tab:hover { color: var(--text-primary); }
+
+    .eot-tab:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: -2px;
+      border-radius: 4px;
+    }
+
+    .eot-tab[aria-selected="true"] {
+      color: var(--accent-blue);
+    }
+
+    .eot-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 4px 0 4px;
+      border-block-end: 2.5px solid var(--accent-blue);
+    }
+
+    .eot-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .eot-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .leg-line {
+      display: inline-block;
+      width: 11px;
+      height: 2px;
+      border-radius: 2px;
+    }
+    .leg-line.amber { background: #fbbf24; }
+    .leg-line.sky-dash { border-top: 2px dashed #38bdf8; }
+    .leg-line.purple-dash { border-top: 2px dashed #c084fc; }
+    .leg-line.gold { background: #fef08a; }
+    .leg-line.amber-soft { background: rgba(251, 191, 36, 0.72); }
+    .leg-line.sky-soft { background: rgba(56, 189, 248, 0.72); }
+    .leg-line.green-soft { background: rgba(52, 211, 153, 0.8); }
+    .leg-line.slate-soft { background: rgba(148, 163, 184, 0.65); }
+    .leg-line.rose-dash { border-top: 2px dashed #f43f5e; }
+
+    /* Selector unificado de fecha dd/mm/aaaa con calendario nativo oscuro */
+    .date-control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .date-control-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .date-picker-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .dt-input {
+      width: auto;
+      min-width: 0;
+      height: 26px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-primary);
+      padding: 0 7px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color-scheme: dark;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .dt-input:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .dt-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+    }
+
+    .dt-input::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.85;
+      filter: brightness(1.1);
+    }
+
+    .mini-step-btn {
+      width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.65rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+
+    .mini-step-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent-blue);
+    }
+
+    .mini-step-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .season-instant-note {
+      margin-top: 4px;
+      padding: 4px 5px;
+      border-radius: 7px;
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      line-height: 1.3;
+      color: #fde68a;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Sub-selector compacto Planta / Perfil ΔY dentro de #panel-gnomon */
+    .gnomon-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .gnomon-subswitch {
+      display: inline-flex;
+      gap: 2px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .gnomon-subbtn {
+      padding: 2px 7px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-heading);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: var(--transition-smooth);
+    }
+
+    .gnomon-subbtn:hover { color: var(--text-primary); }
+
+    .gnomon-subbtn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent-blue);
+    }
+
+    .gnomon-ns-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.66rem;
+      color: var(--text-secondary);
+    }
+
+    .gnomon-ns-btn {
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      text-transform: none;
+    }
+
+    .custom-orbit-badge {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 5px;
+      padding: 1px 4px;
+      white-space: nowrap;
+    }
+
+    /* Selector de modo principal en panel izquierdo (2 columnas estilo laboratorio) */
+    .sim-mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .sim-mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 7px;
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      white-space: nowrap;
+    }
+
+    .sim-mode-btn:hover { color: var(--text-primary); }
+
+    .sim-mode-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+    }
+
+    .sim-mode-btn:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: -1px;
+    }
+
+    .sundial-quick-dates {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .quick-date-chip {
+      padding: 3px 4px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .quick-date-chip:hover {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--text-primary);
+    }
+
+    .quick-date-chip.active {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .contact-marker.sundial-marker-sunrise {
+      background: #fbbf24;
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.65);
+    }
+
+    .contact-marker.sundial-marker-sunset {
+      background: #38bdf8;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.65);
+    }
+
+    #mode-params-analemma[hidden],
+    #mode-params-sundial[hidden],
+    #season-instant-note[hidden],
+    #gnomon-subswitch[hidden],
+    #gnomon-ns-scale-bar[hidden],
+    #gnomon-legend-analemma[hidden],
+    #gnomon-legend-sundial[hidden],
+    #gnomon-legend-residual[hidden],
+    #analemma-slider-wrap[hidden],
+    #sundial-slider-wrap[hidden],
+    #dock-clock-wrap[hidden],
+    #customOrbitBadge[hidden] {
+      display: none !important;
+    }
+
+    .leg-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .leg-dot.win { background: #38bdf8; }
+    .leg-dot.spr { background: #34d399; }
+    .leg-dot.sum { background: #fbbf24; }
+    .leg-dot.aut { background: #fb7185; }
+
+    .eot-canvas-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .eot-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .eot-tel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .eot-tel-cell {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 5px 6px;
+      min-width: 0;
+    }
+
+    .eot-tel-lbl {
+      font-size: 0.60rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .eot-tel-val {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .eot-tel-val.sky { color: #38bdf8; }
+    .eot-tel-val.amber { color: #fbbf24; }
+    .eot-tel-val.green { color: #34d399; }
+
+    /* Selector de ubicación superior separado (clon estilo SEE) */
+    #location-top-container .search-box-unified {
+      min-width: 0;
+    }
+
+    #location-top-container:not(.is-collapsed) {
+      width: min(calc(100vw - 24px), 360px);
+    }
+
+    .location-pill-summary {
+      font-family: var(--font-mono);
+      font-size: 0.70rem;
+      color: var(--text-secondary);
+      padding-left: 4px;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+
+    .location-dropdown-card {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: 100%;
+      background: rgba(11, 19, 41, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+      padding: 11px 12px;
+      z-index: 1005;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    #location-top-container:not(.is-collapsed) .location-dropdown-card {
+      display: flex;
+    }
+
+    .loc-presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .loc-presets-row .preset-chip {
+      padding: 4px 8px;
+      font-size: 0.70rem;
+      border-radius: 7px;
+      width: auto;
+    }
+
+    .loc-coords-grid {
+      display: grid;
+      grid-template-columns: 1fr 94px;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .loc-select {
+      width: 100%;
+      height: 28px;
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 7px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0 6px;
+      outline: none;
+    }
+
+    .loc-select:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .time-mode-switch {
+      display: flex;
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .time-mode-btn {
+      flex: 1;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.70rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .time-mode-btn:hover { color: var(--text-primary); }
+
+    .time-mode-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent-blue);
+    }
+
+    .civil-offset-note {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 7px;
+      padding: 4px 8px;
+      display: none;
+    }
+
+    .civil-offset-note.visible {
+      display: block;
+    }
+
+    .dock-date-badge {
+      font-family: var(--font-heading);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #fbbf24;
+      white-space: nowrap;
+    }
+
+    .dock-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .dock-meta-row strong {
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .player-segment-btn {
+      width: 28px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 0;
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 0.74rem;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .player-segment-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent-blue);
+    }
+    .player-segment-btn.play-main {
+      background: rgba(56, 189, 248, 0.22);
+      color: var(--accent-blue);
+      width: 34px;
+    }
+    .player-segment-btn.play-main:hover {
+      background: rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    .playback-dock-bottom-right {
+      width: auto;
+      gap: 4px;
+    }
+
+    .ctrl-btn.loop-active {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .panel-divider-text {
+      margin-top: 2px;
+      padding: 6px 2px 0 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Native modal <dialog> */
+    dialog#infoModal {
+      padding: 0;
+      margin: auto;
+      max-width: min(680px, calc(100vw - 32px));
+      width: 100%;
+      max-height: 90dvh;
+      background: transparent;
+      border: 0;
+      color: inherit;
+      overflow: visible;
+    }
+
+    dialog#infoModal[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    dialog#infoModal:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog#infoModal::backdrop {
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-card {
+      display: flex;
+      flex-direction: column;
+      max-height: 90dvh;
+      background: var(--bg-panel);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(6, 10, 18, 0.75);
+      gap: 12px;
+    }
+
+    .dialog-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fbbf24;
+    }
+
+    .dialog-title-wrap h1 {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .dialog-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+
+    .dialog-close-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .dialog-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dialog-body p { margin: 0; }
+
+    .guide-card {
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .guide-card h2 {
+      font-family: var(--font-heading);
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .guide-card--sky {
+      background: rgba(14, 116, 144, 0.16);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    .guide-card--sky h2 { color: #7dd3fc; }
+
+    .guide-card--amber {
+      background: rgba(180, 83, 9, 0.16);
+      border-color: rgba(251, 191, 36, 0.32);
+    }
+    .guide-card--amber h2 { color: #fcd34d; }
+
+    .guide-card--purple {
+      background: rgba(126, 34, 206, 0.16);
+      border-color: rgba(192, 132, 252, 0.32);
+    }
+    .guide-card--purple h2 { color: #d8b4fe; }
+
+    .guide-card--rose {
+      background: rgba(159, 18, 57, 0.18);
+      border-color: rgba(244, 63, 94, 0.34);
+    }
+    .guide-card--rose h2 { color: #fda4af; }
+
+    .dialog-footer {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border-color);
+      background: rgba(6, 10, 18, 0.55);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .dialog-primary-btn {
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: var(--accent-blue);
+      color: #0f172a;
+      border: 0;
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease;
+    }
+
+    .dialog-primary-btn:hover { background: #7dd3fc; }
+
+    /* Ocultar píldora superior en móvil si hay panel lateral abierto */
+    @media (max-width: 900px) {
+      #eot-floating-panel {
+        right: 12px;
+        width: min(calc(100vw - 24px), 350px);
+      }
+      body.panel-open-mobile #location-top-container {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Viewport 3D a Pantalla Completa -->
+  <main id="viewport-3d">
+    <canvas id="threeCanvas"></canvas>
+  </main>
+
+  <!-- PANEL SUPERIOR DE UBICACIÓN SEPARADO (Píldora Inteligente estilo SEE) -->
+  <div id="location-top-container" class="floating-top-search-container is-collapsed" role="region" aria-label="Ubicación del observador">
+    <div style="position: relative; width: 100%;">
+      <div class="search-box-unified">
+        <button type="button" id="location-pill-toggle" class="search-pill-btn" onclick="expandLocationPanel()" data-i18n-title="locPillTitle" title="Cambiar ubicación, huso y modo horario">
+          <i class="fa-solid fa-location-dot pill-pin-icon" aria-hidden="true"></i>
+          <span id="location-pill-label" class="pill-label-text">Mataró</span>
+          <span id="location-pill-coords" class="location-pill-summary">41.5°N · 2.5°E</span>
+        </button>
+
+        <div class="search-input-wrapper">
+          <i class="fa-solid fa-location-dot search-input-icon" aria-hidden="true"></i>
+          <span id="location-expanded-title" style="font-size: 0.78rem; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Mataró (41.5°N, 2.5°E)</span>
+        </div>
+
+        <div class="search-actions-segmented-group" role="group" aria-label="Acciones rápidas de ubicación">
+          <button type="button" class="search-action-segment-btn btn-observer-gps" id="btn-loc-gps" onclick="detectUserLocation()" data-i18n-title="gpsTitle" title="Detectar mi ubicación actual (GPS)" aria-label="GPS"><i class="fa-solid fa-location-crosshairs"></i></button>
+        </div>
+
+        <button type="button" id="location-close-btn" class="search-close-btn" onclick="collapseLocationPanel()" data-i18n-title="locCloseTitle" title="Plegar ubicación" aria-label="Plegar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Tarjeta desplegable de ubicación -->
+      <div class="location-dropdown-card" id="location-dropdown-card">
+        <div class="loc-presets-row">
+          <button type="button" data-loc="mataro" class="loc-preset-btn preset-chip active" data-i18n="locMataro">Mataró</button>
+          <button type="button" data-loc="equator" class="loc-preset-btn preset-chip" data-i18n="locEquator">Ecuador</button>
+          <button type="button" data-loc="tropic" class="loc-preset-btn preset-chip" data-i18n="locTropic">Trópico</button>
+          <button type="button" data-loc="polar" class="loc-preset-btn preset-chip" data-i18n="locPolar">Polar 66.6°</button>
+          <button type="button" data-loc="buenosAires" class="loc-preset-btn preset-chip" data-i18n="locBA">B. Aires</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-row-head">
+            <label for="latSlider" data-i18n="lblLat">Latitud</label>
+            <strong id="latDisplay" class="accent-green">41.5° N</strong>
+          </div>
+          <input id="latSlider" type="range" min="-85" max="85" step="0.5" value="41.5" class="ana-slider">
+        </div>
+
+        <div class="loc-coords-grid">
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="lonSlider" data-i18n="lblLon">Longitud</label>
+              <strong id="lonDisplay">2.5° E</strong>
+            </div>
+            <input id="lonSlider" type="range" min="-180" max="180" step="1" value="2" class="ana-slider">
+          </div>
+          <div class="slider-row">
+            <label for="tzSelect" style="font-size: 0.70rem; color: var(--text-secondary);" data-i18n="lblTz">Huso UTC</label>
+            <select id="tzSelect" class="loc-select">
+              <option value="-12">UTC−12</option><option value="-11">UTC−11</option><option value="-10">UTC−10</option>
+              <option value="-9">UTC−9</option><option value="-8">UTC−8</option><option value="-7">UTC−7</option>
+              <option value="-6">UTC−6</option><option value="-5">UTC−5</option><option value="-4">UTC−4</option>
+              <option value="-3">UTC−3</option><option value="-2">UTC−2</option><option value="-1">UTC−1</option>
+              <option value="0">UTC+0</option><option value="1" selected>UTC+1</option><option value="2">UTC+2</option>
+              <option value="3">UTC+3</option><option value="4">UTC+4</option><option value="5">UTC+5</option>
+              <option value="6">UTC+6</option><option value="7">UTC+7</option><option value="8">UTC+8</option>
+              <option value="9">UTC+9</option><option value="10">UTC+10</option><option value="11">UTC+11</option>
+              <option value="12">UTC+12</option><option value="13">UTC+13</option><option value="14">UTC+14</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="time-mode-switch" role="group" aria-label="Modo horario">
+          <button type="button" id="btnTimeMean" class="time-mode-btn active" data-i18n="timeModeMean">Hora Solar Media</button>
+          <button type="button" id="btnTimeCivil" class="time-mode-btn" data-i18n="timeModeCivil">Hora Civil (Huso)</button>
+        </div>
+
+        <div id="civilOffsetNote" class="civil-offset-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA FLOTANTE DE PANELES MINIMIZADOS (Exacto estilo SEE) -->
+  <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
+    <button type="button" class="reopen-btn" id="btn-reopen-left" onclick="toggleSidebar(null)" data-i18n-title="reopenLabTitle" title="Abrir/Cerrar panel de Laboratorio orbital">
+      <i class="fa-solid fa-flask" aria-hidden="true"></i>
+      <span data-i18n="reopenLab">Laboratorio</span>
+    </button>
+    <button type="button" class="reopen-btn" id="btn-reopen-right" onclick="toggleSettingsPanel(null)" data-i18n-title="reopenVisTitle" title="Abrir/Cerrar panel de Visualización">
+      <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+      <span data-i18n="reopenVis">Visualización</span>
+    </button>
+    <button type="button" class="reopen-btn" id="btn-reopen-dock" onclick="togglePlaybackDock(null)" data-i18n-title="reopenDockTitle" title="Abrir/Cerrar Reproductor">
+      <i class="fa-solid fa-play" aria-hidden="true"></i>
+      <span data-i18n="reopenDock">Reproducción</span>
+    </button>
+    <button type="button" class="reopen-btn" id="btn-reopen-eot" onclick="toggleEotFloatingPanel(null)" data-i18n-title="reopenEotTitle" title="Abrir/Cerrar Ecuación del Tiempo" style="display: none;">
+      <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+      <span data-i18n="reopenEot">Ecuación del Tiempo</span>
+    </button>
+  </nav>
+
+  <!-- PANEL PRINCIPAL IZQUIERDO: SOLO LABORATORIO ORBITAL -->
+  <aside class="sidebar-panel" id="sidebar-panel" role="region" aria-label="Laboratorio Orbital">
+    <div class="panel-header">
+      <div>
+        <h1 data-i18n="appTitle">Analemma Explorer</h1>
+        <p>COSMOS MATARÓ</p>
+      </div>
+      <div class="cosmos-header-actions">
+        <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" data-i18n-title="fullscreenTitle" title="Pantalla completa" aria-label="Pantalla completa"></button>
+        <div class="panel-toggle" id="btn-toggle-left" onclick="toggleSidebar(false)" role="button" tabindex="0" data-i18n-title="minimizeTitle" title="Minimizar panel" aria-label="Minimizar panel"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <i class="fa-solid fa-compass-drafting" aria-hidden="true"></i>
+      <span data-i18n="secSimMode">Modo de Simulación</span>
+    </div>
+
+    <div class="sim-mode-switch" role="group" aria-label="Modo de simulación">
+      <button type="button" id="btnModeAnalemma" class="sim-mode-btn active" aria-pressed="true" data-i18n-title="modeAnalemmaTitle" title="Posición anual del Sol a la misma hora">
+        <i class="fa-solid fa-infinity" aria-hidden="true"></i>
+        <span data-i18n="modeAnalemma">Analema</span>
+      </button>
+      <button type="button" id="btnModeSundial" class="sim-mode-btn" aria-pressed="false" data-i18n-title="modeSundialTitle" title="Evolución de la sombra a lo largo de las horas de un día">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+        <span data-i18n="modeSundial">Reloj de sol</span>
+      </button>
+    </div>
+
+    <div class="panel-box">
+      <div class="date-control-row" id="date-control-row">
+        <div class="date-control-left">
+          <label for="datePicker" data-i18n="sundialDateShort">Fecha</label>
+          <span id="customOrbitBadge" class="custom-orbit-badge" hidden data-i18n="customOrbitNote">Órbita pers.</span>
+        </div>
+        <div class="date-picker-group">
+          <button type="button" id="btnPrevDay" class="mini-step-btn" data-i18n-title="prevDayTitle" title="Día anterior" aria-label="Día anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+          <input type="date" id="datePicker" class="dt-input" min="1900-01-01" max="2100-12-31" value="2026-01-01" aria-label="Fecha">
+          <button type="button" id="btnNextDay" class="mini-step-btn" data-i18n-title="nextDayTitle" title="Día siguiente" aria-label="Día siguiente"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
+      <div id="mode-params-analemma">
+        <div class="slider-row">
+          <div class="slider-row-head">
+            <label for="hourSlider" data-i18n="obsHourShort">Hora captura</label>
+            <strong id="hourDisplay">12:00</strong>
+          </div>
+          <input id="hourSlider" type="range" min="6" max="18" step="0.25" value="12" class="ana-slider">
+        </div>
+      </div>
+
+      <div id="mode-params-sundial" hidden>
+        <div class="slider-row">
+          <input id="sundialDaySlider" type="range" min="0" max="364" step="1" value="0" class="ana-slider" aria-label="Día del año">
+        </div>
+        <div class="sundial-quick-dates" role="group" aria-label="Equinoccios y solsticios astronómicos">
+          <button type="button" id="btnSeason0" class="quick-date-chip" data-season-idx="0">20 Mar</button>
+          <button type="button" id="btnSeason1" class="quick-date-chip" data-season-idx="1">21 Jun</button>
+          <button type="button" id="btnSeason2" class="quick-date-chip" data-season-idx="2">23 Sep</button>
+          <button type="button" id="btnSeason3" class="quick-date-chip" data-season-idx="3">21 Dic</button>
+        </div>
+        <div id="season-instant-note" class="season-instant-note" hidden></div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <i class="fa-solid fa-flask" aria-hidden="true"></i>
+      <span data-i18n="secOrbitLab">Laboratorio Orbital</span>
+    </div>
+
+    <div class="orbit-presets-grid">
+      <button type="button" data-orbit="earth" class="orbit-preset-btn preset-chip active" data-i18n="presetEarth">Tierra</button>
+      <button type="button" data-orbit="obliquityOnly" class="orbit-preset-btn preset-chip" data-i18n="presetOblOnly">Solo inclinación</button>
+      <button type="button" data-orbit="eccentricityOnly" class="orbit-preset-btn preset-chip" data-i18n="presetEccOnly">Solo excentricidad</button>
+      <button type="button" data-orbit="earth12500" class="orbit-preset-btn preset-chip" data-i18n="preset12500" data-i18n-title="preset12500Title" title="Escenario orbital Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)">Precesión +10.500</button>
+    </div>
+
+    <div class="panel-box">
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="eccSlider" data-i18n="lblEcc">Excentricidad (e)</label>
+          <strong id="eccDisplay">0.017</strong>
+        </div>
+        <input id="eccSlider" type="range" min="0" max="0.25" step="0.001" value="0.0167" class="ana-slider">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="oblSlider" data-i18n="lblObl">Oblicuidad axial (ε)</label>
+          <strong id="oblDisplay" class="accent-purple">23.4°</strong>
+        </div>
+        <input id="oblSlider" type="range" min="0" max="45" step="0.5" value="23.4" class="ana-slider">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="periSlider" data-i18n="lblPeri">Longitud perihelio (λₚ)</label>
+          <strong id="periDisplay" class="accent-amber">283°</strong>
+        </div>
+        <input id="periSlider" type="range" min="0" max="360" step="1" value="283" class="ana-slider">
+      </div>
+    </div>
+
+    <!-- Tarjeta compacta de parámetros astronómicos instantáneos -->
+    <div class="eclipse-card">
+      <div class="stat-grid">
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statDate">Fecha</span>
+          <span class="stat-val" id="cardDate">1 Ene</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statDec">Declinación δ</span>
+          <span class="stat-val" id="cardDec">−23.0°</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statEoT">EoT</span>
+          <span class="stat-val" id="cardEoT">−3m 06s</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statDist">Distancia</span>
+          <span class="stat-val" id="cardDist">0.983 UA</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statEotMin">EoT Mín.</span>
+          <span class="stat-val" id="cardEotMin">−14m 15s</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statEotMax">EoT Máx.</span>
+          <span class="stat-val" id="cardEotMax">+16m 25s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-divider-text" data-i18n="modelCredit">
+      Modelo: Ecuación de Kepler (Newton-Raphson) · Refracción de Bennett (1982)
+    </div>
+  </aside>
+
+  <!-- PANEL DERECHO: VISUALIZACIÓN (Vista 3D y Capas + Ecuación del Tiempo separable) -->
+  <aside class="settings-panel" id="settings-panel" role="region" aria-label="Panel de Visualización">
+    <div class="panel-header">
+      <h2 data-i18n="visTitle">Visualización</h2>
+      <div class="panel-toggle" id="btn-toggle-right" onclick="toggleSettingsPanel(false)" role="button" tabindex="0" data-i18n-title="minimizeTitle" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+    </div>
+
+    <div class="cosmos-panel-toprow">
+      <div class="cosmos-lang-group" id="lang-selector" role="group" aria-label="Idioma" data-no-i18n>
+        <i class="fa-solid fa-globe cosmos-lang-icon" aria-hidden="true"></i>
+        <button type="button" class="cosmos-lang-btn lang-btn active" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
+        <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
+        <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
+      </div>
+      <button type="button" id="infoToggleBtn" class="cosmos-guide-btn">
+        <i class="fa-solid fa-book-open guide-icon" aria-hidden="true"></i>
+        <span data-i18n="btnPhysics">Guía Física</span>
+      </button>
+    </div>
+
+    <!-- Sección: Vista 3D y Capas -->
+    <div class="section-title">
+      <i class="fa-solid fa-cube" aria-hidden="true"></i>
+      <span data-i18n="secViewLayers">Vista 3D y Capas</span>
+    </div>
+
+    <div class="view-mode-selector" role="group" aria-label="Cámaras 3D">
+      <button type="button" data-cam="orbital" class="mode-btn cam-preset-btn active">
+        <i class="fa-solid fa-globe" aria-hidden="true"></i> <span data-i18n="camOrbital">Orbital</span>
+      </button>
+      <button type="button" data-cam="sky" class="mode-btn cam-preset-btn">
+        <i class="fa-solid fa-camera" aria-hidden="true"></i> <span data-i18n="camSky">Cielo</span>
+      </button>
+      <button type="button" data-cam="zenith" class="mode-btn cam-preset-btn">
+        <i class="fa-solid fa-bullseye" aria-hidden="true"></i> <span data-i18n="camZenith">Cenital</span>
+      </button>
+    </div>
+
+    <div class="panel-box">
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkDiurnalArcs" checked>
+        <span id="lblChkDiurnalArcs" data-i18n="chkDiurnalArcs">Arcos diurnos (Solsticios y Equinoccio)</span>
+      </label>
+      <label class="checkbox-row" id="rowChkMeanSun">
+        <input type="checkbox" id="chkMeanSun" checked>
+        <span data-i18n="chkMeanSun">Sol medio y arco EoT</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkRefraction" checked>
+        <span data-i18n="chkRefraction">Refracción atmosférica (Bennett)</span>
+      </label>
+      <label class="checkbox-row" id="rowChkPenumbra" style="display: none;">
+        <input type="checkbox" id="chkPenumbra" checked>
+        <span data-i18n="chkPenumbra">Penumbra 0.53° (disco solar)</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="chkMonthMarkers" checked>
+        <span id="lblChkMonthMarkers" data-i18n="chkMonthMarkers">Marcas mensuales</span>
+      </label>
+      <label class="checkbox-row" id="rowChkAnalemmaRef" style="display: none;">
+        <input type="checkbox" id="chkAnalemmaRef">
+        <span data-i18n="chkAnalemmaRef">Analema del mediodía (12:00)</span>
+      </label>
+    </div>
+
+    <!-- Sección separable: Ecuación del Tiempo & Planta Gnomon -->
+    <div id="eot-docked-section">
+      <div class="section-title section-title-between" style="margin-bottom: 6px;">
+        <span><i class="fa-solid fa-chart-line" aria-hidden="true"></i> <span data-i18n="secEoT">Ecuación del Tiempo</span></span>
+        <button type="button" id="btn-detach-eot" class="detach-btn" onclick="detachEotPanel()" data-i18n-title="detachTitle" title="Separar como panel flotante independiente">
+          <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+          <span data-i18n="btnDetach">Separar</span>
+        </button>
+      </div>
+
+      <div id="eot-docked-host">
+        <!-- Contenido único reparentable entre el panel acoplado y el panel flotante -->
+        <div id="eot-widget-content" class="panel-box">
+          <div class="eot-tablist" role="tablist" aria-label="Gráficas 2D">
+            <button type="button" role="tab" id="tab-eot" aria-selected="true" class="eot-tab" data-tab="eot" data-i18n="tabEoT">Ecuación del Tiempo</button>
+            <button type="button" role="tab" id="tab-gnomon" aria-selected="false" class="eot-tab" data-tab="gnomon" data-i18n="tabGnomon">Planta Gnomon</button>
+          </div>
+
+          <div role="tabpanel" id="panel-eot" aria-labelledby="tab-eot">
+            <div class="eot-legend">
+              <span class="eot-legend-item"><span class="leg-line amber"></span><span data-i18n="legTotal">Total</span></span>
+              <span class="eot-legend-item"><span class="leg-line sky-dash"></span><span data-i18n="legEcc">Excentricidad</span></span>
+              <span class="eot-legend-item"><span class="leg-line purple-dash"></span><span data-i18n="legObl">Oblicuidad</span></span>
+            </div>
+            <div class="eot-canvas-wrap">
+              <canvas id="eotCanvas"></canvas>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-gnomon" aria-labelledby="tab-gnomon" hidden>
+            <div class="gnomon-subbar">
+              <div class="eot-legend" id="gnomon-legend-analemma" style="margin-bottom: 0;">
+                <span class="eot-legend-item"><span class="leg-dot win"></span><span data-i18n="legWin">Inv.</span></span>
+                <span class="eot-legend-item"><span class="leg-dot spr"></span><span data-i18n="legSpr">Pri.</span></span>
+                <span class="eot-legend-item"><span class="leg-dot sum"></span><span data-i18n="legSum">Ver.</span></span>
+                <span class="eot-legend-item"><span class="leg-dot aut"></span><span data-i18n="legAut">Oto.</span></span>
+              </div>
+              <div class="eot-legend" id="gnomon-legend-sundial" hidden style="margin-bottom: 0;">
+                <span class="eot-legend-item"><span class="leg-line gold"></span><span data-i18n="legToday">Hoy</span></span>
+                <span class="eot-legend-item"><span class="leg-line green-soft"></span><span data-i18n="legEquinox">Equin.</span></span>
+                <span class="eot-legend-item"><span class="leg-line slate-soft"></span><span data-i18n="legHourLines">HSV</span></span>
+              </div>
+              <div class="eot-legend" id="gnomon-legend-residual" hidden style="margin-bottom: 0;">
+                <span class="eot-legend-item"><span class="leg-line rose-dash"></span><span data-i18n="legIdealLine">Ideal</span></span>
+                <span class="eot-legend-item"><span class="leg-line amber"></span><span data-i18n="legRealCurve">Real</span></span>
+              </div>
+              <div class="gnomon-subswitch" id="gnomon-subswitch" hidden role="group" aria-label="Vista 2D Gnomon">
+                <button type="button" id="btnGnomonPlan" class="gnomon-subbtn active" data-i18n="gnomonViewPlan">Planta</button>
+                <button type="button" id="btnGnomonResidual" class="gnomon-subbtn" data-i18n="gnomonViewResidual">Perfil ΔY</button>
+              </div>
+            </div>
+            <div class="gnomon-ns-bar" id="gnomon-ns-scale-bar" hidden>
+              <span data-i18n="nsScaleLbl" data-i18n-title="nsScaleTitle" title="Exagerar desviación Norte–Sur respecto a la línea de referencia">Escala N–S</span>
+              <div class="gnomon-subswitch" role="group" aria-label="Escala Norte-Sur">
+                <button type="button" class="gnomon-subbtn gnomon-ns-btn active" data-ns-scale="1">1×</button>
+                <button type="button" class="gnomon-subbtn gnomon-ns-btn" data-ns-scale="20">20×</button>
+                <button type="button" class="gnomon-subbtn gnomon-ns-btn" data-ns-scale="100">100×</button>
+              </div>
+            </div>
+            <div class="eot-canvas-wrap">
+              <canvas id="gnomonCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="eot-tel-grid">
+            <div class="eot-tel-cell">
+              <div id="telCell1Lbl" class="eot-tel-lbl" data-i18n="telEoT">Ecuac. Tiempo</div>
+              <div id="telEoTVal" class="eot-tel-val sky">−3m 06s</div>
+            </div>
+            <div class="eot-tel-cell">
+              <div id="telCell2Lbl" class="eot-tel-lbl" data-i18n="telAltAz">Alt. / Acimut</div>
+              <div id="telAltAzVal" class="eot-tel-val amber">25° / 180°</div>
+            </div>
+            <div class="eot-tel-cell">
+              <div id="telCell3Lbl" class="eot-tel-lbl" data-i18n="telShadow">Sombra (2.5 m)</div>
+              <div id="telShadowVal" class="eot-tel-val green">5.36 m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PANEL FLOTANTE SEPARABLE: ECUACIÓN DEL TIEMPO (igual que #lunar-limb-panel en SEE) -->
+  <aside class="settings-panel collapsed" id="eot-floating-panel" role="region" aria-label="Panel flotante de Ecuación del Tiempo">
+    <div class="panel-header">
+      <h2 data-i18n="secEoT">Ecuación del Tiempo</h2>
+      <div style="display: flex; align-items: center; gap: 5px;">
+        <button type="button" id="btn-redock-eot" class="detach-btn" onclick="redockEotPanel()" data-i18n-title="redockTitle" title="Volver a acoplar en Visualización">
+          <i class="fa-solid fa-down-left-and-up-right-to-center" aria-hidden="true"></i>
+          <span data-i18n="btnRedock">Acoplar</span>
+        </button>
+        <div class="panel-toggle" id="btn-toggle-eot" onclick="toggleEotFloatingPanel(false)" role="button" tabindex="0" data-i18n-title="minimizeTitle" title="Minimizar panel" aria-label="Minimizar panel"><i class="fa-solid fa-xmark" aria-hidden="true"></i></div>
+      </div>
+    </div>
+    <div id="eot-floating-host"></div>
+  </aside>
+
+  <!-- PANEL DE REPRODUCCIÓN FLOTANTE INFERIOR SEPARADO (Exacto estilo .playback-dock de SEE) -->
+  <aside class="playback-dock" id="playback-dock" role="region" aria-label="Reproductor temporal">
+    <div class="playback-dock-top" data-i18n-title="dockDragTitle" title="Arrastrar para mover reproductor (Doble clic para centrar abajo)">
+      <div class="dock-date-badge" id="dock-date-label">1 Ene</div>
+      <div class="dock-meta-row">
+        <span id="dock-clock-wrap" hidden><strong id="dock-clock-text">12:00</strong><span style="opacity: 0.45;"> · </span></span>
+        <span><span data-i18n="hudTstLbl">HSV</span> <strong id="dock-tst-text">11:56:54</strong></span>
+      </div>
+      <div class="panel-toggle" onclick="togglePlaybackDock(false)" role="button" tabindex="0" data-i18n-title="minimizeDockTitle" title="Minimizar reproductor" aria-label="Minimizar reproductor" style="width: 24px; height: 24px; font-size: 0.75rem; border-radius: 6px;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+    </div>
+
+    <div class="player-slider-container">
+      <div id="analemma-slider-wrap" style="position: relative; width: 100%; display: flex; align-items: center;">
+        <input type="range" class="player-slider" id="daySlider" min="0" max="364" step="0.5" value="0" aria-label="Día del año">
+        <div id="season-marker-0" class="contact-marker" style="left: 21.6%;" title="Equinoccio de marzo"></div>
+        <div id="season-marker-1" class="contact-marker tot" style="left: 47.1%;" title="Solsticio de junio"></div>
+        <div id="season-marker-2" class="contact-marker" style="left: 72.6%;" title="Equinoccio de septiembre"></div>
+        <div id="season-marker-3" class="contact-marker tot" style="left: 97.3%;" title="Solsticio de diciembre"></div>
+      </div>
+      <div id="sundial-slider-wrap" hidden style="position: relative; width: 100%; display: flex; align-items: center;">
+        <input type="range" class="player-slider" id="sundialHourSlider" min="0" max="24" step="0.05" value="12" aria-label="Hora del día">
+        <div id="marker-sunrise" class="contact-marker sundial-marker-sunrise" style="left: 30%;" title="Orto"></div>
+        <div id="marker-noon" class="contact-marker tot" style="left: 50%;" title="Mediodía solar"></div>
+        <div id="marker-sunset" class="contact-marker sundial-marker-sunset" style="left: 70%;" title="Ocaso"></div>
+      </div>
+    </div>
+
+    <div class="playback-dock-bottom">
+      <div class="playback-dock-bottom-left">
+        <span id="speed-indicator-badge" style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--accent-blue); font-weight: 600; padding: 0 3px; min-width: 26px; display: inline-block; text-align: center;">2x</span>
+      </div>
+      <div class="player-segmented-group" role="group" aria-label="Controles de reproducción">
+        <button type="button" class="player-segment-btn" id="btn-prev-event" onclick="jumpEventStep(-1)" data-i18n-title="prevSeasonTitle" title="Solsticio / Equinoccio anterior" aria-label="Anterior"><i class="fa-solid fa-step-backward" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn" id="btn-slower" onclick="changeSpeedStep(-1)" data-i18n-title="slowerTitle" title="Reducir velocidad" aria-label="Más lento"><i class="fa-solid fa-backward" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn play-main" id="playBtn" data-i18n-title="playPauseTitle" title="Reproducir / Pausar" aria-label="Reproducir o pausar"><i class="fa-solid fa-pause" id="playIcon" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn" id="btn-faster" onclick="changeSpeedStep(1)" data-i18n-title="fasterTitle" title="Aumentar velocidad" aria-label="Más rápido"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn" id="btn-next-event" onclick="jumpEventStep(1)" data-i18n-title="nextSeasonTitle" title="Solsticio / Equinoccio siguiente" aria-label="Siguiente"><i class="fa-solid fa-step-forward" aria-hidden="true"></i></button>
+      </div>
+      <div class="playback-dock-bottom-right">
+        <button type="button" class="ctrl-btn loop-active" id="toggleLoopBtn" data-i18n-title="toggleLoopTitle" title="Activar o desactivar bucle anual" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;" aria-label="Bucle anual">
+          <i class="fa-solid fa-repeat" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="ctrl-btn" id="btn-recenter" onclick="setCameraPreset('orbital')" data-i18n-title="recenterTitle" title="Centrar cámara orbital" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;" aria-label="Centrar cámara">
+          <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- DIÁLOGO MODAL NATIVO: GUÍA FÍSICA -->
+  <dialog id="infoModal" closedby="any" aria-labelledby="infoModalTitle">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <div class="dialog-title-wrap">
+          <i class="fa-solid fa-infinity" aria-hidden="true"></i>
+          <h1 id="infoModalTitle" data-i18n="modalTitle">Física del Analema y Ecuación del Tiempo</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" class="dialog-close-btn" data-i18n-title="closeTitle" title="Cerrar" aria-label="Cerrar">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </form>
+      </div>
+
+      <div id="infoModalBody" class="dialog-body cosmos-scroll" data-i18n-html="modalBodyHtml"></div>
+
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" value="close" class="dialog-primary-btn" data-i18n="modalClose">Cerrar e interactuar</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    /* ============================================================================
+     * INTERNACIONALIZACIÓN (ES / CA / EN)
+     * ============================================================================ */
+    const DEFAULT_SITE_LANG = 'ca';
+    let currentLang = 'es';
+
+    const I18N = {
+      es: {
+        pageTitle: "Explorador del Analema y Ecuación del Tiempo 3D — Cosmos Mataró",
+        appTitle: "Analemma Explorer",
+        visTitle: "Visualización",
+        fullscreenTitle: "Pantalla completa",
+        minimizeTitle: "Minimizar panel",
+        minimizeDockTitle: "Minimizar reproductor",
+        btnPhysics: "Guía Física",
+        closeTitle: "Cerrar",
+        reopenLab: "Laboratorio",
+        reopenLabTitle: "Abrir/Cerrar panel de Laboratorio orbital",
+        reopenVis: "Visualización",
+        reopenVisTitle: "Abrir/Cerrar panel de Visualización",
+        reopenDock: "Reproducción",
+        reopenDockTitle: "Abrir/Cerrar Reproductor",
+        reopenEot: "Ecuación del Tiempo",
+        reopenEotTitle: "Abrir/Cerrar Ecuación del Tiempo",
+        secSimMode: "Modo de Simulación",
+        secOrbitLab: "Laboratorio Orbital",
+        presetEarth: "Tierra",
+        presetOblOnly: "Solo inclinación",
+        presetEccOnly: "Solo excentricidad",
+        preset12500: "Precesión +10.500",
+        preset12500Title: "Escenario orbital Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)",
+        lblEcc: "Excentricidad (e)",
+        lblObl: "Oblicuidad axial (ε)",
+        lblPeri: "Longitud perihelio (λₚ)",
+        statDate: "Fecha",
+        statDec: "Declinación δ",
+        statEoT: "EoT",
+        statDist: "Distancia",
+        statEotMin: "EoT Mín.",
+        statEotMax: "EoT Máx.",
+        modelCredit: "Modelo: Ecuación de Kepler (Newton-Raphson) · Refracción de Bennett (1982)",
+        secViewLayers: "Vista 3D y Capas",
+        camOrbital: "Orbital",
+        camSky: "Cielo",
+        camZenith: "Cenital",
+        chkDiurnalArcs: "Arcos diurnos (Solsticios y Equinoccio)",
+        chkMeanSun: "Sol medio y arco EoT",
+        chkRefraction: "Refracción atmosférica (Bennett)",
+        chkMonthMarkers: "Marcas mensuales",
+        customOrbitNote: "Órbita pers.",
+        prevDayTitle: "Día anterior",
+        nextDayTitle: "Día siguiente",
+        gnomonViewPlan: "Planta",
+        gnomonViewResidual: "Perfil ΔY",
+        nsScaleLbl: "Escala N–S",
+        nsScaleTitle: "Exagerar desviación Norte–Sur respecto a la línea de referencia",
+        seasonMar: "Equinoccio Mar",
+        seasonJun: "Solsticio Jun",
+        seasonSep: "Equinoccio Sep",
+        seasonDec: "Solsticio Dic",
+        seasonInstantFmt: "{name}: {date} · {utc} UTC ({local})",
+        canvasNoonTangent: "Mediodía",
+        eqCrossingsLabel: "Cruce: {list}",
+        chkPenumbra: "Penumbra 0.53° (disco solar)",
+        legIdealLine: "Ideal",
+        legRealCurve: "Real",
+        telEqDec: "Declinación δ",
+        telEqRefr: "Refracción",
+        telEqDeltaY: "Desviación ΔY",
+        refractionInactive: "Inactiva",
+        canvasIdealLine: "Recta ideal",
+        eqNoCrossingNote: "Sin cruce hoy",
+        secEoT: "Ecuación del Tiempo",
+        btnDetach: "Separar",
+        detachTitle: "Separar como panel flotante independiente",
+        btnRedock: "Acoplar",
+        redockTitle: "Volver a acoplar en Visualización",
+        tabEoT: "Ecuación del Tiempo",
+        tabGnomon: "Planta Gnomon",
+        legTotal: "Total",
+        legEcc: "Excentricidad",
+        legObl: "Oblicuidad",
+        legWin: "Inv.", legSpr: "Pri.", legSum: "Ver.", legAut: "Oto.",
+        gnomonScaleNote: "Gnomon 2.5 m",
+        telEoT: "Ecuac. Tiempo",
+        telAltAz: "Alt. / Acimut",
+        telShadow: "Sombra (2.5 m)",
+        belowHorizon: "Bajo hor.",
+        locPillTitle: "Cambiar ubicación, huso y modo horario",
+        locCloseTitle: "Plegar ubicación",
+        gpsTitle: "Detectar mi ubicación actual (GPS)",
+        locMataro: "Mataró",
+        locEquator: "Ecuador",
+        locTropic: "Trópico",
+        locPolar: "Polar 66.6°",
+        locBA: "B. Aires",
+        locCustom: "Personalizada",
+        lblLat: "Latitud",
+        lblLon: "Longitud",
+        lblTz: "Huso UTC",
+        timeModeMean: "Hora Solar Media",
+        timeModeCivil: "Hora Civil (Huso)",
+        civilShiftNote: "Desfase meridiano del huso: {val}",
+        hudTstLbl: "HSV",
+        obsHourShort: "Hora captura",
+        dockDragTitle: "Arrastrar para mover reproductor (Doble clic para centrar abajo)",
+        prevSeasonTitle: "Solsticio / Equinoccio anterior",
+        nextSeasonTitle: "Solsticio / Equinoccio siguiente",
+        slowerTitle: "Reducir velocidad",
+        fasterTitle: "Aumentar velocidad",
+        playPauseTitle: "Reproducir / Pausar",
+        toggleLoopTitle: "Activar o desactivar bucle anual",
+        recenterTitle: "Centrar cámara orbital",
+        cardinalWestShort: "O",
+        canvasNorth: "NORTE", canvasSouth: "SUR", canvasEast: "ESTE", canvasWest: "OESTE",
+        modeAnalemma: "Analema",
+        modeSundial: "Reloj de sol",
+        modeAnalemmaTitle: "Posición anual del Sol a la misma hora",
+        modeSundialTitle: "Evolución de la sombra a lo largo de las horas de un día",
+        chkDiurnalArcsSundial: "Plantilla solar (Solsticios y HSV)",
+        chkHourMarkers: "Marcas horarias",
+        chkAnalemmaRef: "Analema del mediodía (12:00)",
+        sundialDateShort: "Fecha",
+        legToday: "Hoy",
+        legSolstices: "Solsticios",
+        legEquinox: "Equin.",
+        legHourLines: "HSV",
+        telSunriseSunset: "Orto / Ocaso",
+        polarMidnightSun: "Sol 24h",
+        polarNight: "Noche polar",
+        prevSolarEventTitle: "Evento solar anterior (Orto / Mediodía / Ocaso)",
+        nextSolarEventTitle: "Evento solar siguiente (Orto / Mediodía / Ocaso)",
+        quickMar: "20 Mar",
+        quickJun: "21 Jun",
+        quickSep: "22 Sep",
+        quickDec: "21 Dic",
+        clockLbl: "Reloj",
+        sunriseLbl: "Orto",
+        solarNoonLbl: "Mediodía solar",
+        sunsetLbl: "Ocaso",
+        modalTitle: "Física del Analema y Ecuación del Tiempo",
+        modalClose: "Cerrar e interactuar",
+        modalBodyHtml: `
+        <p>Si fotografiamos el Sol cada día del año a la <strong>misma hora de reloj</strong> desde el mismo lugar, no aparece quieto: dibuja una curva en forma de «8» inclinada llamada <strong>analema</strong>. La misma figura aparece invertida en el suelo al marcar el extremo de la sombra de un gnomon.</p>
+        <div class="guide-card guide-card--sky">
+          <h2><i class="fa-solid fa-wave-square" aria-hidden="true"></i>1. Ecuación del Tiempo = Excentricidad + Oblicuidad</h2>
+          <p><strong>Excentricidad orbital (e):</strong> al ser la órbita elíptica, la Tierra viaja más rápido en el perihelio (enero) y más lento en el afelio (julio), produciendo una onda sinusoidal de 1 ciclo por año.</p>
+          <p><strong>Oblicuidad axial (ε):</strong> como el eje terrestre está inclinado 23,44°, el movimiento del Sol se proyecta de forma desigual sobre el ecuador celeste, generando una onda de 2 ciclos por año.</p>
+          <p>La suma de ambas da la <strong>Ecuación del Tiempo</strong> (mínimo de <strong>−14m 15s</strong> hacia el 11 de febrero y máximo de <strong>+16m 25s</strong> hacia el 3 de noviembre).</p>
+        </div>
+        <div class="guide-card guide-card--amber">
+          <h2><i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>2. Por qué los dos lóbulos no son iguales</h2>
+          <p>En la actualidad el perihelio ocurre cerca del solsticio de diciembre (enero), lo que ensancha el lóbulo invernal/sur y estrecha el de verano/norte. Prueba el escenario <strong>Precesión +10.500</strong> (parámetros orbitales de Milankovitch/Laskar: e ≈ 0,012, ε ≈ 22,6°, λₚ ≈ 103°) para ver cómo la precesión de los equinoccios invierte la asimetría al trasladar el perihelio a julio.</p>
+        </div>
+        <div class="guide-card guide-card--purple">
+          <h2><i class="fa-solid fa-clock" aria-hidden="true"></i>3. Hora civil y relojes de sol</h2>
+          <p>Al activar <strong>Hora Civil (Huso)</strong> verás además el desplazamiento este-oeste debido a la longitud geográfica respecto al meridiano oficial del huso (ej. Mataró respecto a UTC+1).</p>
+          <p>Cambia al <strong>Modo Reloj de sol (Horas)</strong> para recorrer un solo día de orto a ocaso: observarás las hipérbolas estacionales de los solsticios, la recta aproximada del equinoccio y las líneas horarias radiales en <strong>Hora Solar Verdadera (HSV)</strong> frente a la hora de reloj.</p>
+        </div>
+        <div class="guide-card guide-card--rose">
+          <h2><i class="fa-solid fa-wave-sine" aria-hidden="true"></i>4. Perfil ΔY de precisión: por qué la sombra nunca es recta</h2>
+          <p>Incluso en el día exacto del equinoccio (calculado en <strong>UTC real para cada año</strong> con <em>Meeus Cap. 27</em> y <em>CosmosEphemeris</em>), la sombra de un gnomon <strong>jamás describe una recta estricta E–O</strong> (efecto estudiado por Glen Dash en la pirámide de Keops). Activa la vista <strong>Perfil ΔY</strong> dentro de <em>Planta Gnomon</em> para medir los milímetros reales:</p>
+          <p><strong>Deriva dδ/dt (~24'/día):</strong> el equinoccio es un instante geocéntrico, no un día entero. Puede caer de noche o en el día anterior/posterior, de modo que la sombra puede no cruzar la recta ideal ni una sola vez durante el día.</p>
+          <p><strong>Refracción de Bennett (&gt;34'):</strong> eleva ópticamente al Sol cerca del horizonte y acorta los extremos de la sombra. <strong>Paralaje diurna (8,8″):</strong> desplaza el cruce topocéntrico varios minutos respecto al instante geocéntrico UTC. <strong>Penumbra solar (0,53°):</strong> difumina el extremo de la sombra (banda azul en el perfil).</p>
+        </div>`
+      },
+      ca: {
+        pageTitle: "Explorador de l'Analema i Equació del Temps 3D — Cosmos Mataró",
+        appTitle: "Analemma Explorer",
+        visTitle: "Visualització",
+        fullscreenTitle: "Pantalla completa",
+        minimizeTitle: "Minimitzar panell",
+        minimizeDockTitle: "Minimitzar reproductor",
+        btnPhysics: "Guia Física",
+        closeTitle: "Tancar",
+        reopenLab: "Laboratori",
+        reopenLabTitle: "Obrir/Tancar panell de Laboratori orbital",
+        reopenVis: "Visualització",
+        reopenVisTitle: "Obrir/Tancar panell de Visualització",
+        reopenDock: "Reproducció",
+        reopenDockTitle: "Obrir/Tancar Reproductor",
+        reopenEot: "Equació del Temps",
+        reopenEotTitle: "Obrir/Tancar Equació del Temps",
+        secSimMode: "Mode de Simulació",
+        secOrbitLab: "Laboratori Orbital",
+        presetEarth: "Terra",
+        presetOblOnly: "Només inclinació",
+        presetEccOnly: "Només excentricitat",
+        preset12500: "Precessió +10.500",
+        preset12500Title: "Escenari orbital Milankovitch/Laskar a +10.500 anys (e≈0,012, ε≈22,6°, λₚ≈103°)",
+        lblEcc: "Excentricitat (e)",
+        lblObl: "Obliqüitat axial (ε)",
+        lblPeri: "Longitud periheli (λₚ)",
+        statDate: "Data",
+        statDec: "Declinació δ",
+        statEoT: "EoT",
+        statDist: "Distància",
+        statEotMin: "EoT Mín.",
+        statEotMax: "EoT Màx.",
+        modelCredit: "Model: Equació de Kepler (Newton-Raphson) · Refracció de Bennett (1982)",
+        secViewLayers: "Vista 3D i Capes",
+        camOrbital: "Orbital",
+        camSky: "Cel",
+        camZenith: "Zenital",
+        chkDiurnalArcs: "Arcs diürns (Solsticis i Equinocci)",
+        chkMeanSun: "Sol mitjà i arc EoT",
+        chkRefraction: "Refracció atmosfèrica (Bennett)",
+        chkMonthMarkers: "Marques mensuals",
+        customOrbitNote: "Òrbita pers.",
+        prevDayTitle: "Dia anterior",
+        nextDayTitle: "Dia següent",
+        gnomonViewPlan: "Planta",
+        gnomonViewResidual: "Perfil ΔY",
+        nsScaleLbl: "Escala N–S",
+        nsScaleTitle: "Exagerar la desviació Nord–Sud respecte a la línia de referència",
+        seasonMar: "Equinocci Mar",
+        seasonJun: "Solstici Jun",
+        seasonSep: "Equinocci Set",
+        seasonDec: "Solstici Des",
+        seasonInstantFmt: "{name}: {date} · {utc} UTC ({local})",
+        canvasNoonTangent: "Migdia",
+        eqCrossingsLabel: "Creuament: {list}",
+        chkPenumbra: "Penombra 0.53° (disc solar)",
+        legIdealLine: "Ideal",
+        legRealCurve: "Real",
+        telEqDec: "Declinació δ",
+        telEqRefr: "Refracció",
+        telEqDeltaY: "Desviació ΔY",
+        refractionInactive: "Inactiva",
+        canvasIdealLine: "Recta ideal",
+        eqNoCrossingNote: "Sense creuament",
+        secEoT: "Equació del Temps",
+        btnDetach: "Separar",
+        detachTitle: "Separar com a panell flotant independent",
+        btnRedock: "Acoblar",
+        redockTitle: "Tornar a acoblar a Visualització",
+        tabEoT: "Equació del Temps",
+        tabGnomon: "Planta Gnomon",
+        legTotal: "Total",
+        legEcc: "Excentricitat",
+        legObl: "Obliqüitat",
+        legWin: "Hiv.", legSpr: "Pri.", legSum: "Est.", legAut: "Tar.",
+        gnomonScaleNote: "Gnomon 2.5 m",
+        telEoT: "Equac. Temps",
+        telAltAz: "Alt. / Azimut",
+        telShadow: "Ombra (2.5 m)",
+        belowHorizon: "Sota hor.",
+        locPillTitle: "Canviar ubicació, fus i mode horari",
+        locCloseTitle: "Plegar ubicació",
+        gpsTitle: "Detectar la meva ubicació actual (GPS)",
+        locMataro: "Mataró",
+        locEquator: "Equador",
+        locTropic: "Tròpic",
+        locPolar: "Polar 66.6°",
+        locBA: "B. Aires",
+        locCustom: "Personalitzada",
+        lblLat: "Latitud",
+        lblLon: "Longitud",
+        lblTz: "Fus UTC",
+        timeModeMean: "Hora Solar Mitjana",
+        timeModeCivil: "Hora Civil (Fus)",
+        civilShiftNote: "Desfasament meridià del fus: {val}",
+        hudTstLbl: "HSV",
+        obsHourShort: "Hora captura",
+        dockDragTitle: "Arrossegar per moure reproductor (Doble clic per centrar a baix)",
+        prevSeasonTitle: "Solstici / Equinocci anterior",
+        nextSeasonTitle: "Solstici / Equinocci següent",
+        slowerTitle: "Reduir velocitat",
+        fasterTitle: "Augmentar velocitat",
+        playPauseTitle: "Reproduir / Pausar",
+        toggleLoopTitle: "Activar o desactivar bucle anual",
+        recenterTitle: "Centrar càmera orbital",
+        cardinalWestShort: "O",
+        canvasNorth: "NORD", canvasSouth: "SUD", canvasEast: "EST", canvasWest: "OEST",
+        modeAnalemma: "Analema",
+        modeSundial: "Rellotge de sol",
+        modeAnalemmaTitle: "Posició anual del Sol a la mateixa hora",
+        modeSundialTitle: "Evolució de l'ombra al llarg de les hores d'un dia",
+        chkDiurnalArcsSundial: "Plantilla solar (Solsticis i HSV)",
+        chkHourMarkers: "Marques horàries",
+        chkAnalemmaRef: "Analema del migdia (12:00)",
+        sundialDateShort: "Data",
+        legToday: "Avui",
+        legSolstices: "Solsticis",
+        legEquinox: "Equin.",
+        legHourLines: "HSV",
+        telSunriseSunset: "Ort / Ocàs",
+        polarMidnightSun: "Sol 24h",
+        polarNight: "Nit polar",
+        prevSolarEventTitle: "Esdeveniment solar anterior (Ort / Migdia / Ocàs)",
+        nextSolarEventTitle: "Esdeveniment solar següent (Ort / Migdia / Ocàs)",
+        quickMar: "20 Mar",
+        quickJun: "21 Jun",
+        quickSep: "22 Set",
+        quickDec: "21 Des",
+        clockLbl: "Rellotge",
+        sunriseLbl: "Ort",
+        solarNoonLbl: "Migdia solar",
+        sunsetLbl: "Ocàs",
+        modalTitle: "Física de l'Analema i Equació del Temps",
+        modalClose: "Tancar i interactuar",
+        modalBodyHtml: `
+        <p>Si fotografiem el Sol cada dia de l'any a la <strong>mateixa hora de rellotge</strong> des del mateix lloc, no apareix quiet: dibuixa una corba en forma de «8» inclinada anomenada <strong>analema</strong>. La mateixa figura apareix invertida a terra en marcar l'extrem de l'ombra d'un gnomon.</p>
+        <div class="guide-card guide-card--sky">
+          <h2><i class="fa-solid fa-wave-square" aria-hidden="true"></i>1. Equació del Temps = Excentricitat + Obliqüitat</h2>
+          <p><strong>Excentricitat orbital (e):</strong> en ser l'òrbita el·líptica, la Terra viatja més de pressa al periheli (gener) i més lenta a l'afeli (juliol), produint una ona sinusoïdal d'1 cicle per any.</p>
+          <p><strong>Obliqüitat axial (ε):</strong> com que l'eix terrestre està inclinat 23,44°, el moviment del Sol es projecta de manera desigual sobre l'equador celeste, generant una ona de 2 cicles per any.</p>
+          <p>La suma de totes dues dona l'<strong>Equació del Temps</strong> (mínim de <strong>−14m 15s</strong> cap a l'11 de febrer i màxim de <strong>+16m 25s</strong> cap al 3 de novembre).</p>
+        </div>
+        <div class="guide-card guide-card--amber">
+          <h2><i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>2. Per què els dos lòbuls no són iguals</h2>
+          <p>Actualment el periheli ocorre prop del solstici de desembre (gener), cosa que eixampla el lòbul hivernal/sud i estreny el d'estiu/nord. Prova l'escenari <strong>Precessió +10.500</strong> (paràmetres orbitals de Milankovitch/Laskar: e ≈ 0,012, ε ≈ 22,6°, λₚ ≈ 103°) per veure com la precessió dels equinoccis inverteix l'asimetria en traslladar el periheli al juliol.</p>
+        </div>
+        <div class="guide-card guide-card--purple">
+          <h2><i class="fa-solid fa-clock" aria-hidden="true"></i>3. Hora civil i rellotges de sol</h2>
+          <p>En activar <strong>Hora Civil (Fus)</strong> veuràs també el desplaçament est-oest degut a la longitud geogràfica respecte al meridià oficial del fus (p. ex. Mataró respecte a UTC+1).</p>
+          <p>Canvia al <strong>Mode Rellotge de sol (Hores)</strong> per recórrer un sol dia d'ort a ocàs: observaràs les hipèrboles estacionals dels solsticis, la recta aproximada de l'equinocci i les línies horàries radials en <strong>Hora Solar Vertadera (HSV)</strong> enfront de l'hora de rellotge.</p>
+        </div>
+        <div class="guide-card guide-card--rose">
+          <h2><i class="fa-solid fa-wave-sine" aria-hidden="true"></i>4. Perfil ΔY de precisió: per què l'ombra mai és recta</h2>
+          <p>Fins i tot en el dia exacte de l'equinocci (calculat en <strong>UTC real per a cada any</strong> amb <em>Meeus Cap. 27</em> i <em>CosmosEphemeris</em>), l'ombra d'un gnomon <strong>mai descriu una recta estricta E–O</strong> (efecte estudiat per Glen Dash a la piràmide de Keops). Activa la vista <strong>Perfil ΔY</strong> dins de <em>Planta Gnomon</em> per mesurar els mil·límetres reals:</p>
+          <p><strong>Deriva dδ/dt (~24'/dia):</strong> l'equinocci és un instant geocèntric, no un dia sencer. Pot caure de nit o al dia anterior/posterior, de manera que l'ombra pot no creuar la recta ideal ni una sola vegada durant el dia.</p>
+          <p><strong>Refracció de Bennett (&gt;34'):</strong> eleva òpticament el Sol prop de l'horitzó i escurça els extrems de l'ombra. <strong>Paral·laxi diürna (8,8″):</strong> desplaça el creuament topocèntric diversos minuts respecte a l'instant geocèntric UTC. <strong>Penombra solar (0,53°):</strong> difumina l'extrem de l'ombra (banda blava al perfil).</p>
+        </div>`
+      },
+      en: {
+        pageTitle: "3D Analemma & Equation of Time Explorer — Cosmos Mataró",
+        appTitle: "Analemma Explorer",
+        visTitle: "Visualization",
+        fullscreenTitle: "Fullscreen",
+        minimizeTitle: "Minimize panel",
+        minimizeDockTitle: "Minimize player",
+        btnPhysics: "Physics Guide",
+        closeTitle: "Close",
+        reopenLab: "Orbital Lab",
+        reopenLabTitle: "Open/Close Orbital Lab panel",
+        reopenVis: "Visualization",
+        reopenVisTitle: "Open/Close Visualization panel",
+        reopenDock: "Playback",
+        reopenDockTitle: "Open/Close Playback dock",
+        reopenEot: "Equation of Time",
+        reopenEotTitle: "Open/Close Equation of Time",
+        secSimMode: "Simulation Mode",
+        secOrbitLab: "Orbital Lab",
+        presetEarth: "Earth",
+        presetOblOnly: "Tilt only",
+        presetEccOnly: "Eccentricity only",
+        preset12500: "Precession +10.5k",
+        preset12500Title: "Milankovitch/Laskar orbital scenario at +10,500 yr (e≈0.012, ε≈22.6°, λₚ≈103°)",
+        lblEcc: "Eccentricity (e)",
+        lblObl: "Axial obliquity (ε)",
+        lblPeri: "Perihelion lon. (λₚ)",
+        statDate: "Date",
+        statDec: "Declination δ",
+        statEoT: "EoT",
+        statDist: "Distance",
+        statEotMin: "EoT Min",
+        statEotMax: "EoT Max",
+        modelCredit: "Model: Kepler Equation (Newton-Raphson) · Bennett Refraction (1982)",
+        secViewLayers: "3D View & Layers",
+        camOrbital: "Orbital",
+        camSky: "Sky",
+        camZenith: "Zenith",
+        chkDiurnalArcs: "Diurnal arcs (Solstices & Equinox)",
+        chkMeanSun: "Mean Sun & EoT arc",
+        chkRefraction: "Atmospheric refraction (Bennett)",
+        chkMonthMarkers: "Month markers",
+        customOrbitNote: "Custom orbit",
+        prevDayTitle: "Previous day",
+        nextDayTitle: "Next day",
+        gnomonViewPlan: "Plan",
+        gnomonViewResidual: "ΔY Profile",
+        nsScaleLbl: "N–S Scale",
+        nsScaleTitle: "Exaggerate North–South deviation relative to the reference line",
+        seasonMar: "Mar Equinox",
+        seasonJun: "Jun Solstice",
+        seasonSep: "Sep Equinox",
+        seasonDec: "Dec Solstice",
+        seasonInstantFmt: "{name}: {date} · {utc} UTC ({local})",
+        canvasNoonTangent: "Noon",
+        eqCrossingsLabel: "Crossing: {list}",
+        chkPenumbra: "0.53° penumbra (solar disk)",
+        legIdealLine: "Ideal",
+        legRealCurve: "Real",
+        telEqDec: "Declination δ",
+        telEqRefr: "Refraction",
+        telEqDeltaY: "ΔY Deviation",
+        refractionInactive: "Inactive",
+        canvasIdealLine: "Ideal line",
+        eqNoCrossingNote: "No crossing",
+        secEoT: "Equation of Time",
+        btnDetach: "Detach",
+        detachTitle: "Detach as independent floating panel",
+        btnRedock: "Dock",
+        redockTitle: "Dock back inside Visualization",
+        tabEoT: "Equation of Time",
+        tabGnomon: "Gnomon Plan",
+        legTotal: "Total",
+        legEcc: "Eccentricity",
+        legObl: "Obliquity",
+        legWin: "Win.", legSpr: "Spr.", legSum: "Sum.", legAut: "Aut.",
+        gnomonScaleNote: "2.5 m Gnomon",
+        telEoT: "Eq. of Time",
+        telAltAz: "Alt. / Azimuth",
+        telShadow: "Shadow (2.5 m)",
+        belowHorizon: "Below hor.",
+        locPillTitle: "Change location, UTC zone and time mode",
+        locCloseTitle: "Collapse location",
+        gpsTitle: "Detect my current location (GPS)",
+        locMataro: "Mataró",
+        locEquator: "Equator",
+        locTropic: "Tropic",
+        locPolar: "Polar 66.6°",
+        locBA: "B. Aires",
+        locCustom: "Custom",
+        lblLat: "Latitude",
+        lblLon: "Longitude",
+        lblTz: "UTC zone",
+        timeModeMean: "Mean Solar Time",
+        timeModeCivil: "Civil Time (Zone)",
+        civilShiftNote: "Time-zone meridian offset: {val}",
+        hudTstLbl: "TST",
+        obsHourShort: "Capture hour",
+        dockDragTitle: "Drag to move player (Double-click to center at bottom)",
+        prevSeasonTitle: "Previous Solstice / Equinox",
+        nextSeasonTitle: "Next Solstice / Equinox",
+        slowerTitle: "Decrease speed",
+        fasterTitle: "Increase speed",
+        playPauseTitle: "Play / Pause",
+        toggleLoopTitle: "Toggle annual loop",
+        recenterTitle: "Center orbital camera",
+        cardinalWestShort: "W",
+        canvasNorth: "NORTH", canvasSouth: "SOUTH", canvasEast: "EAST", canvasWest: "WEST",
+        modeAnalemma: "Analemma",
+        modeSundial: "Sundial",
+        modeAnalemmaTitle: "Annual Sun position at the same clock hour",
+        modeSundialTitle: "Hourly shadow evolution across a single day",
+        chkDiurnalArcsSundial: "Sundial template (Solstices & TST)",
+        chkHourMarkers: "Hour markers",
+        chkAnalemmaRef: "Noon analemma (12:00)",
+        sundialDateShort: "Date",
+        legToday: "Today",
+        legSolstices: "Solstices",
+        legEquinox: "Equin.",
+        legHourLines: "TST",
+        telSunriseSunset: "Rise / Set",
+        polarMidnightSun: "24h Sun",
+        polarNight: "Polar night",
+        prevSolarEventTitle: "Previous solar event (Sunrise / Noon / Sunset)",
+        nextSolarEventTitle: "Next solar event (Sunrise / Noon / Sunset)",
+        quickMar: "Mar 20",
+        quickJun: "Jun 21",
+        quickSep: "Sep 22",
+        quickDec: "Dec 21",
+        clockLbl: "Clock",
+        sunriseLbl: "Sunrise",
+        solarNoonLbl: "Solar noon",
+        sunsetLbl: "Sunset",
+        modalTitle: "Physics of the Analemma & Equation of Time",
+        modalClose: "Close & interact",
+        modalBodyHtml: `
+        <p>Photographing the Sun every day of the year at the <strong>same clock time</strong> from the same spot traces a tilted figure-8 called an <strong>analemma</strong>. The exact same shape appears inverted on the ground when marking the tip of a gnomon's shadow.</p>
+        <div class="guide-card guide-card--sky">
+          <h2><i class="fa-solid fa-wave-square" aria-hidden="true"></i>1. Equation of Time = Eccentricity + Obliquity</h2>
+          <p><strong>Orbital eccentricity (e):</strong> along its elliptical orbit, Earth moves faster at perihelion (January) and slower at aphelion (July), creating a 1-cycle-per-year sine wave.</p>
+          <p><strong>Axial obliquity (ε):</strong> because Earth's axis is tilted 23.44°, solar motion projects unevenly onto the celestial equator, creating a 2-cycle-per-year wave.</p>
+          <p>Their sum is the <strong>Equation of Time</strong> (minimum <strong>−14m 15s</strong> around Feb 11, maximum <strong>+16m 25s</strong> around Nov 3).</p>
+        </div>
+        <div class="guide-card guide-card--amber">
+          <h2><i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>2. Why the two loops are unequal</h2>
+          <p>Today perihelion falls near the December solstice (January), making the winter/south loop wider than the summer/north loop. Try the <strong>Precession +10.5k</strong> scenario (Milankovitch/Laskar orbital parameters: e ≈ 0.012, ε ≈ 22.6°, λₚ ≈ 103°) to see axial precession flip the asymmetry as perihelion shifts to July.</p>
+        </div>
+        <div class="guide-card guide-card--purple">
+          <h2><i class="fa-solid fa-clock" aria-hidden="true"></i>3. Civil time & sundials</h2>
+          <p>Enabling <strong>Civil Time (Zone)</strong> adds the east-west offset from your geographic longitude relative to the time-zone meridian (e.g. Mataró vs UTC+1).</p>
+          <p>Switch to <strong>Sundial Mode (Hours)</strong> to step through a single day from sunrise to sunset: see the seasonal solstice hyperbolas, the equinox line, and radial <strong>True Solar Time (TST)</strong> hour lines compared to wristwatch time.</p>
+        </div>
+        <div class="guide-card guide-card--rose">
+          <h2><i class="fa-solid fa-wave-sine" aria-hidden="true"></i>4. Precision ΔY Profile: why the shadow is never a straight line</h2>
+          <p>Even on the exact day of the equinox (computed in <strong>real UTC for every year</strong> via <em>Meeus Ch. 27</em> and <em>CosmosEphemeris</em>), a gnomon's shadow <strong>never traces a strict E–W straight line</strong> (as shown by Glen Dash at the Great Pyramid). Switch to <strong>ΔY Profile</strong> inside <em>Gnomon Plan</em> to inspect real millimeters:</p>
+          <p><strong>Declination drift dδ/dt (~24'/day):</strong> the equinox is a geocentric instant, not an entire day. It may fall at night or on the adjacent day, so the shadow may never cross the ideal line during daylight.</p>
+          <p><strong>Bennett refraction (&gt;34'):</strong> lifts the Sun near the horizon and shortens shadow ends. <strong>Diurnal parallax (8.8″):</strong> shifts the topocentric crossing by several minutes relative to the official geocentric UTC instant. <strong>Solar penumbra (0.53°):</strong> softens the shadow edge (blue band on the profile).</p>
+        </div>`
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key] !== undefined)
+        ? I18N[currentLang][key]
+        : (I18N.es[key] !== undefined ? I18N.es[key] : key);
+    }
+
+    /* ============================================================================
+     * ESTADO DE LA APLICACIÓN
+     * ============================================================================ */
+    const AE = window.AnalemaEngine;
+    const GNOMON_HEIGHT = 2.5;
+    const DOME_RADIUS = 9.0;
+    const PLATFORM_RADIUS = 6.5;
+    const SHADOW_CLIP_RADIUS = 6.32;
+    const SPEED_STEPS = [0.5, 1, 2, 4, 8];
+    const SEASON_KEY_DAYS = [78, 171, 264, 354]; // Mar 20, Jun 21, Sep 22, Dec 21
+
+    const SEASON_COLORS = [
+      new THREE.Color(0x38bdf8), // Invierno
+      new THREE.Color(0x34d399), // Primavera
+      new THREE.Color(0xfbbf24), // Verano
+      new THREE.Color(0xfb7185)  // Otoño
+    ];
+    const SEASON_HEX = ['#38bdf8', '#34d399', '#fbbf24', '#fb7185'];
+
+    const state = {
+      simMode: 'analemma',
+      year: 2026,
+      dayOfYear: 0,
+      obsHour: 12.0,
+      timeMode: 'mean',
+      latDeg: 41.54,
+      lonDeg: 2.45,
+      tzOffsetHours: 1,
+      eccentricity: AE.PRESETS.earth.eccentricity,
+      obliquityDeg: AE.PRESETS.earth.obliquityDeg,
+      sunPerihelionLonDeg: AE.PRESETS.earth.sunPerihelionLonDeg,
+      showDiurnalArcs: true,
+      showMeanSun: true,
+      enableRefraction: true,
+      showMonthMarkers: true,
+      showAnalemmaRef: false,
+      enablePenumbra: true,
+      gnomonView: 'plan', // 'plan' | 'residual'
+      gnomonNsScale: 1, // 1 | 20 | 100
+      isPlaying: true,
+      speedIdx: 2, // 2x
+      loop: true,
+      activeTab: 'eot',
+      activeCamPreset: 'orbital',
+      activeOrbitPreset: 'earth',
+      activeLocPreset: 'mataro',
+      isEotDetached: false
+    };
+
+    let annualCacheKey = '';
+    let annualData = null;
+    let diurnalCacheKey = '';
+    let diurnalData = null;
+    let sundialRefCacheKey = '';
+    let sundialRefData = null;
+    let currentYearSeasons = [];
+
+    function isRealEarthActive() {
+      return state.activeOrbitPreset === 'earth';
+    }
+
+    function getActiveDaysInYear() {
+      return isRealEarthActive() ? AE.getDaysInYear(state.year) : 365;
+    }
+
+    function getParams() {
+      return {
+        eccentricity: state.eccentricity,
+        obliquityDeg: state.obliquityDeg,
+        sunPerihelionLonDeg: state.sunPerihelionLonDeg
+      };
+    }
+
+    function getObs() {
+      const realEarth = isRealEarthActive();
+      return {
+        year: state.year,
+        useRealEarth: realEarth,
+        parallax: realEarth,
+        latDeg: state.latDeg,
+        lonDeg: state.lonDeg,
+        tzOffsetHours: state.tzOffsetHours,
+        obsHour: state.obsHour,
+        timeMode: state.timeMode,
+        refraction: state.enableRefraction,
+        gnomonHeight: GNOMON_HEIGHT,
+        domeRadius: DOME_RADIUS
+      };
+    }
+
+    /* ============================================================================
+     * GESTOR DE PANELES FLOTANTES ESTILO SEE (acoplables, separables, arrastrables)
+     * ============================================================================ */
+    let maxPanelZ = 1105;
+
+    function bringPanelToFront(panel) {
+      if (!panel) return;
+      maxPanelZ += 1;
+      panel.style.zIndex = String(maxPanelZ);
+    }
+
+    function updateTopNavBar() {
+      const side = document.getElementById('sidebar-panel');
+      const set = document.getElementById('settings-panel');
+      const dock = document.getElementById('playback-dock');
+      const eotFloat = document.getElementById('eot-floating-panel');
+      const nav = document.getElementById('top-nav-bar');
+
+      const sideOpen = side && !side.classList.contains('collapsed');
+      const setOpen = set && !set.classList.contains('collapsed');
+      const dockOpen = dock && !dock.classList.contains('collapsed');
+      const eotOpen = eotFloat && !eotFloat.classList.contains('collapsed');
+
+      document.getElementById('btn-reopen-left').style.display = sideOpen ? 'none' : 'inline-flex';
+      document.getElementById('btn-reopen-right').style.display = setOpen ? 'none' : 'inline-flex';
+      document.getElementById('btn-reopen-dock').style.display = dockOpen ? 'none' : 'inline-flex';
+      document.getElementById('btn-reopen-eot').style.display = (state.isEotDetached && !eotOpen) ? 'inline-flex' : 'none';
+
+      const isSmall = window.innerWidth <= 900;
+      document.body.classList.toggle('panel-open-mobile', isSmall && (sideOpen || setOpen || eotOpen));
+
+      if (nav) {
+        if (sideOpen && !side.classList.contains('is-user-dragged')) {
+          nav.style.top = `${side.offsetTop + side.offsetHeight + 8}px`;
+        } else {
+          nav.style.top = '15px';
+        }
+      }
+
+      if (state.isEotDetached && eotFloat && !eotFloat.classList.contains('is-user-dragged')) {
+        if (setOpen && !set.classList.contains('is-user-dragged')) {
+          eotFloat.style.top = `${set.offsetTop + set.offsetHeight + 10}px`;
+        } else {
+          eotFloat.style.top = '15px';
+        }
+      }
+    }
+
+    function toggleSidebar(force) {
+      const el = document.getElementById('sidebar-panel');
+      const shouldOpen = typeof force === 'boolean' ? force : el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', !shouldOpen);
+      if (shouldOpen) bringPanelToFront(el);
+      updateTopNavBar();
+    }
+
+    function toggleSettingsPanel(force) {
+      const el = document.getElementById('settings-panel');
+      const shouldOpen = typeof force === 'boolean' ? force : el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', !shouldOpen);
+      if (shouldOpen) {
+        bringPanelToFront(el);
+        requestAnimationFrame(() => updateScene());
+      }
+      updateTopNavBar();
+    }
+
+    function togglePlaybackDock(force) {
+      const el = document.getElementById('playback-dock');
+      const shouldOpen = typeof force === 'boolean' ? force : el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', !shouldOpen);
+      if (shouldOpen) bringPanelToFront(el);
+      updateTopNavBar();
+    }
+
+    function toggleEotFloatingPanel(force) {
+      const el = document.getElementById('eot-floating-panel');
+      if (!state.isEotDetached) return;
+      const shouldOpen = typeof force === 'boolean' ? force : el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', !shouldOpen);
+      if (shouldOpen) {
+        bringPanelToFront(el);
+        requestAnimationFrame(() => updateScene());
+      }
+      updateTopNavBar();
+    }
+
+    function detachEotPanel() {
+      if (state.isEotDetached) return;
+      state.isEotDetached = true;
+      const widget = document.getElementById('eot-widget-content');
+      document.getElementById('eot-floating-host').appendChild(widget);
+      document.getElementById('eot-docked-section').style.display = 'none';
+      const flt = document.getElementById('eot-floating-panel');
+      flt.classList.remove('collapsed');
+      bringPanelToFront(flt);
+      updateTopNavBar();
+      requestAnimationFrame(() => updateScene());
+    }
+
+    function redockEotPanel() {
+      if (!state.isEotDetached) return;
+      state.isEotDetached = false;
+      const widget = document.getElementById('eot-widget-content');
+      document.getElementById('eot-docked-host').appendChild(widget);
+      document.getElementById('eot-docked-section').style.display = '';
+      const flt = document.getElementById('eot-floating-panel');
+      flt.classList.add('collapsed');
+      resetPanelPos(flt);
+      updateTopNavBar();
+      requestAnimationFrame(() => updateScene());
+    }
+
+    function expandLocationPanel() {
+      document.getElementById('location-top-container').classList.remove('is-collapsed');
+    }
+
+    function collapseLocationPanel() {
+      document.getElementById('location-top-container').classList.add('is-collapsed');
+    }
+
+    function resetPanelPos(panel) {
+      if (!panel) return;
+      panel.classList.remove('is-user-dragged');
+      panel.style.left = '';
+      panel.style.top = '';
+      panel.style.right = '';
+      panel.style.bottom = '';
+      panel.style.transform = '';
+    }
+
+    function initDraggablePanels() {
+      ['sidebar-panel', 'settings-panel', 'eot-floating-panel', 'playback-dock'].forEach(id => {
+        const panel = document.getElementById(id);
+        if (!panel) return;
+        const header = panel.querySelector('.panel-header') || panel.querySelector('.playback-dock-top');
+        if (!header) return;
+
+        panel.addEventListener('pointerdown', () => bringPanelToFront(panel));
+
+        header.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.panel-toggle, button, a')) return;
+          resetPanelPos(panel);
+          updateTopNavBar();
+        });
+
+        let dragging = false;
+        let startX = 0, startY = 0, startL = 0, startT = 0;
+
+        header.addEventListener('pointerdown', (e) => {
+          if (window.innerWidth <= 900 && panel.id !== 'playback-dock') return;
+          if (e.target.closest('.panel-toggle, button, input, select, a')) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+          const rect = panel.getBoundingClientRect();
+          startX = e.clientX;
+          startY = e.clientY;
+          startL = rect.left;
+          startT = rect.top;
+
+          dragging = true;
+          document.body.classList.add('is-dragging-panel');
+          panel.classList.add('is-user-dragged');
+          header.classList.add('is-dragging');
+          header.setPointerCapture(e.pointerId);
+          bringPanelToFront(panel);
+
+          panel.style.left = `${startL}px`;
+          panel.style.top = `${startT}px`;
+          panel.style.right = 'auto';
+          panel.style.bottom = 'auto';
+          panel.style.transform = 'none';
+        });
+
+        header.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const maxL = Math.max(8, window.innerWidth - panel.offsetWidth - 8);
+          const maxT = Math.max(8, window.innerHeight - 60);
+          const nextL = AE.clamp(startL + (e.clientX - startX), 8, maxL);
+          const nextT = AE.clamp(startT + (e.clientY - startY), 8, maxT);
+          panel.style.left = `${nextL}px`;
+          panel.style.top = `${nextT}px`;
+          if (panel.id === 'sidebar-panel') updateTopNavBar();
+        });
+
+        const stopDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          document.body.classList.remove('is-dragging-panel');
+          header.classList.remove('is-dragging');
+        };
+        header.addEventListener('pointerup', stopDrag);
+        header.addEventListener('pointercancel', stopDrag);
+      });
+    }
+
+    /* ============================================================================
+     * ESCENA THREE.JS
+     * ============================================================================ */
+    const canvas3D = document.getElementById('threeCanvas');
+    const container3D = canvas3D.parentElement;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050811);
+    scene.fog = new THREE.FogExp2(0x050811, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(46, container3D.clientWidth / container3D.clientHeight, 0.1, 200);
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, antialias: true, alpha: true });
+    renderer.setSize(container3D.clientWidth, container3D.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.72);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffaed, 1.9);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 40;
+    const dSh = 8.5;
+    sunLight.shadow.camera.left = -dSh;
+    sunLight.shadow.camera.right = dSh;
+    sunLight.shadow.camera.top = dSh;
+    sunLight.shadow.camera.bottom = -dSh;
+    sunLight.shadow.bias = -0.0006;
+    scene.add(sunLight);
+
+    // Plataforma circular métrica
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(PLATFORM_RADIUS, PLATFORM_RADIUS + 0.25, 0.28, 72),
+      new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.85, metalness: 0.15 })
+    );
+    platform.position.y = -0.14;
+    platform.receiveShadow = true;
+    scene.add(platform);
+
+    const groundRingsGroup = new THREE.Group();
+    scene.add(groundRingsGroup);
+    for (let r = 1; r <= 6; r++) {
+      const segs = 72;
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, 0.004, Math.sin(a) * r));
+      }
+      groundRingsGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: r === 6 ? 0x475569 : 0x334155, transparent: true, opacity: r === 6 ? 0.7 : 0.45 })
+      ));
+    }
+
+    const axisLineMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 });
+    groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-PLATFORM_RADIUS, 0.005, 0), new THREE.Vector3(PLATFORM_RADIUS, 0.005, 0)
+    ]), axisLineMat));
+    groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.005, -PLATFORM_RADIUS), new THREE.Vector3(0, 0.005, PLATFORM_RADIUS)
+    ]), axisLineMat));
+
+    // Gnomon vertical de 2.5 m
+    const gnomon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.11, GNOMON_HEIGHT, 24),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.8 })
+    );
+    gnomon.position.y = GNOMON_HEIGHT / 2;
+    gnomon.castShadow = true;
+    gnomon.receiveShadow = true;
+    scene.add(gnomon);
+
+    const gnomonTip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.18, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.4 })
+    );
+    gnomonTip.position.y = GNOMON_HEIGHT;
+    gnomonTip.castShadow = true;
+    scene.add(gnomonTip);
+
+    function createCardinalLabel(text, x, y, z, color) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.font = "700 72px 'Outfit', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sprite.position.set(x, y, z);
+      sprite.scale.set(0.95, 0.95, 1);
+      sprite.userData = { canvas: c, texture: tex, color };
+      scene.add(sprite);
+      return sprite;
+    }
+
+    function updateCardinalLabel(sprite, text) {
+      const { canvas, texture, color } = sprite.userData;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = color;
+      ctx.font = "700 72px 'Outfit', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 64);
+      texture.needsUpdate = true;
+    }
+
+    // Esfera celeste centrada en la punta del gnomon (nodus, y = GNOMON_HEIGHT)
+    // para que un único rayo recto una Sol -> punta del gnomon -> extremo de la sombra
+    const celestialSphereGroup = new THREE.Group();
+    celestialSphereGroup.position.set(0, GNOMON_HEIGHT, 0);
+    scene.add(celestialSphereGroup);
+
+    // 4 guías verticales sutiles conectando el suelo con el anillo del horizonte del nodus
+    const guidePostMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 });
+    [
+      [0, -DOME_RADIUS],
+      [0, DOME_RADIUS],
+      [DOME_RADIUS, 0],
+      [-DOME_RADIUS, 0]
+    ].forEach(([px, pz]) => {
+      scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(px, 0.0, pz),
+          new THREE.Vector3(px, GNOMON_HEIGHT, pz)
+        ]),
+        guidePostMat
+      ));
+    });
+
+    createCardinalLabel('N', 0, GNOMON_HEIGHT + 0.35, -(DOME_RADIUS + 0.55), '#f87171');
+    createCardinalLabel('S', 0, GNOMON_HEIGHT + 0.35, (DOME_RADIUS + 0.55), '#94a3b8');
+    createCardinalLabel('E', (DOME_RADIUS + 0.55), GNOMON_HEIGHT + 0.35, 0, '#60a5fa');
+    const westCardinalSprite = createCardinalLabel('O', -(DOME_RADIUS + 0.55), GNOMON_HEIGHT + 0.35, 0, '#f59e0b');
+
+    // Cúpula celeste translúcida
+    celestialSphereGroup.add(new THREE.Mesh(
+      new THREE.SphereGeometry(DOME_RADIUS, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false })
+    ));
+
+    const horizPts = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      horizPts.push(new THREE.Vector3(Math.cos(a) * DOME_RADIUS, 0.0, Math.sin(a) * DOME_RADIUS));
+    }
+    celestialSphereGroup.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(horizPts),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+    ));
+
+    const meridPts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI;
+      meridPts.push(new THREE.Vector3(0, Math.sin(a) * DOME_RADIUS, -Math.cos(a) * DOME_RADIUS));
+    }
+    const meridianLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(meridPts),
+      new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.35, gapSize: 0.25, transparent: true, opacity: 0.55 })
+    );
+    meridianLine.computeLineDistances();
+    celestialSphereGroup.add(meridianLine);
+
+    const diurnalArcsGroup = new THREE.Group();
+    const skyAnalemmaGroup = new THREE.Group();
+    const skyMonthMarkersGroup = new THREE.Group();
+    const skyCurrentDiurnalGroup = new THREE.Group();
+    celestialSphereGroup.add(diurnalArcsGroup, skyAnalemmaGroup, skyMonthMarkersGroup, skyCurrentDiurnalGroup);
+
+    const groundAnalemmaGroup = new THREE.Group();
+    const groundMonthMarkersGroup = new THREE.Group();
+    const groundSundialRefGroup = new THREE.Group();
+    const groundCurrentDiurnalGroup = new THREE.Group();
+    scene.add(groundAnalemmaGroup, groundMonthMarkersGroup, groundSundialRefGroup, groundCurrentDiurnalGroup);
+
+    // Sol verdadero
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffea79 })
+    );
+    sunMesh.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.68, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.3 })
+    ));
+    celestialSphereGroup.add(sunMesh);
+
+    // Sol medio + arco EoT
+    const meanSunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.85 })
+    );
+    celestialSphereGroup.add(meanSunMesh);
+
+    const eotArcLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+    );
+    celestialSphereGroup.add(eotArcLine);
+
+    // Rayo solar único y estrictamente recto: Sol -> punta del gnomon -> extremo de la sombra
+    const sunRayLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 5, 0), new THREE.Vector3(0, GNOMON_HEIGHT, 0), new THREE.Vector3(0, 0.0, 0)
+      ]),
+      new THREE.LineDashedMaterial({ color: 0xfde047, dashSize: 0.25, gapSize: 0.16, transparent: true, opacity: 0.78 })
+    );
+    sunRayLine.computeLineDistances();
+    scene.add(sunRayLine);
+
+    // Vector de sombra en el suelo + marcador
+    const shadowVecLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.018, 0), new THREE.Vector3(0, 0.018, 0)]),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
+    );
+    scene.add(shadowVecLine);
+
+    const shadowTipGroup = new THREE.Group();
+    const tipRingGeo = new THREE.RingGeometry(0.09, 0.18, 24);
+    tipRingGeo.rotateX(-Math.PI / 2);
+    shadowTipGroup.add(new THREE.Mesh(tipRingGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })));
+    const penumbraGeo = new THREE.CircleGeometry(0.24, 24);
+    penumbraGeo.rotateX(-Math.PI / 2);
+    const penumbraDisk = new THREE.Mesh(penumbraGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+    penumbraDisk.position.y = -0.002;
+    shadowTipGroup.add(penumbraDisk);
+    scene.add(shadowTipGroup);
+
+    function disposeGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children.pop();
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+          } else {
+            if (child.material.map) child.material.map.dispose();
+            child.material.dispose();
+          }
+        }
+      }
+    }
+
+    /* ============================================================================
+     * CONTROLADOR DE CÁMARA ESFÉRICA (centrado entre paneles izquierdo y derecho)
+     * ============================================================================ */
+    let camCurrent = { radius: 26.5, theta: AE.RAD * 215, phi: AE.RAD * 64, targetX: 0, targetY: 3.6, targetZ: 0 };
+    let camGoal = null;
+    let isDragging3D = false;
+    let prevPointer = { x: 0, y: 0 };
+
+    function applyCamera() {
+      camCurrent.phi = AE.clamp(camCurrent.phi, 0.04, Math.PI * 0.5 - 0.015);
+      camCurrent.radius = AE.clamp(camCurrent.radius, 4.0, 38.0);
+      const sp = Math.sin(camCurrent.phi);
+      camera.position.set(
+        camCurrent.targetX + camCurrent.radius * sp * Math.sin(camCurrent.theta),
+        camCurrent.targetY + camCurrent.radius * Math.cos(camCurrent.phi),
+        camCurrent.targetZ + camCurrent.radius * sp * Math.cos(camCurrent.theta)
+      );
+      camera.lookAt(camCurrent.targetX, camCurrent.targetY, camCurrent.targetZ);
+    }
+    applyCamera();
+
+    function setCameraPreset(preset) {
+      state.activeCamPreset = preset;
+      document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cam === preset);
+      });
+      if (preset === 'orbital') {
+        camGoal = { radius: 26.5, theta: AE.RAD * 215, phi: AE.RAD * 64, targetX: 0, targetY: 3.6, targetZ: 0 };
+      } else if (preset === 'zenith') {
+        camGoal = { radius: 18.0, theta: 0, phi: 0.05, targetX: 0, targetY: 0.0, targetZ: 0 };
+      } else if (preset === 'sky') {
+        const southBias = state.latDeg >= 0 ? AE.RAD * 180 : 0.0;
+        camGoal = { radius: 19.5, theta: southBias + AE.RAD * 14, phi: AE.RAD * 75, targetX: 0, targetY: 5.3, targetZ: 0 };
+      }
+    }
+
+    canvas3D.addEventListener('pointerdown', (e) => {
+      isDragging3D = true;
+      camGoal = null;
+      prevPointer = { x: e.clientX, y: e.clientY };
+      canvas3D.setPointerCapture(e.pointerId);
+    });
+    canvas3D.addEventListener('pointermove', (e) => {
+      if (!isDragging3D) return;
+      camCurrent.theta -= (e.clientX - prevPointer.x) * 0.007;
+      camCurrent.phi -= (e.clientY - prevPointer.y) * 0.007;
+      applyCamera();
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+    canvas3D.addEventListener('pointerup', () => { isDragging3D = false; });
+    canvas3D.addEventListener('pointercancel', () => { isDragging3D = false; });
+    canvas3D.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camGoal = null;
+      camCurrent.radius += e.deltaY * 0.014;
+      applyCamera();
+    }, { passive: false });
+
+    /* ============================================================================
+     * CONSTRUCCIÓN Y CACHÉ DEL ANALEMA Y RELOJ DE SOL 3D
+     * ============================================================================ */
+    function clipGroundSegment(x0, z0, x1, z1, maxR) {
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq > 9.0 || lenSq < 1e-12) return null;
+
+      const rSq = maxR * maxR;
+      const d0Sq = x0 * x0 + z0 * z0;
+      const d1Sq = x1 * x1 + z1 * z1;
+      if (d0Sq <= rSq && d1Sq <= rSq) return [x0, z0, x1, z1];
+
+      const b = 2 * (x0 * dx + z0 * dz);
+      const c = d0Sq - rSq;
+      const disc = b * b - 4 * lenSq * c;
+      if (disc < 0) return null;
+
+      const sq = Math.sqrt(disc);
+      const tEnter = (-b - sq) / (2 * lenSq);
+      const tExit = (-b + sq) / (2 * lenSq);
+      const t0 = Math.max(0, tEnter);
+      const t1 = Math.min(1, tExit);
+      if (t1 <= t0) return null;
+
+      return [x0 + t0 * dx, z0 + t0 * dz, x0 + t1 * dx, z0 + t1 * dz];
+    }
+
+    function createTextSprite(text, color, fontSize, canvasW, canvasH, scaleX, scaleY) {
+      const c = document.createElement('canvas');
+      c.width = canvasW || 96;
+      c.height = canvasH || 48;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.font = `700 ${fontSize || 26}px 'JetBrains Mono', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.scale.set(scaleX || 1.0, scaleY || 0.5, 1);
+      return sp;
+    }
+
+    function rebuildAnnualGeometry() {
+      const effectiveObsHour = (state.simMode === 'sundial') ? 12.0 : state.obsHour;
+      const realEarth = isRealEarthActive();
+      const key = [
+        state.year,
+        realEarth ? 1 : 0,
+        state.latDeg.toFixed(2),
+        state.lonDeg.toFixed(2),
+        state.tzOffsetHours,
+        effectiveObsHour.toFixed(2),
+        state.timeMode,
+        state.eccentricity.toFixed(4),
+        state.obliquityDeg.toFixed(2),
+        state.sunPerihelionLonDeg.toFixed(1),
+        state.enableRefraction ? 1 : 0,
+        state.showDiurnalArcs ? 1 : 0,
+        state.showMonthMarkers ? 1 : 0,
+        currentLang
+      ].join('|');
+
+      if (key === annualCacheKey && annualData) return;
+      annualCacheKey = key;
+
+      const annualObs = Object.assign({}, getObs(), { obsHour: effectiveObsHour });
+      const dim = getActiveDaysInYear();
+      annualData = AE.computeAnnualAnalemma(getParams(), annualObs, dim);
+      currentYearSeasons = annualData.seasons || [];
+      syncSeasonUI();
+      const pts = annualData.points;
+      const n = pts.length;
+
+      // Analema en cúpula
+      disposeGroup(skyAnalemmaGroup);
+      const abovePos = [], aboveCol = [], belowPos = [];
+      for (let i = 0; i < n; i++) {
+        const p0 = pts[i], p1 = pts[(i + 1) % n];
+        const c0 = SEASON_COLORS[p0.seasonIndex], c1 = SEASON_COLORS[p1.seasonIndex];
+        if (p0.apparentAltDeg >= 0 && p1.apparentAltDeg >= 0) {
+          abovePos.push(p0.domePos.x, p0.domePos.y, p0.domePos.z, p1.domePos.x, p1.domePos.y, p1.domePos.z);
+          aboveCol.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
+        } else {
+          belowPos.push(p0.domePos.x, p0.domePos.y, p0.domePos.z, p1.domePos.x, p1.domePos.y, p1.domePos.z);
+        }
+      }
+      if (abovePos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(abovePos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(aboveCol, 3));
+        skyAnalemmaGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })));
+      }
+      if (belowPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(belowPos, 3));
+        skyAnalemmaGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.45 })));
+      }
+
+      // Analema de sombra en el suelo (sin cuerdas artificiales)
+      disposeGroup(groundAnalemmaGroup);
+      const gndPos = [], gndCol = [];
+      for (let i = 0; i < n; i++) {
+        const p0 = pts[i], p1 = pts[(i + 1) % n];
+        if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+        if (p0.shadowLen > SHADOW_CLIP_RADIUS || p1.shadowLen > SHADOW_CLIP_RADIUS) continue;
+        if ((p1.shadowX - p0.shadowX) ** 2 + (p1.shadowZ - p0.shadowZ) ** 2 > 9.0) continue;
+        const c0 = SEASON_COLORS[p0.seasonIndex], c1 = SEASON_COLORS[p1.seasonIndex];
+        gndPos.push(p0.shadowX, 0.015, p0.shadowZ, p1.shadowX, 0.015, p1.shadowZ);
+        gndCol.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
+      }
+      if (gndPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(gndPos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(gndCol, 3));
+        groundAnalemmaGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })));
+      }
+
+      // Marcas de meses
+      disposeGroup(skyMonthMarkersGroup);
+      disposeGroup(groundMonthMarkersGroup);
+      if (state.showMonthMarkers) {
+        const dotGeoSky = new THREE.SphereGeometry(0.11, 10, 10);
+        const dotGeoGnd = new THREE.CircleGeometry(0.11, 14);
+        dotGeoGnd.rotateX(-Math.PI / 2);
+        const names = AE.getMonthNames(currentLang);
+
+        annualData.monthMarkers.forEach((m, idx) => {
+          const color = SEASON_COLORS[m.seasonIndex];
+          const sDot = new THREE.Mesh(dotGeoSky.clone(), new THREE.MeshBasicMaterial({
+            color, transparent: m.apparentAltDeg < 0, opacity: m.apparentAltDeg < 0 ? 0.35 : 0.95
+          }));
+          sDot.position.set(m.domePos.x, m.domePos.y, m.domePos.z);
+          skyMonthMarkersGroup.add(sDot);
+
+          if (idx % 2 === 0 && m.apparentAltDeg >= 2) {
+            const c = document.createElement('canvas');
+            c.width = 96; c.height = 48;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = SEASON_HEX[m.seasonIndex];
+            ctx.font = "700 26px 'JetBrains Mono', monospace";
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(names[idx], 48, 24);
+            const tex = new THREE.CanvasTexture(c);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+            const scaleOut = 1.13;
+            sp.position.set(m.domePos.x * scaleOut, m.domePos.y * scaleOut, m.domePos.z * scaleOut);
+            sp.scale.set(1.05, 0.52, 1);
+            skyMonthMarkersGroup.add(sp);
+          }
+
+          if (m.isSunAboveHorizon && m.shadowLen <= SHADOW_CLIP_RADIUS) {
+            const gDot = new THREE.Mesh(dotGeoGnd.clone(), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+            gDot.position.set(m.shadowX, 0.019, m.shadowZ);
+            groundMonthMarkersGroup.add(gDot);
+          }
+        });
+        dotGeoSky.dispose();
+        dotGeoGnd.dispose();
+      }
+
+      // Arcos diurnos
+      disposeGroup(diurnalArcsGroup);
+      if (state.showDiurnalArcs) {
+        [
+          { dec: state.obliquityDeg, color: 0xfbbf24, opacity: 0.42 },
+          { dec: 0, color: 0x34d399, opacity: 0.5 },
+          { dec: -state.obliquityDeg, color: 0x38bdf8, opacity: 0.42 }
+        ].forEach(spec => {
+          const rawArc = AE.computeDiurnalArc(spec.dec, state.latDeg, state.enableRefraction, DOME_RADIUS, 3);
+          const segPos = [];
+          for (let i = 0; i < rawArc.length - 1; i++) {
+            const a = rawArc[i], b = rawArc[i + 1];
+            if (a && b) segPos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+          }
+          if (segPos.length) {
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(segPos, 3));
+            diurnalArcsGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: spec.color, transparent: true, opacity: spec.opacity })));
+          }
+        });
+      }
+    }
+
+    function rebuildSundialRefGeometry() {
+      if (state.simMode !== 'sundial') return;
+      const key = [
+        state.latDeg.toFixed(2),
+        state.lonDeg.toFixed(2),
+        state.tzOffsetHours,
+        state.eccentricity.toFixed(4),
+        state.obliquityDeg.toFixed(2),
+        state.sunPerihelionLonDeg.toFixed(1),
+        state.enableRefraction ? 1 : 0,
+        state.showDiurnalArcs ? 1 : 0
+      ].join('|');
+
+      if (key === sundialRefCacheKey && sundialRefData) return;
+      sundialRefCacheKey = key;
+
+      sundialRefData = AE.computeSundialReferenceCurves(getParams(), getObs(), 6);
+      disposeGroup(groundSundialRefGroup);
+      if (!state.showDiurnalArcs) return;
+
+      // Curvas estacionales en el suelo (solsticios y equinoccio)
+      const curveSpecs = [
+        { key: 'june', color: 0xfbbf24, opacity: 0.42 },
+        { key: 'equinox', color: 0x34d399, opacity: 0.50 },
+        { key: 'december', color: 0x38bdf8, opacity: 0.42 }
+      ];
+      curveSpecs.forEach(spec => {
+        const pts = sundialRefData.seasonalGroundCurves[spec.key] || [];
+        const pos = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i], p1 = pts[i + 1];
+          if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+          const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
+          if (seg) pos.push(seg[0], 0.013, seg[1], seg[2], 0.013, seg[3]);
+        }
+        if (pos.length) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          groundSundialRefGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: spec.color, transparent: true, opacity: spec.opacity })));
+        }
+      });
+
+      // Líneas horarias radiales en Hora Solar Verdadera (HSV)
+      const hourPos = [];
+      const noonPos = [];
+      sundialRefData.hourLines.forEach(hl => {
+        const pts = hl.points;
+        const target = hl.isNoon ? noonPos : hourPos;
+        if (pts.length >= 2) {
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[i], p1 = pts[i + 1];
+            const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
+            if (seg) target.push(seg[0], 0.011, seg[1], seg[2], 0.011, seg[3]);
+          }
+        } else if (pts.length === 1 && pts[0].shadowLen <= SHADOW_CLIP_RADIUS) {
+          // Para oblicuidad casi nula (ε < 0.5°), dibujar una marca perpendicular corta
+          const p = pts[0];
+          const nx = Math.cos(p.azimuthRad) * 0.22;
+          const nz = Math.sin(p.azimuthRad) * 0.22;
+          const seg = clipGroundSegment(p.shadowX - nx, p.shadowZ - nz, p.shadowX + nx, p.shadowZ + nz, SHADOW_CLIP_RADIUS);
+          if (seg) target.push(seg[0], 0.012, seg[1], seg[2], 0.012, seg[3]);
+        }
+      });
+      if (hourPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(hourPos, 3));
+        groundSundialRefGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.34 })));
+      }
+      if (noonPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(noonPos, 3));
+        groundSundialRefGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.48 })));
+      }
+    }
+
+    function rebuildDiurnalGeometry() {
+      if (state.simMode !== 'sundial') return;
+      const key = [
+        state.year,
+        isRealEarthActive() ? 1 : 0,
+        Math.floor(state.dayOfYear),
+        state.latDeg.toFixed(2),
+        state.lonDeg.toFixed(2),
+        state.tzOffsetHours,
+        state.timeMode,
+        state.eccentricity.toFixed(4),
+        state.obliquityDeg.toFixed(2),
+        state.sunPerihelionLonDeg.toFixed(1),
+        state.enableRefraction ? 1 : 0,
+        state.showMonthMarkers ? 1 : 0,
+        currentLang
+      ].join('|');
+
+      if (key === diurnalCacheKey && diurnalData) return;
+      diurnalCacheKey = key;
+
+      diurnalData = AE.computeDiurnalPath(Math.floor(state.dayOfYear), getParams(), getObs(), 3);
+      const pts = diurnalData.points;
+
+      // Trayectoria diurna actual en la cúpula celeste
+      disposeGroup(skyCurrentDiurnalGroup);
+      const skyAbove = [], skyBelow = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        if (p0.apparentAltDeg >= 0 && p1.apparentAltDeg >= 0) {
+          skyAbove.push(p0.domePos.x, p0.domePos.y, p0.domePos.z, p1.domePos.x, p1.domePos.y, p1.domePos.z);
+        } else {
+          skyBelow.push(p0.domePos.x, p0.domePos.y, p0.domePos.z, p1.domePos.x, p1.domePos.y, p1.domePos.z);
+        }
+      }
+      if (skyAbove.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(skyAbove, 3));
+        skyCurrentDiurnalGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 })));
+      }
+      if (skyBelow.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(skyBelow, 3));
+        skyCurrentDiurnalGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.35 })));
+      }
+
+      // Trayectoria diurna actual de la sombra en el suelo
+      disposeGroup(groundCurrentDiurnalGroup);
+      const gndPos = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+        const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
+        if (seg) gndPos.push(seg[0], 0.017, seg[1], seg[2], 0.017, seg[3]);
+      }
+      if (gndPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(gndPos, 3));
+        groundCurrentDiurnalGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 })));
+      }
+
+      // Marcas horarias (cúpula + suelo)
+      if (state.showMonthMarkers) {
+        const skyDotGeo = new THREE.SphereGeometry(0.10, 10, 10);
+        const skyDotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const gndDotGeo = new THREE.CircleGeometry(0.10, 14);
+        gndDotGeo.rotateX(-Math.PI / 2);
+        const gndDotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide });
+
+        diurnalData.hourMarkers.forEach(m => {
+          if (m.apparentAltDeg >= 0) {
+            const sDot = new THREE.Mesh(skyDotGeo, skyDotMat);
+            sDot.position.set(m.domePos.x, m.domePos.y, m.domePos.z);
+            skyCurrentDiurnalGroup.add(sDot);
+
+            if (m.obsHour % 2 === 0 && m.apparentAltDeg >= 2) {
+              const lbl = `${String(m.obsHour).padStart(2, '0')}h`;
+              const sp = createTextSprite(lbl, '#fef08a', 26, 96, 44, 0.95, 0.44);
+              const scaleOut = 1.12;
+              sp.position.set(m.domePos.x * scaleOut, m.domePos.y * scaleOut, m.domePos.z * scaleOut);
+              skyCurrentDiurnalGroup.add(sp);
+            }
+          }
+
+          if (m.isSunAboveHorizon && m.shadowLen <= SHADOW_CLIP_RADIUS) {
+            const gDot = new THREE.Mesh(gndDotGeo, gndDotMat);
+            gDot.position.set(m.shadowX, 0.020, m.shadowZ);
+            groundCurrentDiurnalGroup.add(gDot);
+
+            if (m.obsHour % 2 === 0) {
+              const lbl = `${m.obsHour}h`;
+              const sp = createTextSprite(lbl, '#fef08a', 28, 72, 40, 0.62, 0.34);
+              sp.position.set(m.shadowX, 0.20, m.shadowZ);
+              groundCurrentDiurnalGroup.add(sp);
+            }
+          }
+        });
+      }
+    }
+
+    /* ============================================================================
+     * GRÁFICAS 2D (EoT + PLANTA GNOMON)
+     * ============================================================================ */
+    const eotCanvas = document.getElementById('eotCanvas');
+    const eotCtx = eotCanvas.getContext('2d');
+    const gnomonCanvas = document.getElementById('gnomonCanvas');
+    const gnomonCtx = gnomonCanvas.getContext('2d');
+
+    function isEotVisible() {
+      if (state.isEotDetached) {
+        return !document.getElementById('eot-floating-panel').classList.contains('collapsed');
+      }
+      return !document.getElementById('settings-panel').classList.contains('collapsed');
+    }
+
+    function syncCanvasSize(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      return { w, h, dpr };
+    }
+
+    function drawEoTPlot(curPt) {
+      if (!isEotVisible() || state.activeTab !== 'eot') return;
+      const sz = syncCanvasSize(eotCanvas);
+      if (!sz || !annualData) return;
+      const { w, h, dpr } = sz;
+      const ctx = eotCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34 * dpr, padR = 10 * dpr, padT = 14 * dpr, padB = 20 * dpr;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+      const pts = annualData.points;
+
+      let maxAbs = 20;
+      for (let i = 0; i < pts.length; i++) {
+        maxAbs = Math.max(maxAbs, Math.abs(pts[i].eotMin), Math.abs(pts[i].eotEccMin), Math.abs(pts[i].eotOblMin));
+      }
+      maxAbs = Math.ceil(maxAbs / 5) * 5 + 2;
+
+      const xOf = day => padL + (day / 365) * pw;
+      const yOf = val => padT + ph * 0.5 - (val / maxAbs) * (ph * 0.46);
+
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.4)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.font = `${9 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      const stepY = maxAbs <= 25 ? 10 : (maxAbs <= 50 ? 20 : 40);
+      for (let v = -stepY * 2; v <= stepY * 2; v += stepY) {
+        if (Math.abs(v) > maxAbs) continue;
+        const y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillText((v > 0 ? '+' : '') + v + 'm', padL - 4 * dpr, y);
+      }
+
+      const y0 = yOf(0);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w - padR, y0); ctx.stroke();
+
+      const months = AE.getMonthNames(currentLang);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#64748b';
+      for (let m = 0; m < 12; m += 2) {
+        ctx.fillText(months[m], xOf(AE.MONTH_START_DAYS[m]), h - padB + 4 * dpr);
+      }
+
+      ctx.save();
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath();
+      pts.forEach((p, i) => { i === 0 ? ctx.moveTo(xOf(p.dayOfYear), yOf(p.eotEccMin)) : ctx.lineTo(xOf(p.dayOfYear), yOf(p.eotEccMin)); });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#c084fc';
+      ctx.beginPath();
+      pts.forEach((p, i) => { i === 0 ? ctx.moveTo(xOf(p.dayOfYear), yOf(p.eotOblMin)) : ctx.lineTo(xOf(p.dayOfYear), yOf(p.eotOblMin)); });
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      pts.forEach((p, i) => { i === 0 ? ctx.moveTo(xOf(p.dayOfYear), yOf(p.eotMin)) : ctx.lineTo(xOf(p.dayOfYear), yOf(p.eotMin)); });
+      ctx.stroke();
+
+      ctx.font = `700 ${8.5 * dpr}px 'JetBrains Mono', monospace`;
+      const drawExt = (ext, above) => {
+        const ex = xOf(ext.dayOfYear), ey = yOf(ext.eotMin);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(ex, ey, 2.5 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = ex > w * 0.72 ? 'right' : (ex < w * 0.25 ? 'left' : 'center');
+        ctx.textBaseline = above ? 'bottom' : 'top';
+        ctx.fillText(AE.formatEoT(ext.eotMin), ex, ey + (above ? -4 * dpr : 4 * dpr));
+      };
+      drawExt(annualData.eotMaxExtreme, true);
+      drawExt(annualData.eotMinExtreme, false);
+
+      const cx = xOf(curPt.dayOfYear), cy = yOf(curPt.eotMin);
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, 4 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    function formatDeltaYValue(mm) {
+      const sign = mm >= 0 ? '+' : '−';
+      const abs = Math.abs(mm);
+      if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(2)} m`;
+      if (abs >= 200) return `${sign}${(abs / 10).toFixed(1)} cm`;
+      return `${sign}${abs.toFixed(1)} mm`;
+    }
+
+    function drawGnomonResidualPlot(curPt, sz) {
+      if (!diurnalData) return;
+      const { w, h, dpr } = sz;
+      const ctx = gnomonCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const RESIDUAL_X_SPAN = 18;
+      const refNorth = diurnalData.isNearEquinox ? diurnalData.theoEqShadowNorth : diurnalData.noonShadowNorth;
+      const pts = diurnalData.points.filter(p => p.isSunAboveHorizon && Math.abs(p.shadowX) <= RESIDUAL_X_SPAN);
+      const padL = 42 * dpr, padR = 10 * dpr, padT = 14 * dpr, padB = 20 * dpr;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+
+      let maxAbsMm = 20;
+      for (let i = 0; i < pts.length; i++) {
+        const dyMm = Math.abs((pts[i].shadowNorth - refNorth) * 1000);
+        if (dyMm > maxAbsMm) maxAbsMm = dyMm;
+      }
+      // Redondear rango vertical a un múltiplo limpio
+      const rawStep = maxAbsMm / 2;
+      const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawStep))));
+      const norm = rawStep / mag;
+      const nice = norm <= 1 ? 1 : (norm <= 2 ? 2 : (norm <= 2.5 ? 2.5 : (norm <= 5 ? 5 : 10)));
+      const tickStepMm = nice * mag;
+      const maxSpanMm = tickStepMm * 2.25;
+      const useMeters = maxSpanMm >= 2000;
+      const useCm = !useMeters && maxSpanMm >= 500;
+      const unitLbl = useMeters ? 'm' : (useCm ? 'cm' : 'mm');
+
+      const xOf = xM => padL + ((xM + RESIDUAL_X_SPAN) / (2 * RESIDUAL_X_SPAN)) * pw;
+      const yOf = dyMm => padT + ph * 0.5 - (dyMm / maxSpanMm) * (ph * 0.46);
+
+      // Rejilla X (metros E-O)
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.font = `${7.8 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let xm = -12; xm <= 12; xm += 6) {
+        const px = xOf(xm);
+        ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke();
+        ctx.fillText(xm === 0 ? '0' : `${xm > 0 ? '+' : ''}${xm}m`, px, h - padB + 4 * dpr);
+      }
+
+      // Rejilla Y (mm, cm o m)
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#94a3b8';
+      for (let k = -2; k <= 2; k++) {
+        const vMm = k * tickStepMm;
+        const py = yOf(vMm);
+        if (k === 0) continue;
+        ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+        let lbl;
+        if (useMeters) {
+          const vm = vMm / 1000;
+          const mStr = Math.abs(vm - Math.round(vm)) < 1e-6 ? String(Math.round(vm)) : vm.toFixed(1);
+          lbl = `${vMm > 0 ? '+' : ''}${mStr}m`;
+        } else if (useCm) {
+          lbl = `${vMm > 0 ? '+' : ''}${Math.round(vMm / 10)}cm`;
+        } else {
+          lbl = `${vMm > 0 ? '+' : ''}${Math.round(vMm)}`;
+        }
+        ctx.fillText(lbl, padL - 4 * dpr, py);
+      }
+      ctx.fillText('0', padL - 4 * dpr, yOf(0));
+
+      // Línea de referencia (ΔY = 0)
+      const y0 = yOf(0);
+      ctx.save();
+      ctx.strokeStyle = diurnalData.isNearEquinox ? '#f43f5e' : 'rgba(148, 163, 184, 0.72)';
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.setLineDash([5 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w - padR, y0); ctx.stroke();
+      ctx.restore();
+
+      // Etiqueta de referencia arriba a la izquierda
+      ctx.fillStyle = diurnalData.isNearEquinox ? '#fda4af' : '#cbd5e1';
+      ctx.font = `700 ${7.3 * dpr}px 'Plus Jakarta Sans', sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      const refName = diurnalData.isNearEquinox ? t('canvasIdealLine') : t('canvasNoonTangent');
+      ctx.fillText(`${refName} (Y=${refNorth.toFixed(2)}m) [${unitLbl}]`, padL + 3 * dpr, padT - 2 * dpr);
+
+      // Área recortada para banda de penumbra y curva real
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, pw, ph);
+      ctx.clip();
+
+      if (state.enablePenumbra && pts.length >= 2) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const dyMm = (p.shadowNorth - refNorth) * 1000;
+          const halfPenMm = p.penumbraWidthMeters * 500;
+          const px = xOf(p.shadowX), py = yOf(dyMm + halfPenMm);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const p = pts[i];
+          const dyMm = (p.shadowNorth - refNorth) * 1000;
+          const halfPenMm = p.penumbraWidthMeters * 500;
+          ctx.lineTo(xOf(p.shadowX), yOf(dyMm - halfPenMm));
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (pts.length >= 2) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.3 * dpr;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const px = xOf(p.shadowX);
+          const py = yOf((p.shadowNorth - refNorth) * 1000);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      if (state.showMonthMarkers) {
+        ctx.font = `700 ${7.3 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        diurnalData.hourMarkers.forEach(m => {
+          if (!m.isSunAboveHorizon || Math.abs(m.shadowX) > RESIDUAL_X_SPAN) return;
+          const mx = xOf(m.shadowX);
+          const my = yOf((m.shadowNorth - refNorth) * 1000);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc(mx, my, 2.2 * dpr, 0, Math.PI * 2); ctx.fill();
+          if (m.obsHour === 7 || m.obsHour === 17 || m.obsHour % 2 === 0) ctx.fillText(String(m.obsHour), mx, my - 3.5 * dpr);
+        });
+      }
+
+      if (curPt.isSunAboveHorizon && Math.abs(curPt.shadowX) <= RESIDUAL_X_SPAN) {
+        const dyMm = (curPt.shadowNorth - refNorth) * 1000;
+        const tx = xOf(curPt.shadowX);
+        const ty = yOf(dyMm);
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.setLineDash([3 * dpr, 2 * dpr]);
+        ctx.beginPath(); ctx.moveTo(tx, y0); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath(); ctx.arc(tx, ty, 3.8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      if (diurnalData.isNearEquinox) {
+        ctx.fillStyle = 'rgba(253, 164, 175, 0.9)';
+        ctx.font = `600 ${7.0 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        const note = diurnalData.eqCrossingHours.length
+          ? t('eqCrossingsLabel').replace('{list}', diurnalData.eqCrossingHours.map(hh => AE.formatHourShort(hh)).join(', '))
+          : t('eqNoCrossingNote');
+        ctx.fillText(note, padL + 3 * dpr, h - padB - 2 * dpr);
+      }
+    }
+
+    function drawGnomonPlot(curPt) {
+      if (!isEotVisible() || state.activeTab !== 'gnomon') return;
+      const sz = syncCanvasSize(gnomonCanvas);
+      if (!sz || !annualData) return;
+      if (state.simMode === 'sundial' && state.gnomonView === 'residual') {
+        drawGnomonResidualPlot(curPt, sz);
+        return;
+      }
+      const { w, h, dpr } = sz;
+      const ctx = gnomonCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const scale = Math.min(w, h) / 13.4;
+
+      if (state.simMode === 'sundial' && state.gnomonNsScale > 1 && diurnalData) {
+        const nsScale = state.gnomonNsScale;
+        const refNorth = diurnalData.isNearEquinox ? diurnalData.theoEqShadowNorth : diurnalData.noonShadowNorth;
+        const yRef = AE.clamp(cy - refNorth * scale, h * 0.28, h * 0.72);
+        const yOfNorth = n => yRef - (n - refNorth) * nsScale * scale;
+        const xSpanM = (w / 2) / scale;
+
+        // Ejes cartesianos sin círculos 1:1 ni hipérbolas para evitar geometría distorsionada
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+        ctx.font = `${8.0 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        [-10, -5, 5, 10].forEach(xm => {
+          const px = cx + xm * scale;
+          if (px > 18 * dpr && px < w - 18 * dpr) {
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.25)';
+            ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+            ctx.fillText(`${xm > 0 ? '+' : ''}${xm}m`, px, Math.min(h - 14 * dpr, cy + 3 * dpr));
+          }
+        });
+
+        // Etiquetas cardinales
+        ctx.font = `700 ${9.5 * dpr}px 'Outfit', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#f87171'; ctx.fillText(t('canvasNorth'), cx, 11 * dpr);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(t('canvasSouth'), cx, h - 10 * dpr);
+        ctx.fillStyle = '#60a5fa'; ctx.fillText(t('canvasEast'), w - 24 * dpr, cy - 10 * dpr);
+        ctx.fillStyle = '#f59e0b'; ctx.fillText(t('canvasWest'), 26 * dpr, cy - 10 * dpr);
+
+        // Línea de referencia E-O (discontinua)
+        ctx.save();
+        ctx.strokeStyle = diurnalData.isNearEquinox ? '#f43f5e' : 'rgba(148, 163, 184, 0.72)';
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.setLineDash([5 * dpr, 3 * dpr]);
+        ctx.beginPath(); ctx.moveTo(0, yRef); ctx.lineTo(w, yRef); ctx.stroke();
+        ctx.restore();
+
+        // Curva, penumbra, marcadores y vector recortados al lienzo
+        const pts = diurnalData.points.filter(p => p.isSunAboveHorizon && Math.abs(p.shadowX) <= xSpanM + 1.5);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h);
+        ctx.clip();
+
+        if (state.enablePenumbra && pts.length >= 2) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            const px = cx + p.shadowX * scale;
+            const py = yOfNorth(p.shadowNorth + p.penumbraWidthMeters * 0.5);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          for (let i = pts.length - 1; i >= 0; i--) {
+            const p = pts[i];
+            ctx.lineTo(cx + p.shadowX * scale, yOfNorth(p.shadowNorth - p.penumbraWidthMeters * 0.5));
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        if (pts.length >= 2) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.4 * dpr;
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            const px = cx + p.shadowX * scale;
+            const py = yOfNorth(p.shadowNorth);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+
+        if (state.showMonthMarkers) {
+          ctx.font = `700 ${7.4 * dpr}px 'JetBrains Mono', monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          diurnalData.hourMarkers.forEach(m => {
+            if (!m.isSunAboveHorizon || Math.abs(m.shadowX) > xSpanM - 0.5) return;
+            const mx = cx + m.shadowX * scale;
+            const my = yOfNorth(m.shadowNorth);
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(mx, my, 2.2 * dpr, 0, Math.PI * 2); ctx.fill();
+            if (m.obsHour % 2 === 0) {
+              ctx.fillText(String(m.obsHour), mx, my - 3.5 * dpr);
+            }
+          });
+        }
+
+        if (curPt.isSunAboveHorizon && Math.abs(curPt.shadowX) <= xSpanM) {
+          const tx = cx + curPt.shadowX * scale;
+          const ty = yOfNorth(curPt.shadowNorth);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2 * dpr;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 1.3 * dpr;
+          ctx.setLineDash([3 * dpr, 2 * dpr]);
+          ctx.beginPath(); ctx.moveTo(tx, yRef); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4 * dpr;
+          ctx.beginPath(); ctx.arc(tx, ty, 4 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Pin del gnomon
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath(); ctx.arc(cx, cy, 3.8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Badge N–S arriba a la derecha
+        const badgeText = `N–S ×${nsScale}`;
+        ctx.font = `700 ${7.4 * dpr}px 'JetBrains Mono', monospace`;
+        const bw = ctx.measureText(badgeText).width + 10 * dpr;
+        const bh = 15 * dpr;
+        const bx = w - bw - 6 * dpr;
+        const by = 6 * dpr;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 0.5 * dpr);
+
+        if (diurnalData.isNearEquinox) {
+          ctx.fillStyle = 'rgba(253, 164, 175, 0.92)';
+          ctx.font = `600 ${7.0 * dpr}px 'JetBrains Mono', monospace`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          const note = diurnalData.eqCrossingHours.length
+            ? t('eqCrossingsLabel').replace('{list}', diurnalData.eqCrossingHours.map(hh => AE.formatHourShort(hh)).join(', '))
+            : t('eqNoCrossingNote');
+          ctx.fillText(note, 6 * dpr, h - 5 * dpr);
+        }
+        return;
+      }
+
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.font = `${8.5 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      for (let r = 1; r <= 6; r++) {
+        ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2); ctx.stroke();
+        if (r === 2 || r === 4 || r === 6) ctx.fillText(`${r}m`, cx + r * scale + 2 * dpr, cy - 2 * dpr);
+      }
+
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+      ctx.font = `700 ${9.5 * dpr}px 'Outfit', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f87171'; ctx.fillText(t('canvasNorth'), cx, 11 * dpr);
+      ctx.fillStyle = '#94a3b8'; ctx.fillText(t('canvasSouth'), cx, h - 10 * dpr);
+      ctx.fillStyle = '#60a5fa'; ctx.fillText(t('canvasEast'), w - 24 * dpr, cy - 10 * dpr);
+      ctx.fillStyle = '#f59e0b'; ctx.fillText(t('canvasWest'), 26 * dpr, cy - 10 * dpr);
+
+      if (state.simMode === 'sundial') {
+        // Plantilla de reloj de sol: líneas horarias HSV + curvas estacionales
+        if (state.showDiurnalArcs && sundialRefData) {
+          sundialRefData.hourLines.forEach(hl => {
+            const pts = hl.points;
+            ctx.strokeStyle = hl.isNoon ? 'rgba(251, 191, 36, 0.45)' : 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = (hl.isNoon ? 1.4 : 1.0) * dpr;
+            if (pts.length >= 2) {
+              for (let i = 0; i < pts.length - 1; i++) {
+                const seg = clipGroundSegment(pts[i].shadowX, pts[i].shadowNorth, pts[i + 1].shadowX, pts[i + 1].shadowNorth, SHADOW_CLIP_RADIUS);
+                if (!seg) continue;
+                ctx.beginPath();
+                ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
+                ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+                ctx.stroke();
+              }
+            } else if (pts.length === 1 && pts[0].shadowLen <= SHADOW_CLIP_RADIUS) {
+              const p = pts[0];
+              const nx = Math.cos(p.azimuthRad) * 0.22;
+              const nz = -Math.sin(p.azimuthRad) * 0.22;
+              ctx.beginPath();
+              ctx.moveTo(cx + (p.shadowX - nx) * scale, cy - (p.shadowNorth - nz) * scale);
+              ctx.lineTo(cx + (p.shadowX + nx) * scale, cy - (p.shadowNorth + nz) * scale);
+              ctx.stroke();
+            }
+          });
+
+          const refCurves = [
+            { key: 'june', color: 'rgba(251, 191, 36, 0.42)' },
+            { key: 'equinox', color: 'rgba(52, 211, 153, 0.48)' },
+            { key: 'december', color: 'rgba(56, 189, 248, 0.42)' }
+          ];
+          ctx.lineWidth = 1.4 * dpr;
+          refCurves.forEach(rc => {
+            const pts = sundialRefData.seasonalGroundCurves[rc.key] || [];
+            ctx.strokeStyle = rc.color;
+            for (let i = 0; i < pts.length - 1; i++) {
+              const p0 = pts[i], p1 = pts[i + 1];
+              if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+              const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
+              if (!seg) continue;
+              ctx.beginPath();
+              ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
+              ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+              ctx.stroke();
+            }
+          });
+        }
+
+        // Referencia opcional: analema del mediodía (12:00)
+        if (state.showAnalemmaRef && annualData) {
+          const pts = annualData.points;
+          ctx.save();
+          ctx.setLineDash([3 * dpr, 3 * dpr]);
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.38)';
+          ctx.lineWidth = 1.2 * dpr;
+          for (let i = 0; i < pts.length; i++) {
+            const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
+            if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+            const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
+            if (!seg) continue;
+            ctx.beginPath();
+            ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
+            ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Trayectoria activa del día
+        if (diurnalData) {
+          const pts = diurnalData.points;
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.4 * dpr;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[i], p1 = pts[i + 1];
+            if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+            const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
+            if (!seg) continue;
+            ctx.beginPath();
+            ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
+            ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+            ctx.stroke();
+          }
+
+          if (state.showMonthMarkers) {
+            ctx.font = `700 ${7.5 * dpr}px 'JetBrains Mono', monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            diurnalData.hourMarkers.forEach(m => {
+              if (!m.isSunAboveHorizon || m.shadowLen > SHADOW_CLIP_RADIUS) return;
+              const mx = cx + m.shadowX * scale;
+              const my = cy - m.shadowNorth * scale;
+              ctx.fillStyle = '#fef08a';
+              ctx.beginPath();
+              ctx.arc(mx, my, 2.3 * dpr, 0, Math.PI * 2);
+              ctx.fill();
+              if (m.obsHour % 2 === 0) {
+                ctx.fillText(String(m.obsHour), mx, my - 3.5 * dpr);
+              }
+            });
+          }
+        }
+      } else {
+        const pts = annualData.points;
+        ctx.lineWidth = 2.2 * dpr;
+        for (let i = 0; i < pts.length; i++) {
+          const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
+          if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+          if (p0.shadowLen > SHADOW_CLIP_RADIUS || p1.shadowLen > SHADOW_CLIP_RADIUS) continue;
+          if ((p1.shadowX - p0.shadowX) ** 2 + (p1.shadowNorth - p0.shadowNorth) ** 2 > 9.0) continue;
+          ctx.strokeStyle = SEASON_HEX[p0.seasonIndex];
+          ctx.beginPath();
+          ctx.moveTo(cx + p0.shadowX * scale, cy - p0.shadowNorth * scale);
+          ctx.lineTo(cx + p1.shadowX * scale, cy - p1.shadowNorth * scale);
+          ctx.stroke();
+        }
+
+        if (state.showMonthMarkers) {
+          annualData.monthMarkers.forEach(m => {
+            if (!m.isSunAboveHorizon || m.shadowLen > SHADOW_CLIP_RADIUS) return;
+            ctx.fillStyle = SEASON_HEX[m.seasonIndex];
+            ctx.beginPath();
+            ctx.arc(cx + m.shadowX * scale, cy - m.shadowNorth * scale, 2.5 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      if (curPt.isSunAboveHorizon) {
+        const tx = cx + curPt.shadowX * scale, ty = cy - curPt.shadowNorth * scale;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
+
+        if (state.simMode === 'sundial' && state.enablePenumbra) {
+          const blurPx = Math.max(3.5 * dpr, curPt.penumbraWidthMeters * scale);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.beginPath(); ctx.arc(tx, ty, blurPx, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath(); ctx.arc(tx, ty, 4 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, 3.8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    /* ============================================================================
+     * ACTUALIZACIÓN PRINCIPAL DE ESCENA Y TELEMETRÍA
+     * ============================================================================ */
+    function updateScene() {
+      const isSundial = state.simMode === 'sundial';
+      const isResidual = isSundial && state.gnomonView === 'residual';
+      const realEarth = isRealEarthActive();
+      const dim = getActiveDaysInYear();
+      rebuildAnnualGeometry();
+      if (isSundial) {
+        rebuildSundialRefGeometry();
+        rebuildDiurnalGeometry();
+      }
+
+      // Escena 3D 100% física a escala real 1x
+      skyAnalemmaGroup.visible = !isSundial || state.showAnalemmaRef;
+      groundAnalemmaGroup.visible = !isSundial || state.showAnalemmaRef;
+      skyMonthMarkersGroup.visible = !isSundial && state.showMonthMarkers;
+      groundMonthMarkersGroup.visible = !isSundial && state.showMonthMarkers;
+      diurnalArcsGroup.visible = state.showDiurnalArcs;
+      skyCurrentDiurnalGroup.visible = isSundial;
+      groundCurrentDiurnalGroup.visible = isSundial;
+      groundSundialRefGroup.visible = isSundial && state.showDiurnalArcs;
+
+      const obs = getObs();
+      const dayInt = Math.floor(state.dayOfYear);
+      const ephem = realEarth
+        ? AE.computeRealEarthEphemeris(
+            AE.calendarToJdUT(state.year, dayInt, isSundial ? state.obsHour : 12.0 + (state.dayOfYear - dayInt) * 24, obs),
+            state.year
+          )
+        : AE.computeSolarEphemeris(isSundial ? (state.dayOfYear + (state.obsHour - 12) / 24) : state.dayOfYear, getParams());
+      const pt = AE.computeHorizontalPoint(ephem, obs);
+
+      sunMesh.position.set(pt.domePos.x, pt.domePos.y, pt.domePos.z);
+      sunMesh.visible = pt.apparentAltDeg > -1.0;
+      sunLight.position.set(pt.domePos.x * 1.4, Math.max(0.5, pt.domePos.y * 1.4), pt.domePos.z * 1.4);
+
+      if (pt.apparentAltDeg <= 0) {
+        scene.background.setHex(0x050811);
+        sunLight.intensity = 0.12;
+      } else if (pt.apparentAltDeg < 10) {
+        scene.background.setHex(0x181326);
+        sunLight.color.setHex(0xfdba74);
+        sunLight.intensity = 1.25;
+      } else {
+        scene.background.setHex(0x091628);
+        sunLight.color.setHex(0xfffaed);
+        sunLight.intensity = 1.9;
+      }
+
+      meanSunMesh.visible = state.showMeanSun;
+      eotArcLine.visible = state.showMeanSun;
+      if (state.showMeanSun) {
+        meanSunMesh.position.set(pt.meanDomePos.x, pt.meanDomePos.y, pt.meanDomePos.z);
+        const arcPts = AE.computeEoTArc(ephem, obs, 20).map(v => new THREE.Vector3(v.x, v.y, v.z));
+        eotArcLine.geometry.dispose();
+        eotArcLine.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
+      }
+
+      const canShowShadow = pt.isSunAboveHorizon && pt.shadowLen <= SHADOW_CLIP_RADIUS + 0.15;
+      if (pt.isSunAboveHorizon) {
+        const clampedLen = Math.min(pt.shadowLen, SHADOW_CLIP_RADIUS + 0.5);
+        const sx = -clampedLen * Math.sin(pt.azimuthRad);
+        const sz = clampedLen * Math.cos(pt.azimuthRad);
+        const sy = pt.shadowLen > clampedLen
+          ? Math.max(0.0, GNOMON_HEIGHT - clampedLen * Math.tan(pt.apparentAltRad))
+          : 0.0;
+
+        // Único rayo recto exacto: Sol (esfera centrada en nodus) -> punta del gnomon -> extremo de la sombra
+        const rayAttr = sunRayLine.geometry.attributes.position;
+        rayAttr.setXYZ(0, pt.domePos.x, GNOMON_HEIGHT + pt.domePos.y, pt.domePos.z);
+        rayAttr.setXYZ(1, 0, GNOMON_HEIGHT, 0);
+        rayAttr.setXYZ(2, sx, sy, sz);
+        rayAttr.needsUpdate = true;
+        sunRayLine.computeLineDistances();
+        sunRayLine.visible = true;
+
+        const svAttr = shadowVecLine.geometry.attributes.position;
+        svAttr.setXYZ(0, 0, 0.018, 0);
+        svAttr.setXYZ(1, sx, 0.018, sz);
+        svAttr.needsUpdate = true;
+        shadowVecLine.visible = true;
+
+        shadowTipGroup.position.set(sx, 0.02, sz);
+        const pScale = Math.max(0.5, Math.min(2.6, pt.penumbraWidthMeters * 10));
+        penumbraDisk.scale.set(pScale, pScale, 1);
+        penumbraDisk.visible = !isSundial || state.enablePenumbra;
+        shadowTipGroup.visible = canShowShadow;
+      } else {
+        sunRayLine.visible = false;
+        shadowVecLine.visible = false;
+        shadowTipGroup.visible = false;
+      }
+
+      const dateStr = AE.formatDateShort(state.dayOfYear, currentLang, realEarth ? state.year : 2026);
+      const eotStr = AE.formatEoT(ephem.eotMin);
+      const decDisplayDeg = isResidual && Math.abs(pt.deltaTopoDeg) < 2.0 ? null : pt.decDeg;
+      const decStr = decDisplayDeg === null
+        ? `${pt.deltaTopoDeg >= 0 ? '+' : '−'}${Math.abs(pt.deltaTopoDeg * 60).toFixed(2)}'`
+        : `${pt.decDeg >= 0 ? '+' : '−'}${Math.abs(pt.decDeg).toFixed(1)}°`;
+      const tstStr = AE.formatHour(pt.trueSolarHour);
+
+      document.getElementById('dock-date-label').textContent = realEarth ? `${dateStr} ${state.year}` : dateStr;
+      document.getElementById('dock-clock-text').textContent = AE.formatHourShort(state.obsHour);
+      document.getElementById('dock-tst-text').textContent = tstStr;
+      document.getElementById('hourDisplay').textContent = AE.formatHourShort(state.obsHour);
+      const datePickerEl = document.getElementById('datePicker');
+      const isoDate = dayToISODate(state.dayOfYear, state.year);
+      if (document.activeElement !== datePickerEl && datePickerEl.value !== isoDate) {
+        datePickerEl.value = isoDate;
+      }
+
+      document.getElementById('cardDate').textContent = realEarth ? `${dateStr} ${state.year}` : dateStr;
+      document.getElementById('cardDec').textContent = decStr;
+      document.getElementById('cardEoT').textContent = eotStr;
+      document.getElementById('cardDist').textContent = `${ephem.radiusAU.toFixed(3)} ${currentLang === 'en' ? 'AU' : 'UA'}`;
+      document.getElementById('cardEotMin').textContent = AE.formatEoT(annualData.eotMinExtreme.eotMin);
+      document.getElementById('cardEotMax').textContent = AE.formatEoT(annualData.eotMaxExtreme.eotMin);
+
+      if (isSundial && diurnalData) {
+        const mRise = document.getElementById('marker-sunrise');
+        const mNoon = document.getElementById('marker-noon');
+        const mSet = document.getElementById('marker-sunset');
+        if (diurnalData.sunriseHour !== null) {
+          mRise.style.display = '';
+          mRise.style.left = `${(diurnalData.sunriseHour / 24) * 100}%`;
+          mRise.title = `${t('sunriseLbl')} (${AE.formatHourShort(diurnalData.sunriseHour)})`;
+        } else {
+          mRise.style.display = 'none';
+        }
+        if (diurnalData.solarNoonHour !== null) {
+          mNoon.style.display = '';
+          mNoon.style.left = `${(diurnalData.solarNoonHour / 24) * 100}%`;
+          mNoon.title = `${t('solarNoonLbl')} (${AE.formatHourShort(diurnalData.solarNoonHour)})`;
+        } else {
+          mNoon.style.display = 'none';
+        }
+        if (diurnalData.sunsetHour !== null) {
+          mSet.style.display = '';
+          mSet.style.left = `${(diurnalData.sunsetHour / 24) * 100}%`;
+          mSet.title = `${t('sunsetLbl')} (${AE.formatHourShort(diurnalData.sunsetHour)})`;
+        } else {
+          mSet.style.display = 'none';
+        }
+
+        if (isResidual) {
+          const refNorth = diurnalData.isNearEquinox ? diurnalData.theoEqShadowNorth : diurnalData.noonShadowNorth;
+          const dyMm = (pt.shadowNorth - refNorth) * 1000;
+          document.getElementById('telEoTVal').textContent = decStr;
+          document.getElementById('telAltAzVal').textContent = state.enableRefraction
+            ? `${pt.refractionArcmin.toFixed(1)}'`
+            : t('refractionInactive');
+          document.getElementById('telShadowVal').textContent = pt.isSunAboveHorizon ? formatDeltaYValue(dyMm) : t('belowHorizon');
+        } else {
+          let riseSetTxt = '—';
+          if (diurnalData.polarState === 'midnightSun') {
+            riseSetTxt = t('polarMidnightSun');
+          } else if (diurnalData.polarState === 'polarNight') {
+            riseSetTxt = t('polarNight');
+          } else if (diurnalData.sunriseHour !== null && diurnalData.sunsetHour !== null) {
+            riseSetTxt = `${AE.formatHourShort(diurnalData.sunriseHour)}–${AE.formatHourShort(diurnalData.sunsetHour)}`;
+          }
+          document.getElementById('telEoTVal').textContent = riseSetTxt;
+          document.getElementById('telAltAzVal').textContent = `${pt.apparentAltDeg.toFixed(1)}° / ${pt.azimuthDeg.toFixed(0)}°`;
+          document.getElementById('telShadowVal').textContent = pt.isSunAboveHorizon ? `${pt.shadowLen.toFixed(2)} m` : t('belowHorizon');
+        }
+
+        const sundialHourSlider = document.getElementById('sundialHourSlider');
+        if (Math.abs(parseFloat(sundialHourSlider.value) - state.obsHour) > 0.03) {
+          sundialHourSlider.value = state.obsHour;
+        }
+        const sundialDaySlider = document.getElementById('sundialDaySlider');
+        sundialDaySlider.max = String(dim - 1);
+        if (Math.abs(parseFloat(sundialDaySlider.value) - state.dayOfYear) > 0.5) {
+          sundialDaySlider.value = Math.floor(state.dayOfYear);
+        }
+
+        // Resaltar estación activa y mostrar instante astronómico exacto UTC si estamos a ±1 día
+        let nearSeason = null;
+        currentYearSeasons.forEach((s, idx) => {
+          const btn = document.getElementById(`btnSeason${idx}`);
+          const diff = Math.min(Math.abs(Math.floor(state.dayOfYear) - s.dayOfYearInt), dim - Math.abs(Math.floor(state.dayOfYear) - s.dayOfYearInt));
+          if (btn) btn.classList.toggle('active', diff === 0);
+          if (diff <= 1 && !nearSeason) nearSeason = s;
+        });
+        const instNote = document.getElementById('season-instant-note');
+        if (nearSeason && realEarth) {
+          const sNames = [t('seasonMar'), t('seasonJun'), t('seasonSep'), t('seasonDec')];
+          const localH = AE.formatHourShort(nearSeason.utcHour + state.tzOffsetHours);
+          const tzLbl = `${state.tzOffsetHours >= 0 ? '+' : '−'}${Math.abs(state.tzOffsetHours)}`;
+          const dStr = AE.formatDateShort(nearSeason.dayOfYearInt, currentLang, state.year);
+          instNote.textContent = t('seasonInstantFmt')
+            .replace('{name}', sNames[nearSeason.idx])
+            .replace('{date}', dStr)
+            .replace('{utc}', nearSeason.utcTimeStr)
+            .replace('{local}', `${localH} ${tzLbl}`);
+          instNote.hidden = false;
+        } else {
+          instNote.hidden = true;
+        }
+      } else {
+        document.getElementById('telEoTVal').textContent = eotStr;
+        document.getElementById('telAltAzVal').textContent = `${pt.apparentAltDeg.toFixed(1)}° / ${pt.azimuthDeg.toFixed(0)}°`;
+        document.getElementById('telShadowVal').textContent = pt.isSunAboveHorizon ? `${pt.shadowLen.toFixed(2)} m` : t('belowHorizon');
+        const daySlider = document.getElementById('daySlider');
+        daySlider.max = String(dim - 1);
+        if (Math.abs(parseFloat(daySlider.value) - state.dayOfYear) > 0.4) {
+          daySlider.value = state.dayOfYear;
+        }
+        const hourSlider = document.getElementById('hourSlider');
+        if (Math.abs(parseFloat(hourSlider.value) - state.obsHour) > 0.1) {
+          hourSlider.value = state.obsHour;
+        }
+      }
+
+      const civilNote = document.getElementById('civilOffsetNote');
+      if (state.timeMode === 'civil') {
+        civilNote.classList.add('visible');
+        civilNote.textContent = t('civilShiftNote').replace('{val}', AE.formatEoT(pt.lonOffsetMin || 0));
+      } else {
+        civilNote.classList.remove('visible');
+      }
+
+      drawEoTPlot(pt);
+      drawGnomonPlot(pt);
+    }
+
+    /* ============================================================================
+     * CONTROLES DE MODO, REPRODUCCIÓN, ORBITA Y UBICACIÓN
+     * ============================================================================ */
+    function dayToISODate(dayOfYear, year) {
+      const y = AE.clamp(Math.round(Number(year) || 2026), 1900, 2100);
+      const { month, day } = AE.dayToMonthDay(dayOfYear, y);
+      return `${String(y).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function setDateFromISO(isoStr) {
+      const picker = document.getElementById('datePicker');
+      const m = typeof isoStr === 'string' && isoStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) {
+        if (picker) picker.value = dayToISODate(state.dayOfYear, state.year);
+        return;
+      }
+      const y = AE.clamp(parseInt(m[1], 10), 1900, 2100);
+      const mo = parseInt(m[2], 10);
+      if (mo < 1 || mo > 12) {
+        if (picker) picker.value = dayToISODate(state.dayOfYear, state.year);
+        return;
+      }
+      const maxD = AE.getMonthDays(y)[mo - 1];
+      const d = AE.clamp(parseInt(m[3], 10), 1, maxD);
+      const nextDay = AE.getMonthStartDays(y)[mo - 1] + (d - 1);
+      if (y !== state.year) {
+        state.year = y;
+        annualCacheKey = '';
+      }
+      state.dayOfYear = nextDay;
+      diurnalCacheKey = '';
+      if (picker) picker.value = dayToISODate(state.dayOfYear, state.year);
+      updateScene();
+    }
+
+    function stepDay(delta) {
+      const realEarth = isRealEarthActive();
+      const dim = getActiveDaysInYear();
+      let nextDay = Math.floor(state.dayOfYear) + delta;
+      if (realEarth) {
+        if (nextDay < 0) {
+          if (state.year > 1900) {
+            state.year -= 1;
+            annualCacheKey = '';
+            nextDay = AE.getDaysInYear(state.year) - 1;
+          } else {
+            nextDay = 0;
+          }
+        } else if (nextDay >= dim) {
+          if (state.year < 2100) {
+            state.year += 1;
+            annualCacheKey = '';
+            nextDay = 0;
+          } else {
+            nextDay = dim - 1;
+          }
+        }
+      } else {
+        nextDay = ((nextDay % dim) + dim) % dim;
+      }
+      state.dayOfYear = nextDay;
+      diurnalCacheKey = '';
+      updateScene();
+    }
+
+    function syncSeasonUI() {
+      const realEarth = isRealEarthActive();
+      const dim = getActiveDaysInYear();
+      const yBadge = document.getElementById('customOrbitBadge');
+      yBadge.hidden = realEarth;
+
+      const sNames = [t('seasonMar'), t('seasonJun'), t('seasonSep'), t('seasonDec')];
+      currentYearSeasons.forEach((s, idx) => {
+        const dStr = AE.formatDateShort(s.dayOfYearInt, currentLang, realEarth ? state.year : 2026);
+        const tip = realEarth ? `${sNames[idx]} ${state.year} · ${dStr} (${s.utcTimeStr} UTC)` : `${sNames[idx]} (${dStr})`;
+        const btn = document.getElementById(`btnSeason${idx}`);
+        if (btn) {
+          btn.textContent = dStr;
+          btn.title = tip;
+        }
+        const mEl = document.getElementById(`season-marker-${idx}`);
+        if (mEl) {
+          mEl.style.left = `${(s.dayOfYearFloat / dim) * 100}%`;
+          mEl.title = tip;
+        }
+      });
+    }
+
+    function syncModeUI() {
+      const isSundial = state.simMode === 'sundial';
+      const isResidual = isSundial && state.gnomonView === 'residual';
+      const btnAna = document.getElementById('btnModeAnalemma');
+      const btnSun = document.getElementById('btnModeSundial');
+      btnAna.classList.toggle('active', !isSundial);
+      btnAna.setAttribute('aria-pressed', isSundial ? 'false' : 'true');
+      btnSun.classList.toggle('active', isSundial);
+      btnSun.setAttribute('aria-pressed', isSundial ? 'true' : 'false');
+
+      document.getElementById('analemma-slider-wrap').hidden = isSundial;
+      document.getElementById('sundial-slider-wrap').hidden = !isSundial;
+      document.getElementById('mode-params-analemma').hidden = isSundial;
+      document.getElementById('mode-params-sundial').hidden = !isSundial;
+      document.getElementById('dock-clock-wrap').hidden = !isSundial;
+
+      document.getElementById('rowChkPenumbra').style.display = isSundial ? '' : 'none';
+      document.getElementById('rowChkAnalemmaRef').style.display = isSundial ? '' : 'none';
+      document.getElementById('gnomon-subswitch').hidden = !isSundial;
+      document.getElementById('gnomon-ns-scale-bar').hidden = !(isSundial && state.gnomonView === 'plan');
+      document.getElementById('btnGnomonPlan').classList.toggle('active', state.gnomonView === 'plan');
+      document.getElementById('btnGnomonResidual').classList.toggle('active', state.gnomonView === 'residual');
+      document.querySelectorAll('.gnomon-ns-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.nsScale) === state.gnomonNsScale);
+      });
+
+      document.getElementById('gnomon-legend-analemma').hidden = isSundial;
+      document.getElementById('gnomon-legend-sundial').hidden = !isSundial || isResidual;
+      document.getElementById('gnomon-legend-residual').hidden = !isResidual;
+
+      document.getElementById('lblChkDiurnalArcs').textContent = t(isSundial ? 'chkDiurnalArcsSundial' : 'chkDiurnalArcs');
+      document.getElementById('lblChkMonthMarkers').textContent = t(isSundial ? 'chkHourMarkers' : 'chkMonthMarkers');
+      document.getElementById('telCell1Lbl').textContent = t(isResidual ? 'telEqDec' : (isSundial ? 'telSunriseSunset' : 'telEoT'));
+      document.getElementById('telCell2Lbl').textContent = t(isResidual ? 'telEqRefr' : 'telAltAz');
+      document.getElementById('telCell3Lbl').textContent = t(isResidual ? 'telEqDeltaY' : 'telShadow');
+
+      const prevBtn = document.getElementById('btn-prev-event');
+      const nextBtn = document.getElementById('btn-next-event');
+      prevBtn.title = t(isSundial ? 'prevSolarEventTitle' : 'prevSeasonTitle');
+      nextBtn.title = t(isSundial ? 'nextSolarEventTitle' : 'nextSeasonTitle');
+      syncSeasonUI();
+    }
+
+    function setGnomonView(view) {
+      if (view !== 'plan' && view !== 'residual') return;
+      state.gnomonView = view;
+      syncModeUI();
+      updateScene();
+    }
+
+    function setGnomonNsScale(scaleVal) {
+      if (scaleVal !== 1 && scaleVal !== 20 && scaleVal !== 100) return;
+      state.gnomonNsScale = scaleVal;
+      syncModeUI();
+      updateScene();
+    }
+
+    function setSimMode(mode) {
+      if (mode !== 'analemma' && mode !== 'sundial') return;
+      state.simMode = mode;
+      if (mode === 'sundial') {
+        diurnalCacheKey = '';
+        rebuildDiurnalGeometry();
+        if (diurnalData && diurnalData.polarState === 'normal' && diurnalData.sunriseHour !== null && diurnalData.sunsetHour !== null) {
+          const minDay = diurnalData.sunriseHour + 0.15;
+          const maxDay = diurnalData.sunsetHour - 0.15;
+          if (minDay < maxDay && (state.obsHour < minDay || state.obsHour > maxDay)) {
+            state.obsHour = (diurnalData.solarNoonHour >= minDay && diurnalData.solarNoonHour <= maxDay)
+              ? diurnalData.solarNoonHour
+              : (minDay + maxDay) * 0.5;
+          }
+        }
+        syncModeUI();
+        selectEotTab('gnomon', false);
+      } else {
+        state.obsHour = AE.clamp(Math.round(state.obsHour * 4) / 4, 6, 18);
+        syncModeUI();
+      }
+      updateTopNavBar();
+      updateScene();
+    }
+    function updatePlayButtonUI() {
+      document.getElementById('playIcon').className = state.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+    }
+
+    function updateSpeedUI() {
+      document.getElementById('speed-indicator-badge').textContent = `${SPEED_STEPS[state.speedIdx]}x`;
+    }
+
+    function changeSpeedStep(dir) {
+      state.speedIdx = AE.clamp(state.speedIdx + dir, 0, SPEED_STEPS.length - 1);
+      updateSpeedUI();
+    }
+
+    function jumpEventStep(dir) {
+      if (state.simMode === 'sundial') {
+        const activeDay = diurnalData;
+        if (activeDay && activeDay.polarState === 'normal' && activeDay.sunriseHour !== null && activeDay.sunsetHour !== null) {
+          const events = [
+            Math.max(0, activeDay.sunriseHour + 0.15),
+            activeDay.solarNoonHour,
+            Math.min(24, activeDay.sunsetHour - 0.15)
+          ].sort((a, b) => a - b);
+          const cur = state.obsHour;
+          if (dir > 0) {
+            const next = events.find(h => h > cur + 0.25);
+            state.obsHour = next !== undefined ? next : events[0];
+          } else {
+            const prev = [...events].reverse().find(h => h < cur - 0.25);
+            state.obsHour = prev !== undefined ? prev : events[events.length - 1];
+          }
+        } else {
+          state.obsHour = AE.wrap24(state.obsHour + dir * 2);
+        }
+        document.getElementById('sundialHourSlider').value = state.obsHour;
+        updateScene();
+        return;
+      }
+
+      const seasonDays = currentYearSeasons.length
+        ? currentYearSeasons.map(s => s.dayOfYearInt)
+        : SEASON_KEY_DAYS;
+      const dim = getActiveDaysInYear();
+      const cur = ((state.dayOfYear % dim) + dim) % dim;
+      if (dir > 0) {
+        const next = seasonDays.find(d => d > cur + 1.5);
+        state.dayOfYear = next !== undefined ? next : seasonDays[0];
+      } else {
+        const prev = [...seasonDays].reverse().find(d => d < cur - 1.5);
+        state.dayOfYear = prev !== undefined ? prev : seasonDays[seasonDays.length - 1];
+      }
+      document.getElementById('daySlider').value = state.dayOfYear;
+      updateScene();
+    }
+
+    document.getElementById('btnModeAnalemma').addEventListener('click', () => setSimMode('analemma'));
+    document.getElementById('btnModeSundial').addEventListener('click', () => setSimMode('sundial'));
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      updatePlayButtonUI();
+    });
+
+    document.getElementById('toggleLoopBtn').addEventListener('click', (e) => {
+      state.loop = !state.loop;
+      e.currentTarget.classList.toggle('loop-active', state.loop);
+    });
+
+    document.getElementById('daySlider').addEventListener('input', (e) => {
+      state.dayOfYear = parseFloat(e.target.value);
+      updateScene();
+    });
+
+    document.getElementById('hourSlider').addEventListener('input', (e) => {
+      state.obsHour = parseFloat(e.target.value);
+      updateScene();
+    });
+
+    document.getElementById('sundialHourSlider').addEventListener('input', (e) => {
+      state.obsHour = parseFloat(e.target.value);
+      updateScene();
+    });
+
+    document.getElementById('sundialDaySlider').addEventListener('input', (e) => {
+      state.dayOfYear = parseFloat(e.target.value);
+      updateScene();
+    });
+
+    document.getElementById('btnPrevDay').addEventListener('click', () => stepDay(-1));
+    document.getElementById('btnNextDay').addEventListener('click', () => stepDay(1));
+    document.getElementById('datePicker').addEventListener('change', (e) => setDateFromISO(e.target.value));
+
+    document.querySelectorAll('.quick-date-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.seasonIdx, 10);
+        const s = currentYearSeasons[idx];
+        if (!s) return;
+        state.dayOfYear = s.dayOfYearInt;
+        document.getElementById('sundialDaySlider').value = s.dayOfYearInt;
+        updateScene();
+      });
+    });
+
+    document.getElementById('btnGnomonPlan').addEventListener('click', () => setGnomonView('plan'));
+    document.getElementById('btnGnomonResidual').addEventListener('click', () => setGnomonView('residual'));
+    document.querySelectorAll('.gnomon-ns-btn').forEach(btn => {
+      btn.addEventListener('click', () => setGnomonNsScale(Number(btn.dataset.nsScale)));
+    });
+    document.getElementById('chkPenumbra').addEventListener('change', (e) => {
+      state.enablePenumbra = e.target.checked;
+      updateScene();
+    });
+
+    function setTimeMode(mode) {
+      state.timeMode = mode;
+      document.getElementById('btnTimeMean').classList.toggle('active', mode === 'mean');
+      document.getElementById('btnTimeCivil').classList.toggle('active', mode === 'civil');
+      updateScene();
+    }
+    document.getElementById('btnTimeMean').addEventListener('click', () => setTimeMode('mean'));
+    document.getElementById('btnTimeCivil').addEventListener('click', () => setTimeMode('civil'));
+
+    document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+    });
+
+    document.getElementById('chkDiurnalArcs').addEventListener('change', (e) => { state.showDiurnalArcs = e.target.checked; updateScene(); });
+    document.getElementById('chkMeanSun').addEventListener('change', (e) => { state.showMeanSun = e.target.checked; updateScene(); });
+    document.getElementById('chkRefraction').addEventListener('change', (e) => { state.enableRefraction = e.target.checked; updateScene(); });
+    document.getElementById('chkMonthMarkers').addEventListener('change', (e) => { state.showMonthMarkers = e.target.checked; updateScene(); });
+    document.getElementById('chkAnalemmaRef').addEventListener('change', (e) => { state.showAnalemmaRef = e.target.checked; updateScene(); });
+
+    function syncOrbitUI() {
+      document.getElementById('eccSlider').value = state.eccentricity;
+      document.getElementById('oblSlider').value = state.obliquityDeg;
+      document.getElementById('periSlider').value = state.sunPerihelionLonDeg;
+      document.getElementById('eccDisplay').textContent = state.eccentricity.toFixed(3);
+      document.getElementById('oblDisplay').textContent = `${state.obliquityDeg.toFixed(1)}°`;
+      document.getElementById('periDisplay').textContent = `${Math.round(state.sunPerihelionLonDeg)}°`;
+      document.querySelectorAll('.orbit-preset-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.orbit === state.activeOrbitPreset);
+      });
+    }
+
+    document.querySelectorAll('.orbit-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = AE.PRESETS[btn.dataset.orbit];
+        if (!p) return;
+        state.activeOrbitPreset = p.id;
+        state.eccentricity = p.eccentricity;
+        state.obliquityDeg = p.obliquityDeg;
+        state.sunPerihelionLonDeg = p.sunPerihelionLonDeg;
+        annualCacheKey = '';
+        diurnalCacheKey = '';
+        syncOrbitUI();
+        syncModeUI();
+        updateScene();
+      });
+    });
+
+    document.getElementById('eccSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.eccentricity = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
+    document.getElementById('oblSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.obliquityDeg = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
+    document.getElementById('periSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.sunPerihelionLonDeg = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
+
+    function getLocationName() {
+      const map = { mataro: 'locMataro', equator: 'locEquator', tropic: 'locTropic', polar: 'locPolar', buenosAires: 'locBA' };
+      return map[state.activeLocPreset] ? t(map[state.activeLocPreset]) : t('locCustom');
+    }
+
+    function syncLocationUI() {
+      const latTxt = `${Math.abs(state.latDeg).toFixed(1)}°${state.latDeg >= 0 ? 'N' : 'S'}`;
+      const lonDir = state.lonDeg >= 0 ? 'E' : (currentLang === 'en' ? 'W' : 'O');
+      const lonTxt = `${Math.abs(state.lonDeg).toFixed(1)}°${lonDir}`;
+      const locName = getLocationName();
+
+      document.getElementById('latSlider').value = state.latDeg;
+      document.getElementById('lonSlider').value = state.lonDeg;
+      document.getElementById('tzSelect').value = String(state.tzOffsetHours);
+      document.getElementById('latDisplay').textContent = `${Math.abs(state.latDeg).toFixed(1)}° ${state.latDeg >= 0 ? 'N' : 'S'}`;
+      document.getElementById('lonDisplay').textContent = `${Math.abs(state.lonDeg).toFixed(1)}° ${lonDir}`;
+      document.getElementById('location-pill-label').textContent = locName;
+      document.getElementById('location-pill-coords').textContent = `${latTxt} · ${lonTxt}`;
+      document.getElementById('location-expanded-title').textContent = `${locName} (${latTxt}, ${lonTxt})`;
+
+      document.querySelectorAll('.loc-preset-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.loc === state.activeLocPreset);
+      });
+    }
+
+    document.querySelectorAll('.loc-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const loc = AE.LOCATION_PRESETS[btn.dataset.loc];
+        if (!loc) return;
+        state.activeLocPreset = loc.id;
+        state.latDeg = loc.lat;
+        state.lonDeg = loc.lon;
+        state.tzOffsetHours = loc.tz;
+        syncLocationUI();
+        updateScene();
+      });
+    });
+
+    document.getElementById('latSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.latDeg = parseFloat(e.target.value); syncLocationUI(); updateScene(); });
+    document.getElementById('lonSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.lonDeg = parseFloat(e.target.value); syncLocationUI(); updateScene(); });
+    document.getElementById('tzSelect').addEventListener('change', (e) => { state.activeLocPreset = ''; state.tzOffsetHours = parseFloat(e.target.value); syncLocationUI(); updateScene(); });
+
+    function detectUserLocation() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        state.activeLocPreset = '';
+        state.latDeg = Math.round(pos.coords.latitude * 2) / 2;
+        state.lonDeg = Math.round(pos.coords.longitude);
+        state.tzOffsetHours = AE.clamp(Math.round(pos.coords.longitude / 15), -12, 14);
+        syncLocationUI();
+        updateScene();
+      }, () => {});
+    }
+
+    // Cerrar popover de ubicación al hacer clic fuera
+    document.addEventListener('pointerdown', (e) => {
+      const box = document.getElementById('location-top-container');
+      if (box && !box.classList.contains('is-collapsed') && !box.contains(e.target)) {
+        collapseLocationPanel();
+      }
+    });
+
+    // Pestañas accesibles (EoT / Planta Gnomon)
+    const eotTabs = Array.from(document.querySelectorAll('.eot-tab'));
+    function selectEotTab(tabId, moveFocus) {
+      state.activeTab = tabId;
+      eotTabs.forEach(tab => {
+        const isSel = tab.dataset.tab === tabId;
+        tab.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        tab.tabIndex = isSel ? 0 : -1;
+        if (isSel && moveFocus) tab.focus();
+      });
+      document.getElementById('panel-eot').hidden = (tabId !== 'eot');
+      document.getElementById('panel-gnomon').hidden = (tabId !== 'gnomon');
+      requestAnimationFrame(() => updateScene());
+    }
+    eotTabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectEotTab(tab.dataset.tab, false));
+      tab.addEventListener('keydown', (e) => {
+        let targetIdx = -1;
+        if (e.key === 'ArrowRight') targetIdx = (idx + 1) % eotTabs.length;
+        else if (e.key === 'ArrowLeft') targetIdx = (idx - 1 + eotTabs.length) % eotTabs.length;
+        else if (e.key === 'Home') targetIdx = 0;
+        else if (e.key === 'End') targetIdx = eotTabs.length - 1;
+        if (targetIdx >= 0) {
+          e.preventDefault();
+          selectEotTab(eotTabs[targetIdx].dataset.tab, true);
+        }
+      });
+    });
+
+    // Diálogo modal nativo (<dialog>)
+    const infoModal = document.getElementById('infoModal');
+    document.getElementById('infoToggleBtn').addEventListener('click', () => infoModal.showModal());
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      infoModal.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, infoModal); });
+      infoModal.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, infoModal)) infoModal.close(); });
+    }
+
+    // Bucle de animación
+    let lastTs = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (camGoal) {
+        const k = 1 - Math.exp(-6.5 * dt);
+        let dTheta = camGoal.theta - camCurrent.theta;
+        while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+        while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+        camCurrent.theta += dTheta * k;
+        camCurrent.phi += (camGoal.phi - camCurrent.phi) * k;
+        camCurrent.radius += (camGoal.radius - camCurrent.radius) * k;
+        camCurrent.targetX += (camGoal.targetX - camCurrent.targetX) * k;
+        camCurrent.targetY += (camGoal.targetY - camCurrent.targetY) * k;
+        camCurrent.targetZ += (camGoal.targetZ - camCurrent.targetZ) * k;
+        applyCamera();
+        if (Math.abs(dTheta) < 0.002 && Math.abs(camGoal.phi - camCurrent.phi) < 0.002 && Math.abs(camGoal.radius - camCurrent.radius) < 0.02) {
+          camGoal = null;
+        }
+      }
+
+      if (state.isPlaying) {
+        if (state.simMode === 'sundial') {
+          const activeDay = diurnalData;
+          if (activeDay && activeDay.polarState === 'normal' && activeDay.sunriseHour !== null && activeDay.sunsetHour !== null) {
+            const dawn = Math.max(0, activeDay.sunriseHour - 0.12);
+            const dusk = Math.min(24, activeDay.sunsetHour + 0.12);
+            if (dawn < dusk) {
+              if (state.obsHour < dawn) {
+                state.obsHour += dt * 5.0 * SPEED_STEPS[state.speedIdx];
+              } else {
+                state.obsHour += dt * 0.75 * SPEED_STEPS[state.speedIdx];
+              }
+              if (state.obsHour > dusk) {
+                if (state.loop) {
+                  state.obsHour = dawn;
+                } else {
+                  state.obsHour = activeDay.sunsetHour;
+                  state.isPlaying = false;
+                  updatePlayButtonUI();
+                }
+              }
+            } else {
+              // Caso extremo con cambio de huso que cruza medianoche
+              state.obsHour += dt * 1.1 * SPEED_STEPS[state.speedIdx];
+              if (state.obsHour >= 24) {
+                if (state.loop) {
+                  state.obsHour -= 24;
+                } else {
+                  state.obsHour = 24;
+                  state.isPlaying = false;
+                  updatePlayButtonUI();
+                }
+              }
+            }
+          } else {
+            state.obsHour += dt * 1.1 * SPEED_STEPS[state.speedIdx];
+            if (state.obsHour >= 24) {
+              if (state.loop) {
+                state.obsHour -= 24;
+              } else {
+                state.obsHour = 24;
+                state.isPlaying = false;
+                updatePlayButtonUI();
+              }
+            }
+          }
+        } else {
+          state.dayOfYear += dt * 14 * SPEED_STEPS[state.speedIdx];
+          if (state.dayOfYear >= 365) {
+            if (state.loop) {
+              state.dayOfYear -= 365;
+            } else {
+              state.dayOfYear = 364;
+              state.isPlaying = false;
+              updatePlayButtonUI();
+            }
+          }
+        }
+        updateScene();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      const w = container3D.clientWidth;
+      const h = container3D.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      updateTopNavBar();
+      updateScene();
+    }
+    window.addEventListener('resize', onWindowResize);
+
+    function initLanguage() {
+      if (!window.CosmosI18n) return;
+      CosmosI18n.initDataI18n({
+        dictionaries: I18N,
+        defaultLang: DEFAULT_SITE_LANG,
+        onApply: (lang) => {
+          currentLang = lang;
+          updateCardinalLabel(westCardinalSprite, t('cardinalWestShort'));
+          updatePlayButtonUI();
+          syncLocationUI();
+          syncModeUI();
+          annualCacheKey = '';
+          diurnalCacheKey = '';
+          updateScene();
+        }
+      });
+    }
+
+    window.addEventListener('load', () => {
+      initDraggablePanels();
+      if (window.innerWidth <= 900) {
+        toggleSettingsPanel(false);
+        toggleSidebar(false);
+      }
+      initLanguage();
+      syncOrbitUI();
+      syncLocationUI();
+      syncModeUI();
+      updatePlayButtonUI();
+      updateSpeedUI();
+      selectEotTab('eot', false);
+      const urlMode = new URLSearchParams(window.location.search).get('mode');
+      if (urlMode === 'sundial') {
+        setSimMode('sundial');
+      } else if (urlMode === 'equinox') {
+        state.gnomonView = 'residual';
+        rebuildAnnualGeometry();
+        if (currentYearSeasons[0]) state.dayOfYear = currentYearSeasons[0].dayOfYearInt;
+        setSimMode('sundial');
+      }
+      updateTopNavBar();
+      onWindowResize();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
