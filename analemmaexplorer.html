@@ -34,7 +34,7 @@
   <script src="cosmos_i18n.js"></script>
   <script src="cosmos_fullscreen.js" defer></script>
   <script src="cosmos_ephemeris.js"></script>
-  <script src="analema_engine.js?v=20261221_v5"></script>
+  <script src="analema_engine.js?v=20261221_v6"></script>
 
   <style>
     /* =========================================================================
@@ -118,42 +118,35 @@
       color: #f8fafc;
     }
 
-    .orbit-switch {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 3px;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 3px;
-    }
-
-    .orbit-switch-btn {
+    .orbit-scenario-toggle {
       display: flex;
       align-items: center;
-      justify-content: center;
-      text-align: center;
-      border: 1px solid transparent;
-      background: transparent;
+      gap: 7px;
+      margin-top: 2px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.72rem;
+      font-weight: 500;
       color: var(--text-secondary);
-      border-radius: 7px;
-      padding: 5px 4px;
-      font-family: var(--font-heading);
-      font-size: 0.68rem;
-      font-weight: 600;
-      line-height: 1.15;
       cursor: pointer;
-      transition: var(--transition-smooth);
+      user-select: none;
+      transition: color 0.16s ease;
     }
 
-    .orbit-switch-btn:hover {
+    .orbit-scenario-toggle:hover {
       color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.04);
     }
 
-    .orbit-switch-btn.active {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: rgba(56, 189, 248, 0.48);
+    .orbit-scenario-toggle input {
+      width: 13px;
+      height: 13px;
+      margin: 0;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .orbit-scenario-toggle.is-active {
       color: var(--accent-blue);
     }
 
@@ -1321,12 +1314,6 @@
       </button>
     </div>
 
-    <div class="orbit-switch" role="group" aria-label="Escenarios orbitales (ninguno = Tierra actual)">
-      <button type="button" data-orbit="obliquityOnly" class="orbit-preset-btn orbit-switch-btn" aria-pressed="false" data-i18n="presetOblOnly">Solo inclinación</button>
-      <button type="button" data-orbit="eccentricityOnly" class="orbit-preset-btn orbit-switch-btn" aria-pressed="false" data-i18n="presetEccOnly">Solo excentricidad</button>
-      <button type="button" data-orbit="earth12500" class="orbit-preset-btn orbit-switch-btn" aria-pressed="false" data-i18n="preset12500" data-i18n-title="preset12500Title" title="Escenario orbital Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)">Precesión +10.500</button>
-    </div>
-
     <div class="panel-box">
       <div class="slider-row">
         <div class="slider-row-head">
@@ -1341,7 +1328,7 @@
           <label for="oblSlider" data-i18n="lblObl">Oblicuidad axial (ε)</label>
           <strong id="oblDisplay" class="accent-purple">23.4°</strong>
         </div>
-        <input id="oblSlider" type="range" min="0" max="45" step="0.5" value="23.4" class="ana-slider">
+        <input id="oblSlider" type="range" min="0" max="45" step="0.1" value="23.4" class="ana-slider">
       </div>
 
       <div class="slider-row">
@@ -1351,6 +1338,11 @@
         </div>
         <input id="periSlider" type="range" min="0" max="360" step="1" value="283" class="ana-slider">
       </div>
+
+      <label class="orbit-scenario-toggle" id="lblMilankovitch" data-i18n-title="presetMilankovitchTitle" title="Fija los parámetros orbitales de Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)">
+        <input type="checkbox" id="chkMilankovitch">
+        <span data-i18n="presetMilankovitch">Escenario Milankovitch/Laskar</span>
+      </label>
     </div>
 
     <!-- Tarjeta compacta de parámetros astronómicos instantáneos -->
@@ -1379,6 +1371,14 @@
         <div class="stat-row">
           <span class="stat-lbl" data-i18n="statEotMax">EoT Máx.</span>
           <span class="stat-val" id="cardEotMax">+16m 25s</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statDaylight">Horas de sol</span>
+          <span class="stat-val" id="cardDaylight">9h 05m</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl" data-i18n="statRiseSet">Orto–Ocaso</span>
+          <span class="stat-val" id="cardRiseSet">08:17–17:22</span>
         </div>
       </div>
     </div>
@@ -1659,10 +1659,10 @@
         secOrbitLab: "Laboratorio Orbital",
         presetEarth: "Tierra",
         resetEarthTitle: "Restaurar órbita real de la Tierra",
-        presetOblOnly: "Solo inclinación",
-        presetEccOnly: "Solo excentricidad",
-        preset12500: "Precesión +10.500",
-        preset12500Title: "Escenario orbital Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)",
+        presetMilankovitch: "Escenario Milankovitch/Laskar",
+        presetMilankovitchTitle: "Fija los parámetros orbitales de Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)",
+        statDaylight: "Horas de sol",
+        statRiseSet: "Orto–Ocaso",
         lblEcc: "Excentricidad (e)",
         lblObl: "Oblicuidad axial (ε)",
         lblPeri: "Longitud perihelio (λₚ)",
@@ -1796,7 +1796,7 @@
         </div>
         <div class="guide-card guide-card--amber">
           <h2><i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>2. Por qué los dos lóbulos no son iguales</h2>
-          <p>En la actualidad el perihelio ocurre cerca del solsticio de diciembre (enero), lo que ensancha el lóbulo invernal/sur y estrecha el de verano/norte. Prueba el escenario <strong>Precesión +10.500</strong> (parámetros orbitales de Milankovitch/Laskar: e ≈ 0,012, ε ≈ 22,6°, λₚ ≈ 103°) para ver cómo la precesión de los equinoccios invierte la asimetría al trasladar el perihelio a julio.</p>
+          <p>En la actualidad el perihelio ocurre cerca del solsticio de diciembre (enero), lo que ensancha el lóbulo invernal/sur y estrecha el de verano/norte. Prueba el <strong>Escenario Milankovitch/Laskar</strong> (parámetros orbitales a +10.500 años: e ≈ 0,012, ε ≈ 22,6°, λₚ ≈ 103°) para ver cómo la precesión de los equinoccios invierte la asimetría al trasladar el perihelio a julio.</p>
         </div>
         <div class="guide-card guide-card--purple">
           <h2><i class="fa-solid fa-clock" aria-hidden="true"></i>3. Hora civil y relojes de sol</h2>
@@ -1831,10 +1831,10 @@
         secOrbitLab: "Laboratori Orbital",
         presetEarth: "Terra",
         resetEarthTitle: "Restaurar l'òrbita real de la Terra",
-        presetOblOnly: "Només inclinació",
-        presetEccOnly: "Només excentricitat",
-        preset12500: "Precessió +10.500",
-        preset12500Title: "Escenari orbital Milankovitch/Laskar a +10.500 anys (e≈0,012, ε≈22,6°, λₚ≈103°)",
+        presetMilankovitch: "Escenari Milankovitch/Laskar",
+        presetMilankovitchTitle: "Fixa els paràmetres orbitals de Milankovitch/Laskar a +10.500 anys (e≈0,012, ε≈22,6°, λₚ≈103°)",
+        statDaylight: "Hores de sol",
+        statRiseSet: "Ort–Ocàs",
         lblEcc: "Excentricitat (e)",
         lblObl: "Obliqüitat axial (ε)",
         lblPeri: "Longitud periheli (λₚ)",
@@ -1968,7 +1968,7 @@
         </div>
         <div class="guide-card guide-card--amber">
           <h2><i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>2. Per què els dos lòbuls no són iguals</h2>
-          <p>Actualment el periheli ocorre prop del solstici de desembre (gener), cosa que eixampla el lòbul hivernal/sud i estreny el d'estiu/nord. Prova l'escenari <strong>Precessió +10.500</strong> (paràmetres orbitals de Milankovitch/Laskar: e ≈ 0,012, ε ≈ 22,6°, λₚ ≈ 103°) per veure com la precessió dels equinoccis inverteix l'asimetria en traslladar el periheli al juliol.</p>
+          <p>Actualment el periheli ocorre prop del solstici de desembre (gener), cosa que eixampla el lòbul hivernal/sud i estreny el d'estiu/nord. Prova l'<strong>Escenari Milankovitch/Laskar</strong> (paràmetres orbitals a +10.500 anys: e ≈ 0,012, ε ≈ 22,6°, λₚ ≈ 103°) per veure com la precessió dels equinoccis inverteix l'asimetria en traslladar el periheli al juliol.</p>
         </div>
         <div class="guide-card guide-card--purple">
           <h2><i class="fa-solid fa-clock" aria-hidden="true"></i>3. Hora civil i rellotges de sol</h2>
@@ -2003,10 +2003,10 @@
         secOrbitLab: "Orbital Lab",
         presetEarth: "Earth",
         resetEarthTitle: "Restore real Earth orbit",
-        presetOblOnly: "Tilt only",
-        presetEccOnly: "Eccentricity only",
-        preset12500: "Precession +10.5k",
-        preset12500Title: "Milankovitch/Laskar orbital scenario at +10,500 yr (e≈0.012, ε≈22.6°, λₚ≈103°)",
+        presetMilankovitch: "Milankovitch/Laskar Scenario",
+        presetMilankovitchTitle: "Sets Milankovitch/Laskar orbital parameters at +10,500 yr (e≈0.012, ε≈22.6°, λₚ≈103°)",
+        statDaylight: "Daylight",
+        statRiseSet: "Rise–Set",
         lblEcc: "Eccentricity (e)",
         lblObl: "Axial obliquity (ε)",
         lblPeri: "Perihelion lon. (λₚ)",
@@ -2140,7 +2140,7 @@
         </div>
         <div class="guide-card guide-card--amber">
           <h2><i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>2. Why the two loops are unequal</h2>
-          <p>Today perihelion falls near the December solstice (January), making the winter/south loop wider than the summer/north loop. Try the <strong>Precession +10.5k</strong> scenario (Milankovitch/Laskar orbital parameters: e ≈ 0.012, ε ≈ 22.6°, λₚ ≈ 103°) to see axial precession flip the asymmetry as perihelion shifts to July.</p>
+          <p>Today perihelion falls near the December solstice (January), making the winter/south loop wider than the summer/north loop. Try the <strong>Milankovitch/Laskar Scenario</strong> (orbital parameters at +10,500 yr: e ≈ 0.012, ε ≈ 22.6°, λₚ ≈ 103°) to see axial precession flip the asymmetry as perihelion shifts to July.</p>
         </div>
         <div class="guide-card guide-card--purple">
           <h2><i class="fa-solid fa-clock" aria-hidden="true"></i>3. Civil time & sundials</h2>
@@ -4372,6 +4372,18 @@
       document.getElementById('cardEotMin').textContent = AE.formatEoT(annualData.eotMinExtreme.eotMin);
       document.getElementById('cardEotMax').textContent = AE.formatEoT(annualData.eotMaxExtreme.eotMin);
 
+      const dayInfo = (isSundial && diurnalData) ? diurnalData : AE.computeDaylightInfo(ephem, obs);
+      document.getElementById('cardDaylight').textContent = AE.formatDurationHours(dayInfo.dayLengthHours);
+      let cardRiseSetTxt = '—';
+      if (dayInfo.polarState === 'midnightSun') {
+        cardRiseSetTxt = t('polarMidnightSun');
+      } else if (dayInfo.polarState === 'polarNight') {
+        cardRiseSetTxt = t('polarNight');
+      } else if (dayInfo.sunriseHour !== null && dayInfo.sunsetHour !== null) {
+        cardRiseSetTxt = `${AE.formatHourShort(dayInfo.sunriseHour)}–${AE.formatHourShort(dayInfo.sunsetHour)}`;
+      }
+      document.getElementById('cardRiseSet').textContent = cardRiseSetTxt;
+
       if (isSundial && diurnalData) {
         const mRise = document.getElementById('marker-sunrise');
         const mNoon = document.getElementById('marker-noon');
@@ -4917,20 +4929,17 @@
       document.getElementById('eccDisplay').textContent = state.eccentricity.toFixed(3);
       document.getElementById('oblDisplay').textContent = `${state.obliquityDeg.toFixed(1)}°`;
       document.getElementById('periDisplay').textContent = `${Math.round(state.sunPerihelionLonDeg)}°`;
-      document.querySelectorAll('.orbit-preset-btn').forEach(b => {
-        const isActive = b.dataset.orbit === state.activeOrbitPreset;
-        b.classList.toggle('active', isActive);
-        b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      });
+      const isMilankovitch = state.activeOrbitPreset === 'earth12500';
+      const chkMil = document.getElementById('chkMilankovitch');
+      const lblMil = document.getElementById('lblMilankovitch');
+      if (chkMil) chkMil.checked = isMilankovitch;
+      if (lblMil) lblMil.classList.toggle('is-active', isMilankovitch);
       const resetBtn = document.getElementById('btnResetEarth');
       if (resetBtn) resetBtn.hidden = isRealEarthActive();
     }
 
-    document.querySelectorAll('.orbit-preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.orbit;
-        applyOrbitPreset(state.activeOrbitPreset === id ? 'earth' : id);
-      });
+    document.getElementById('chkMilankovitch').addEventListener('change', (e) => {
+      applyOrbitPreset(e.target.checked ? 'earth12500' : 'earth');
     });
 
     document.getElementById('btnResetEarth').addEventListener('click', () => applyOrbitPreset('earth'));

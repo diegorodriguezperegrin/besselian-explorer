@@ -911,6 +911,57 @@
   }
 
   /**
+   * Calcula duración del día (horas de sol), orto, mediodía solar y ocaso
+   * de forma analítica coherente con computeHorizontalPoint (paralaje + refracción).
+   */
+  function computeDaylightInfo(ephem, obs) {
+    const o = obs || {};
+    const latDeg = clamp(o.latDeg !== undefined ? Number(o.latDeg) : 41.54, -89, 89);
+    const lonDeg = clamp(o.lonDeg !== undefined ? Number(o.lonDeg) : 2.45, -180, 180);
+    const tzOffsetHours = Number.isFinite(o.tzOffsetHours) ? Number(o.tzOffsetHours) : 1;
+    const timeMode = o.timeMode === 'civil' ? 'civil' : 'mean';
+    const useRefraction = Boolean(o.refraction);
+    const useParallax = o.parallax !== undefined ? Boolean(o.parallax) : Boolean(o.useRealEarth);
+
+    const latRad = latDeg * RAD;
+    const decRad = ephem.decRad;
+    const parallaxDeg = useParallax ? (SOLAR_PARALLAX_ARCSEC / 3600) : 0;
+    // Coincide con computeHorizontalPoint: apparentAltDeg cruza 0 en trueAltTopoDeg = -0.50° con refracción
+    const h0Deg = (useRefraction ? -0.50 : 0.0) + parallaxDeg;
+    const denom = Math.cos(latRad) * Math.cos(decRad);
+    const cosH = Math.abs(denom) > 1e-9
+      ? (Math.sin(h0Deg * RAD) - Math.sin(latRad) * Math.sin(decRad)) / denom
+      : (Math.sin(latRad) * Math.sin(decRad) >= 0 ? -2 : 2);
+
+    const lonOffsetMin = timeMode === 'civil' ? (lonDeg - 15 * tzOffsetHours) * 4 : 0;
+    const solarNoonHour = wrap24(12 - (ephem.eotMin + lonOffsetMin) / 60);
+
+    if (cosH <= -1) {
+      return { polarState: 'midnightSun', dayLengthHours: 24, sunriseHour: null, sunsetHour: null, solarNoonHour };
+    }
+    if (cosH >= 1) {
+      return { polarState: 'polarNight', dayLengthHours: 0, sunriseHour: null, sunsetHour: null, solarNoonHour };
+    }
+    const halfDayH = (Math.acos(cosH) * DEG) / 15;
+    return {
+      polarState: 'normal',
+      dayLengthHours: 2 * halfDayH,
+      sunriseHour: wrap24(solarNoonHour - halfDayH),
+      sunsetHour: wrap24(solarNoonHour + halfDayH),
+      solarNoonHour
+    };
+  }
+
+  function formatDurationHours(hours) {
+    const hClamped = clamp(Number(hours) || 0, 0, 24);
+    let totalMin = Math.round(hClamped * 60);
+    if (totalMin > 1440) totalMin = 1440;
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${h}h ${String(m).padStart(2, '0')}m`;
+  }
+
+  /**
    * Estación astronómica aproximada (hemisferio norte) para coloreado visual.
    * 0 = Invierno, 1 = Primavera, 2 = Verano, 3 = Otoño
    */
@@ -1203,6 +1254,7 @@
     computeDiurnalArc,
     computeEoTArc,
     computeDiurnalPath,
+    computeDaylightInfo,
     computeSundialReferenceCurves,
     computeInvertedSundial,
     projectInvertedSundialShadows,
@@ -1212,6 +1264,7 @@
     formatDateLong,
     formatHour,
     formatHourShort,
+    formatDurationHours,
     formatEoT,
     getMonthNames
   };
