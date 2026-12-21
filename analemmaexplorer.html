@@ -1955,7 +1955,12 @@
     const GNOMON_HEIGHT = 2.5;
     const DOME_RADIUS = 11.6;
     const PLATFORM_RADIUS = 11.6;
-    const SHADOW_CLIP_RADIUS = 11.45;
+    const SUNDIAL_PLATFORM_METERS = 11.5;
+    const PLATFORM_RADIUS_STEPS = [7.5, 10, 12, 15, 20, 25, 30, 40, 50, 60];
+    let currentPlatformRadiusMeters = SUNDIAL_PLATFORM_METERS;
+    let currentClipRadiusMeters = SUNDIAL_PLATFORM_METERS * 0.985;
+    let sceneScale = PLATFORM_RADIUS / currentPlatformRadiusMeters;
+    let gnomonSceneH = GNOMON_HEIGHT * sceneScale;
     const SPEED_STEPS = [0.5, 1, 2, 4, 8];
     const SEASON_KEY_DAYS = [78, 171, 264, 354]; // Mar 20, Jun 21, Sep 22, Dec 21
 
@@ -2279,34 +2284,14 @@
 
     const groundRingsGroup = new THREE.Group();
     scene.add(groundRingsGroup);
-    [2, 4, 6, 8, 10, 11.45].forEach(r => {
-      const segs = 72;
-      const pts = [];
-      for (let i = 0; i <= segs; i++) {
-        const a = (i / segs) * Math.PI * 2;
-        pts.push(new THREE.Vector3(Math.cos(a) * r, 0.004, Math.sin(a) * r));
-      }
-      const isAccent = (r === 10 || r === 11.45);
-      groundRingsGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: isAccent ? 0x475569 : 0x334155, transparent: true, opacity: isAccent ? 0.7 : 0.45 })
-      ));
-    });
 
-    const axisLineMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 });
-    groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-PLATFORM_RADIUS, 0.005, 0), new THREE.Vector3(PLATFORM_RADIUS, 0.005, 0)
-    ]), axisLineMat));
-    groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, 0.005, -PLATFORM_RADIUS), new THREE.Vector3(0, 0.005, PLATFORM_RADIUS)
-    ]), axisLineMat));
-
-    // Gnomon vertical de 2.5 m
+    // Gnomon vertical (altura física 2.5 m; escalado dinámicamente con el radio del pedestal)
     const gnomon = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.09, 0.13, GNOMON_HEIGHT, 24),
+      new THREE.CylinderGeometry(0.09, 0.13, 1.0, 24),
       new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.8 })
     );
-    gnomon.position.y = GNOMON_HEIGHT / 2;
+    gnomon.scale.set(1, gnomonSceneH, 1);
+    gnomon.position.y = gnomonSceneH / 2;
     gnomon.castShadow = true;
     gnomon.receiveShadow = true;
     scene.add(gnomon);
@@ -2315,11 +2300,11 @@
       new THREE.SphereGeometry(0.135, 16, 16),
       new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.18, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.4 })
     );
-    gnomonTip.position.y = GNOMON_HEIGHT;
+    gnomonTip.position.y = gnomonSceneH;
     gnomonTip.castShadow = true;
     scene.add(gnomonTip);
 
-    function createCardinalLabel(text, x, y, z, color) {
+    function createCardinalLabel(text, x, y, z, color, parent) {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
@@ -2333,7 +2318,7 @@
       sprite.position.set(x, y, z);
       sprite.scale.set(0.95, 0.95, 1);
       sprite.userData = { canvas: c, texture: tex, color };
-      scene.add(sprite);
+      (parent || scene).add(sprite);
       return sprite;
     }
 
@@ -2349,13 +2334,14 @@
       texture.needsUpdate = true;
     }
 
-    // Esfera celeste centrada en la punta del gnomon (nodus, y = GNOMON_HEIGHT)
+    // Esfera celeste centrada en la punta del gnomon (nodus, y = gnomonSceneH)
     // para que un único rayo recto una Sol -> punta del gnomon -> extremo de la sombra
     const celestialSphereGroup = new THREE.Group();
-    celestialSphereGroup.position.set(0, GNOMON_HEIGHT, 0);
+    celestialSphereGroup.position.set(0, gnomonSceneH, 0);
     scene.add(celestialSphereGroup);
 
     // 4 guías verticales sutiles conectando el suelo con el anillo del horizonte del nodus
+    const guidePostsGroup = new THREE.Group();
     const guidePostMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 });
     [
       [0, -DOME_RADIUS],
@@ -2363,19 +2349,21 @@
       [DOME_RADIUS, 0],
       [-DOME_RADIUS, 0]
     ].forEach(([px, pz]) => {
-      scene.add(new THREE.Line(
+      guidePostsGroup.add(new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([
           new THREE.Vector3(px, 0.0, pz),
-          new THREE.Vector3(px, GNOMON_HEIGHT, pz)
+          new THREE.Vector3(px, 1.0, pz)
         ]),
         guidePostMat
       ));
     });
+    guidePostsGroup.scale.y = gnomonSceneH;
+    scene.add(guidePostsGroup);
 
-    createCardinalLabel('N', 0, GNOMON_HEIGHT + 0.35, -(DOME_RADIUS + 0.55), '#f87171');
-    createCardinalLabel('S', 0, GNOMON_HEIGHT + 0.35, (DOME_RADIUS + 0.55), '#94a3b8');
-    createCardinalLabel('E', (DOME_RADIUS + 0.55), GNOMON_HEIGHT + 0.35, 0, '#60a5fa');
-    const westCardinalSprite = createCardinalLabel('O', -(DOME_RADIUS + 0.55), GNOMON_HEIGHT + 0.35, 0, '#f59e0b');
+    createCardinalLabel('N', 0, 0.35, -(DOME_RADIUS + 0.55), '#f87171', celestialSphereGroup);
+    createCardinalLabel('S', 0, 0.35, (DOME_RADIUS + 0.55), '#94a3b8', celestialSphereGroup);
+    createCardinalLabel('E', (DOME_RADIUS + 0.55), 0.35, 0, '#60a5fa', celestialSphereGroup);
+    const westCardinalSprite = createCardinalLabel('O', -(DOME_RADIUS + 0.55), 0.35, 0, '#f59e0b', celestialSphereGroup);
 
     // Cúpula celeste translúcida
     celestialSphereGroup.add(new THREE.Mesh(
@@ -2546,7 +2534,8 @@
       const dx = x1 - x0;
       const dz = z1 - z0;
       const lenSq = dx * dx + dz * dz;
-      if (lenSq > 36.0 || lenSq < 1e-12) return null;
+      const maxJumpSq = Math.max(36.0, (maxR * 0.65) ** 2);
+      if (lenSq > maxJumpSq || lenSq < 1e-12) return null;
 
       const rSq = maxR * maxR;
       const d0Sq = x0 * x0 + z0 * z0;
@@ -2584,10 +2573,90 @@
       return sp;
     }
 
+    function computeTargetPlatformRadius(annualObj) {
+      if (state.simMode === 'sundial' || !annualObj || !annualObj.points) {
+        return SUNDIAL_PLATFORM_METERS;
+      }
+      let maxLen = 0;
+      for (let i = 0; i < annualObj.points.length; i++) {
+        const p = annualObj.points[i];
+        if (p.isSunAboveHorizon && Number.isFinite(p.shadowLen) && p.shadowLen > maxLen) {
+          maxLen = p.shadowLen;
+        }
+      }
+      if (maxLen <= 0) return SUNDIAL_PLATFORM_METERS;
+      const needed = maxLen * 1.12;
+      for (let i = 0; i < PLATFORM_RADIUS_STEPS.length; i++) {
+        if (PLATFORM_RADIUS_STEPS[i] >= needed) return PLATFORM_RADIUS_STEPS[i];
+      }
+      return PLATFORM_RADIUS_STEPS[PLATFORM_RADIUS_STEPS.length - 1];
+    }
+
+    function rebuildGroundRings() {
+      disposeGroup(groundRingsGroup);
+      const rMax = currentPlatformRadiusMeters;
+      const ringStep = [2, 5, 10, 15, 20].find(s => rMax / s <= 6.2) || 20;
+      const segs = 72;
+      for (let r = ringStep; r < rMax * 0.96; r += ringStep) {
+        const sr = r * sceneScale;
+        const pts = [];
+        for (let i = 0; i <= segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(a) * sr, 0.004, Math.sin(a) * sr));
+        }
+        groundRingsGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.45 })
+        ));
+      }
+      // Borde exterior de referencia
+      const rimR = PLATFORM_RADIUS * 0.985;
+      const rimPts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        rimPts.push(new THREE.Vector3(Math.cos(a) * rimR, 0.005, Math.sin(a) * rimR));
+      }
+      groundRingsGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(rimPts),
+        new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.72 })
+      ));
+
+      const axisLineMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 });
+      groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-PLATFORM_RADIUS, 0.005, 0), new THREE.Vector3(PLATFORM_RADIUS, 0.005, 0)
+      ]), axisLineMat));
+      groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0.005, -PLATFORM_RADIUS), new THREE.Vector3(0, 0.005, PLATFORM_RADIUS)
+      ]), axisLineMat));
+
+      const radLbl = createTextSprite(`R = ${rMax} m`, '#94a3b8', 24, 160, 44, 2.3, 0.63);
+      radLbl.position.set(PLATFORM_RADIUS * 0.72, 0.16, PLATFORM_RADIUS * 0.72);
+      groundRingsGroup.add(radLbl);
+    }
+
+    function applyPlatformScale(nextRadiusMeters) {
+      currentPlatformRadiusMeters = nextRadiusMeters;
+      currentClipRadiusMeters = nextRadiusMeters * 0.985;
+      sceneScale = PLATFORM_RADIUS / nextRadiusMeters;
+      gnomonSceneH = Math.max(0.18, GNOMON_HEIGHT * sceneScale);
+
+      const gRadScale = AE.clamp(gnomonSceneH / GNOMON_HEIGHT, 0.45, 1.35);
+      gnomon.scale.set(gRadScale, gnomonSceneH, gRadScale);
+      gnomon.position.y = gnomonSceneH / 2;
+      gnomonTip.scale.setScalar(gRadScale);
+      gnomonTip.position.y = gnomonSceneH;
+      celestialSphereGroup.position.y = gnomonSceneH;
+      guidePostsGroup.scale.y = gnomonSceneH;
+
+      rebuildGroundRings();
+    }
+    applyPlatformScale(SUNDIAL_PLATFORM_METERS);
+
     function rebuildAnnualGeometry() {
       const effectiveObsHour = (state.simMode === 'sundial') ? 12.0 : state.obsHour;
       const realEarth = isRealEarthActive();
       const key = [
+        state.simMode,
         state.year,
         realEarth ? 1 : 0,
         state.latDeg.toFixed(2),
@@ -2610,6 +2679,7 @@
       const annualObs = Object.assign({}, getObs(), { obsHour: effectiveObsHour });
       const dim = getActiveDaysInYear();
       annualData = AE.computeAnnualAnalemma(getParams(), annualObs, dim);
+      applyPlatformScale(computeTargetPlatformRadius(annualData));
       currentYearSeasons = annualData.seasons || [];
       syncSeasonUI();
       const pts = annualData.points;
@@ -2646,10 +2716,10 @@
       for (let i = 0; i < n; i++) {
         const p0 = pts[i], p1 = pts[(i + 1) % n];
         if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-        const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
+        const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, currentClipRadiusMeters);
         if (!seg) continue;
         const c0 = SEASON_COLORS[p0.seasonIndex], c1 = SEASON_COLORS[p1.seasonIndex];
-        gndPos.push(seg[0], 0.015, seg[1], seg[2], 0.015, seg[3]);
+        gndPos.push(seg[0] * sceneScale, 0.015, seg[1] * sceneScale, seg[2] * sceneScale, 0.015, seg[3] * sceneScale);
         gndCol.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
       }
       if (gndPos.length) {
@@ -2693,9 +2763,9 @@
             skyMonthMarkersGroup.add(sp);
           }
 
-          if (m.isSunAboveHorizon && m.shadowLen <= SHADOW_CLIP_RADIUS) {
+          if (m.isSunAboveHorizon && m.shadowLen <= currentClipRadiusMeters) {
             const gDot = new THREE.Mesh(dotGeoGnd.clone(), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
-            gDot.position.set(m.shadowX, 0.019, m.shadowZ);
+            gDot.position.set(m.shadowX * sceneScale, 0.019, m.shadowZ * sceneScale);
             groundMonthMarkersGroup.add(gDot);
           }
         });
@@ -2729,6 +2799,7 @@
     function rebuildSundialRefGeometry() {
       if (state.simMode !== 'sundial') return;
       const key = [
+        currentPlatformRadiusMeters,
         state.latDeg.toFixed(2),
         state.lonDeg.toFixed(2),
         state.tzOffsetHours,
@@ -2758,8 +2829,8 @@
         for (let i = 0; i < pts.length - 1; i++) {
           const p0 = pts[i], p1 = pts[i + 1];
           if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-          const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
-          if (seg) pos.push(seg[0], 0.013, seg[1], seg[2], 0.013, seg[3]);
+          const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, currentClipRadiusMeters);
+          if (seg) pos.push(seg[0] * sceneScale, 0.013, seg[1] * sceneScale, seg[2] * sceneScale, 0.013, seg[3] * sceneScale);
         }
         if (pos.length) {
           const g = new THREE.BufferGeometry();
@@ -2777,16 +2848,16 @@
         if (pts.length >= 2) {
           for (let i = 0; i < pts.length - 1; i++) {
             const p0 = pts[i], p1 = pts[i + 1];
-            const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
-            if (seg) target.push(seg[0], 0.011, seg[1], seg[2], 0.011, seg[3]);
+            const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, currentClipRadiusMeters);
+            if (seg) target.push(seg[0] * sceneScale, 0.011, seg[1] * sceneScale, seg[2] * sceneScale, 0.011, seg[3] * sceneScale);
           }
-        } else if (pts.length === 1 && pts[0].shadowLen <= SHADOW_CLIP_RADIUS) {
+        } else if (pts.length === 1 && pts[0].shadowLen <= currentClipRadiusMeters) {
           // Para oblicuidad casi nula (ε < 0.5°), dibujar una marca perpendicular corta
           const p = pts[0];
           const nx = Math.cos(p.azimuthRad) * 0.22;
           const nz = Math.sin(p.azimuthRad) * 0.22;
-          const seg = clipGroundSegment(p.shadowX - nx, p.shadowZ - nz, p.shadowX + nx, p.shadowZ + nz, SHADOW_CLIP_RADIUS);
-          if (seg) target.push(seg[0], 0.012, seg[1], seg[2], 0.012, seg[3]);
+          const seg = clipGroundSegment(p.shadowX - nx, p.shadowZ - nz, p.shadowX + nx, p.shadowZ + nz, currentClipRadiusMeters);
+          if (seg) target.push(seg[0] * sceneScale, 0.012, seg[1] * sceneScale, seg[2] * sceneScale, 0.012, seg[3] * sceneScale);
         }
       });
       if (hourPos.length) {
@@ -2804,6 +2875,7 @@
     function rebuildDiurnalGeometry() {
       if (state.simMode !== 'sundial') return;
       const key = [
+        currentPlatformRadiusMeters,
         state.year,
         isRealEarthActive() ? 1 : 0,
         Math.floor(state.dayOfYear),
@@ -2853,8 +2925,8 @@
       for (let i = 0; i < pts.length - 1; i++) {
         const p0 = pts[i], p1 = pts[i + 1];
         if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-        const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
-        if (seg) gndPos.push(seg[0], 0.017, seg[1], seg[2], 0.017, seg[3]);
+        const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, currentClipRadiusMeters);
+        if (seg) gndPos.push(seg[0] * sceneScale, 0.017, seg[1] * sceneScale, seg[2] * sceneScale, 0.017, seg[3] * sceneScale);
       }
       if (gndPos.length) {
         const g = new THREE.BufferGeometry();
@@ -2885,15 +2957,15 @@
             }
           }
 
-          if (m.isSunAboveHorizon && m.shadowLen <= SHADOW_CLIP_RADIUS) {
+          if (m.isSunAboveHorizon && m.shadowLen <= currentClipRadiusMeters) {
             const gDot = new THREE.Mesh(gndDotGeo, gndDotMat);
-            gDot.position.set(m.shadowX, 0.020, m.shadowZ);
+            gDot.position.set(m.shadowX * sceneScale, 0.020, m.shadowZ * sceneScale);
             groundCurrentDiurnalGroup.add(gDot);
 
             if (m.obsHour % 2 === 0) {
               const lbl = `${m.obsHour}h`;
               const sp = createTextSprite(lbl, '#fef08a', 28, 72, 40, 0.62, 0.34);
-              sp.position.set(m.shadowX, 0.20, m.shadowZ);
+              sp.position.set(m.shadowX * sceneScale, 0.20, m.shadowZ * sceneScale);
               groundCurrentDiurnalGroup.add(sp);
             }
           }
@@ -3361,7 +3433,7 @@
 
       // Modo Analema: autoencuadre isotrópico (gnomon + figura completa sin recortes)
       if (state.simMode !== 'sundial') {
-        const ANALEMMA_2D_MAX_R = 16.0;
+        const ANALEMMA_2D_MAX_R = currentPlatformRadiusMeters;
         const pts = annualData.points;
         let minX = 0, maxX = 0, minN = 0, maxN = 0;
         for (let i = 0; i < pts.length; i++) {
@@ -3394,7 +3466,7 @@
         ctx.clip();
 
         // Anillos métricos concéntricos alrededor del gnomon
-        const ringStep = [1, 2, 5, 10].find(s => s * aScale >= 22 * dpr) || 10;
+        const ringStep = [1, 2, 5, 10, 20].find(s => s * aScale >= 22 * dpr) || 20;
         const maxRingM = Math.hypot(w, h) / aScale;
         ctx.strokeStyle = 'rgba(71, 85, 105, 0.36)';
         ctx.lineWidth = 1 * dpr;
@@ -3475,10 +3547,15 @@
         ctx.fillStyle = '#94a3b8'; ctx.fillText(t('canvasSouth'), nxLbl, h - 10 * dpr);
         ctx.fillStyle = '#60a5fa'; ctx.fillText(t('canvasEast'), w - 24 * dpr, eyLbl);
         ctx.fillStyle = '#f59e0b'; ctx.fillText(t('canvasWest'), 26 * dpr, eyLbl);
+        ctx.font = `600 ${7.2 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`R = ${currentPlatformRadiusMeters}m`, 6 * dpr, 5 * dpr);
         return;
       }
 
-      const isoScale = Math.min(w, h) / (PLATFORM_RADIUS * 2.08);
+      const isoScale = Math.min(w, h) / (currentPlatformRadiusMeters * 2.08);
       ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
       ctx.lineWidth = 1 * dpr;
       ctx.font = `${8.2 * dpr}px 'JetBrains Mono', monospace`;
@@ -3490,7 +3567,7 @@
         if (r === 4 || r === 8) ctx.fillText(`${r}m`, cx + r * isoScale + 2 * dpr, cy - 2 * dpr);
       });
       ctx.strokeStyle = 'rgba(100, 116, 139, 0.52)';
-      ctx.beginPath(); ctx.arc(cx, cy, PLATFORM_RADIUS * isoScale, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, currentPlatformRadiusMeters * isoScale, 0, Math.PI * 2); ctx.stroke();
 
       ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
       ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
@@ -3512,14 +3589,14 @@
             ctx.lineWidth = (hl.isNoon ? 1.4 : 1.0) * dpr;
             if (pts.length >= 2) {
               for (let i = 0; i < pts.length - 1; i++) {
-                const seg = clipGroundSegment(pts[i].shadowX, pts[i].shadowNorth, pts[i + 1].shadowX, pts[i + 1].shadowNorth, SHADOW_CLIP_RADIUS);
+                const seg = clipGroundSegment(pts[i].shadowX, pts[i].shadowNorth, pts[i + 1].shadowX, pts[i + 1].shadowNorth, currentClipRadiusMeters);
                 if (!seg) continue;
                 ctx.beginPath();
                 ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
                 ctx.lineTo(cx + seg[2] * isoScale, cy - seg[3] * isoScale);
                 ctx.stroke();
               }
-            } else if (pts.length === 1 && pts[0].shadowLen <= SHADOW_CLIP_RADIUS) {
+            } else if (pts.length === 1 && pts[0].shadowLen <= currentClipRadiusMeters) {
               const p = pts[0];
               const nx = Math.cos(p.azimuthRad) * 0.22;
               const nz = -Math.sin(p.azimuthRad) * 0.22;
@@ -3542,7 +3619,7 @@
             for (let i = 0; i < pts.length - 1; i++) {
               const p0 = pts[i], p1 = pts[i + 1];
               if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-              const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
+              const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, currentClipRadiusMeters);
               if (!seg) continue;
               ctx.beginPath();
               ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
@@ -3562,7 +3639,7 @@
           for (let i = 0; i < pts.length; i++) {
             const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
             if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-            const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
+            const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, currentClipRadiusMeters);
             if (!seg) continue;
             ctx.beginPath();
             ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
@@ -3580,7 +3657,7 @@
           for (let i = 0; i < pts.length - 1; i++) {
             const p0 = pts[i], p1 = pts[i + 1];
             if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-            const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
+            const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, currentClipRadiusMeters);
             if (!seg) continue;
             ctx.beginPath();
             ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
@@ -3593,7 +3670,7 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
             diurnalData.hourMarkers.forEach(m => {
-              if (!m.isSunAboveHorizon || m.shadowLen > SHADOW_CLIP_RADIUS) return;
+              if (!m.isSunAboveHorizon || m.shadowLen > currentClipRadiusMeters) return;
               const mx = cx + m.shadowX * isoScale;
               const my = cy - m.shadowNorth * isoScale;
               ctx.fillStyle = '#fef08a';
@@ -3692,19 +3769,19 @@
         eotArcLine.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
       }
 
-      const canShowShadow = pt.isSunAboveHorizon && pt.shadowLen <= SHADOW_CLIP_RADIUS + 0.15;
+      const canShowShadow = pt.isSunAboveHorizon && pt.shadowLen <= currentClipRadiusMeters + 0.15 / sceneScale;
       if (pt.isSunAboveHorizon) {
-        const clampedLen = Math.min(pt.shadowLen, SHADOW_CLIP_RADIUS + 0.5);
-        const sx = -clampedLen * Math.sin(pt.azimuthRad);
-        const sz = clampedLen * Math.cos(pt.azimuthRad);
-        const sy = pt.shadowLen > clampedLen
-          ? Math.max(0.0, GNOMON_HEIGHT - clampedLen * Math.tan(pt.apparentAltRad))
+        const clampedLenM = Math.min(pt.shadowLen, currentClipRadiusMeters + 0.5 / sceneScale);
+        const sx = -clampedLenM * Math.sin(pt.azimuthRad) * sceneScale;
+        const sz = clampedLenM * Math.cos(pt.azimuthRad) * sceneScale;
+        const sy = pt.shadowLen > clampedLenM
+          ? Math.max(0.0, gnomonSceneH - clampedLenM * sceneScale * Math.tan(pt.apparentAltRad))
           : 0.0;
 
         // Único rayo recto exacto: Sol (esfera centrada en nodus) -> punta del gnomon -> extremo de la sombra
         const rayAttr = sunRayLine.geometry.attributes.position;
-        rayAttr.setXYZ(0, pt.domePos.x, GNOMON_HEIGHT + pt.domePos.y, pt.domePos.z);
-        rayAttr.setXYZ(1, 0, GNOMON_HEIGHT, 0);
+        rayAttr.setXYZ(0, pt.domePos.x, gnomonSceneH + pt.domePos.y, pt.domePos.z);
+        rayAttr.setXYZ(1, 0, gnomonSceneH, 0);
         rayAttr.setXYZ(2, sx, sy, sz);
         rayAttr.needsUpdate = true;
         sunRayLine.computeLineDistances();
@@ -3717,7 +3794,7 @@
         shadowVecLine.visible = true;
 
         shadowTipGroup.position.set(sx, 0.02, sz);
-        const pScale = Math.max(0.5, Math.min(2.6, pt.penumbraWidthMeters * 10));
+        const pScale = Math.max(0.5, Math.min(2.6, pt.penumbraWidthMeters * sceneScale * 10));
         penumbraDisk.scale.set(pScale, pScale, 1);
         penumbraDisk.visible = !isSundial || state.enablePenumbra;
         shadowTipGroup.visible = canShowShadow;
@@ -4008,6 +4085,9 @@
     function setSimMode(mode) {
       if (mode !== 'analemma' && mode !== 'sundial') return;
       state.simMode = mode;
+      annualCacheKey = '';
+      sundialRefCacheKey = '';
+      diurnalCacheKey = '';
       if (mode === 'sundial') {
         diurnalCacheKey = '';
         rebuildDiurnalGeometry();
