@@ -3440,18 +3440,19 @@
       const ctx = c.getContext('2d');
       ctx.beginPath();
       ctx.arc(48, 48, 42, 0, Math.PI * 2);
-      ctx.fillStyle = isActive ? '#fef08a' : '#f8fafc';
+      ctx.fillStyle = isActive ? '#fef08a' : '#ffffff';
       ctx.fill();
       ctx.lineWidth = 5;
       ctx.strokeStyle = isActive ? '#d97706' : '#7c2d12';
       ctx.stroke();
       ctx.fillStyle = '#0f172a';
-      ctx.font = "800 42px 'Outfit', sans-serif";
+      ctx.font = "800 46px 'Outfit', sans-serif";
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(text), 48, 50);
       const tex = new THREE.CanvasTexture(c);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+      sp.renderOrder = isActive ? 8 : 6;
       sp.scale.set(0.56, 0.56, 1);
       sp.userData = { canvas: c, texture: tex, text: String(text), isActive: Boolean(isActive) };
       return sp;
@@ -3465,17 +3466,18 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.beginPath();
       ctx.arc(48, 48, 42, 0, Math.PI * 2);
-      ctx.fillStyle = isActive ? '#fef08a' : '#f8fafc';
+      ctx.fillStyle = isActive ? '#fef08a' : '#ffffff';
       ctx.fill();
       ctx.lineWidth = 5;
       ctx.strokeStyle = isActive ? '#d97706' : '#7c2d12';
       ctx.stroke();
       ctx.fillStyle = '#0f172a';
-      ctx.font = "800 42px 'Outfit', sans-serif";
+      ctx.font = "800 46px 'Outfit', sans-serif";
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, 48, 50);
       texture.needsUpdate = true;
+      sp.renderOrder = isActive ? 8 : 6;
       sp.scale.setScalar(isActive ? 0.68 : 0.56);
     }
 
@@ -3532,7 +3534,7 @@
 
       // 11 varillas inclinadas en los planos horarios HSV 7..17
       const upVec = new THREE.Vector3(0, 1, 0);
-      const rodMat = new THREE.MeshStandardMaterial({ color: 0xd95f18, roughness: 0.32, metalness: 0.55 });
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0xea6a1f, roughness: 0.35, metalness: 0.42, emissive: 0x431407, emissiveIntensity: 0.35 });
       rods.forEach(rod => {
         const lenScene = rod.length * sceneScale;
         const baseV = new THREE.Vector3(rod.base.x * sceneScale, 0, rod.base.z * sceneScale);
