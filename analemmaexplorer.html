@@ -1251,11 +1251,8 @@
     </div>
 
     <div class="view-mode-selector" role="group" aria-label="Cámaras 3D">
-      <button type="button" data-cam="orbital" class="mode-btn cam-preset-btn active">
-        <i class="fa-solid fa-globe" aria-hidden="true"></i> <span data-i18n="camOrbital">Orbital</span>
-      </button>
-      <button type="button" data-cam="sky" class="mode-btn cam-preset-btn">
-        <i class="fa-solid fa-camera" aria-hidden="true"></i> <span data-i18n="camSky">Cielo</span>
+      <button type="button" data-cam="horizon" class="mode-btn cam-preset-btn active">
+        <i class="fa-solid fa-compass" aria-hidden="true"></i> <span data-i18n="camHorizon">Horizonte</span>
       </button>
       <button type="button" data-cam="zenith" class="mode-btn cam-preset-btn">
         <i class="fa-solid fa-bullseye" aria-hidden="true"></i> <span data-i18n="camZenith">Cenital</span>
@@ -1429,7 +1426,7 @@
         <button type="button" class="ctrl-btn loop-active" id="toggleLoopBtn" data-i18n-title="toggleLoopTitle" title="Activar o desactivar bucle anual" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;" aria-label="Bucle anual">
           <i class="fa-solid fa-repeat" aria-hidden="true"></i>
         </button>
-        <button type="button" class="ctrl-btn" id="btn-recenter" onclick="setCameraPreset('orbital')" data-i18n-title="recenterTitle" title="Centrar cámara orbital" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;" aria-label="Centrar cámara">
+        <button type="button" class="ctrl-btn" id="btn-recenter" onclick="setCameraPreset('horizon')" data-i18n-title="recenterTitle" title="Centrar vista horizonte" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;" aria-label="Centrar cámara">
           <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
         </button>
       </div>
@@ -1504,8 +1501,7 @@
         statEotMax: "EoT Máx.",
         modelCredit: "Modelo: Ecuación de Kepler (Newton-Raphson) · Refracción de Bennett (1982)",
         secViewLayers: "Vista 3D y Capas",
-        camOrbital: "Orbital",
-        camSky: "Cielo",
+        camHorizon: "Horizonte",
         camZenith: "Cenital",
         chkDiurnalArcs: "Arcos diurnos (Solsticios y Equinoccio)",
         chkMeanSun: "Sol medio y arco EoT",
@@ -1574,7 +1570,7 @@
         fasterTitle: "Aumentar velocidad",
         playPauseTitle: "Reproducir / Pausar",
         toggleLoopTitle: "Activar o desactivar bucle anual",
-        recenterTitle: "Centrar cámara orbital",
+        recenterTitle: "Centrar vista horizonte",
         cardinalWestShort: "O",
         canvasNorth: "NORTE", canvasSouth: "SUR", canvasEast: "ESTE", canvasWest: "OESTE",
         modeAnalemma: "Analema",
@@ -1663,8 +1659,7 @@
         statEotMax: "EoT Màx.",
         modelCredit: "Model: Equació de Kepler (Newton-Raphson) · Refracció de Bennett (1982)",
         secViewLayers: "Vista 3D i Capes",
-        camOrbital: "Orbital",
-        camSky: "Cel",
+        camHorizon: "Horitzó",
         camZenith: "Zenital",
         chkDiurnalArcs: "Arcs diürns (Solsticis i Equinocci)",
         chkMeanSun: "Sol mitjà i arc EoT",
@@ -1733,7 +1728,7 @@
         fasterTitle: "Augmentar velocitat",
         playPauseTitle: "Reproduir / Pausar",
         toggleLoopTitle: "Activar o desactivar bucle anual",
-        recenterTitle: "Centrar càmera orbital",
+        recenterTitle: "Centrar vista horitzó",
         cardinalWestShort: "O",
         canvasNorth: "NORD", canvasSouth: "SUD", canvasEast: "EST", canvasWest: "OEST",
         modeAnalemma: "Analema",
@@ -1822,8 +1817,7 @@
         statEotMax: "EoT Max",
         modelCredit: "Model: Kepler Equation (Newton-Raphson) · Bennett Refraction (1982)",
         secViewLayers: "3D View & Layers",
-        camOrbital: "Orbital",
-        camSky: "Sky",
+        camHorizon: "Horizon",
         camZenith: "Zenith",
         chkDiurnalArcs: "Diurnal arcs (Solstices & Equinox)",
         chkMeanSun: "Mean Sun & EoT arc",
@@ -1892,7 +1886,7 @@
         fasterTitle: "Increase speed",
         playPauseTitle: "Play / Pause",
         toggleLoopTitle: "Toggle annual loop",
-        recenterTitle: "Center orbital camera",
+        recenterTitle: "Center horizon view",
         cardinalWestShort: "W",
         canvasNorth: "NORTH", canvasSouth: "SOUTH", canvasEast: "EAST", canvasWest: "WEST",
         modeAnalemma: "Analemma",
@@ -1997,7 +1991,7 @@
       speedIdx: 2, // 2x
       loop: true,
       activeTab: 'eot',
-      activeCamPreset: 'orbital',
+      activeCamPreset: 'horizon',
       activeOrbitPreset: 'earth',
       activeLocPreset: 'mataro',
       isEotDetached: false
@@ -2516,13 +2510,10 @@
       document.querySelectorAll('.cam-preset-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.cam === preset);
       });
-      if (preset === 'orbital') {
+      if (preset === 'horizon') {
         camGoal = { radius: 38.5, theta: AE.RAD * 215, phi: AE.RAD * 63, targetX: 0, targetY: 3.1, targetZ: 0 };
       } else if (preset === 'zenith') {
         camGoal = { radius: 33.0, theta: 0, phi: 0.05, targetX: 0, targetY: 0.0, targetZ: 0 };
-      } else if (preset === 'sky') {
-        const southBias = state.latDeg >= 0 ? AE.RAD * 180 : 0.0;
-        camGoal = { radius: 24.5, theta: southBias + AE.RAD * 14, phi: AE.RAD * 75, targetX: 0, targetY: 6.2, targetZ: 0 };
       }
     }
 
