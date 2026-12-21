@@ -1959,9 +1959,9 @@
      * ============================================================================ */
     const AE = window.AnalemaEngine;
     const GNOMON_HEIGHT = 2.5;
-    const DOME_RADIUS = 9.0;
-    const PLATFORM_RADIUS = 6.5;
-    const SHADOW_CLIP_RADIUS = 6.32;
+    const DOME_RADIUS = 11.6;
+    const PLATFORM_RADIUS = 11.6;
+    const SHADOW_CLIP_RADIUS = 11.45;
     const SPEED_STEPS = [0.5, 1, 2, 4, 8];
     const SEASON_KEY_DAYS = [78, 171, 264, 354]; // Mar 20, Jun 21, Sep 22, Dec 21
 
@@ -2248,7 +2248,7 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050811);
-    scene.fog = new THREE.FogExp2(0x050811, 0.011);
+    scene.fog = new THREE.FogExp2(0x050811, 0.0082);
 
     const camera = new THREE.PerspectiveCamera(46, container3D.clientWidth / container3D.clientHeight, 0.1, 200);
     const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, antialias: true, alpha: true });
@@ -2265,8 +2265,8 @@
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 40;
-    const dSh = 8.5;
+    sunLight.shadow.camera.far = 50;
+    const dSh = 13.0;
     sunLight.shadow.camera.left = -dSh;
     sunLight.shadow.camera.right = dSh;
     sunLight.shadow.camera.top = dSh;
@@ -2285,18 +2285,19 @@
 
     const groundRingsGroup = new THREE.Group();
     scene.add(groundRingsGroup);
-    for (let r = 1; r <= 6; r++) {
+    [2, 4, 6, 8, 10, 11.45].forEach(r => {
       const segs = 72;
       const pts = [];
       for (let i = 0; i <= segs; i++) {
         const a = (i / segs) * Math.PI * 2;
         pts.push(new THREE.Vector3(Math.cos(a) * r, 0.004, Math.sin(a) * r));
       }
+      const isAccent = (r === 10 || r === 11.45);
       groundRingsGroup.add(new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: r === 6 ? 0x475569 : 0x334155, transparent: true, opacity: r === 6 ? 0.7 : 0.45 })
+        new THREE.LineBasicMaterial({ color: isAccent ? 0x475569 : 0x334155, transparent: true, opacity: isAccent ? 0.7 : 0.45 })
       ));
-    }
+    });
 
     const axisLineMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 });
     groundRingsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
@@ -2308,7 +2309,7 @@
 
     // Gnomon vertical de 2.5 m
     const gnomon = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.11, GNOMON_HEIGHT, 24),
+      new THREE.CylinderGeometry(0.09, 0.13, GNOMON_HEIGHT, 24),
       new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.8 })
     );
     gnomon.position.y = GNOMON_HEIGHT / 2;
@@ -2317,7 +2318,7 @@
     scene.add(gnomon);
 
     const gnomonTip = new THREE.Mesh(
-      new THREE.SphereGeometry(0.115, 16, 16),
+      new THREE.SphereGeometry(0.135, 16, 16),
       new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.18, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.4 })
     );
     gnomonTip.position.y = GNOMON_HEIGHT;
@@ -2492,14 +2493,14 @@
     /* ============================================================================
      * CONTROLADOR DE CÁMARA ESFÉRICA (centrado entre paneles izquierdo y derecho)
      * ============================================================================ */
-    let camCurrent = { radius: 26.5, theta: AE.RAD * 215, phi: AE.RAD * 64, targetX: 0, targetY: 3.6, targetZ: 0 };
+    let camCurrent = { radius: 38.5, theta: AE.RAD * 215, phi: AE.RAD * 63, targetX: 0, targetY: 3.1, targetZ: 0 };
     let camGoal = null;
     let isDragging3D = false;
     let prevPointer = { x: 0, y: 0 };
 
     function applyCamera() {
       camCurrent.phi = AE.clamp(camCurrent.phi, 0.04, Math.PI * 0.5 - 0.015);
-      camCurrent.radius = AE.clamp(camCurrent.radius, 4.0, 38.0);
+      camCurrent.radius = AE.clamp(camCurrent.radius, 4.0, 56.0);
       const sp = Math.sin(camCurrent.phi);
       camera.position.set(
         camCurrent.targetX + camCurrent.radius * sp * Math.sin(camCurrent.theta),
@@ -2516,12 +2517,12 @@
         btn.classList.toggle('active', btn.dataset.cam === preset);
       });
       if (preset === 'orbital') {
-        camGoal = { radius: 26.5, theta: AE.RAD * 215, phi: AE.RAD * 64, targetX: 0, targetY: 3.6, targetZ: 0 };
+        camGoal = { radius: 38.5, theta: AE.RAD * 215, phi: AE.RAD * 63, targetX: 0, targetY: 3.1, targetZ: 0 };
       } else if (preset === 'zenith') {
-        camGoal = { radius: 18.0, theta: 0, phi: 0.05, targetX: 0, targetY: 0.0, targetZ: 0 };
+        camGoal = { radius: 33.0, theta: 0, phi: 0.05, targetX: 0, targetY: 0.0, targetZ: 0 };
       } else if (preset === 'sky') {
         const southBias = state.latDeg >= 0 ? AE.RAD * 180 : 0.0;
-        camGoal = { radius: 19.5, theta: southBias + AE.RAD * 14, phi: AE.RAD * 75, targetX: 0, targetY: 5.3, targetZ: 0 };
+        camGoal = { radius: 24.5, theta: southBias + AE.RAD * 14, phi: AE.RAD * 75, targetX: 0, targetY: 6.2, targetZ: 0 };
       }
     }
 
@@ -2554,7 +2555,7 @@
       const dx = x1 - x0;
       const dz = z1 - z0;
       const lenSq = dx * dx + dz * dz;
-      if (lenSq > 9.0 || lenSq < 1e-12) return null;
+      if (lenSq > 36.0 || lenSq < 1e-12) return null;
 
       const rSq = maxR * maxR;
       const d0Sq = x0 * x0 + z0 * z0;
@@ -2654,10 +2655,10 @@
       for (let i = 0; i < n; i++) {
         const p0 = pts[i], p1 = pts[(i + 1) % n];
         if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-        if (p0.shadowLen > SHADOW_CLIP_RADIUS || p1.shadowLen > SHADOW_CLIP_RADIUS) continue;
-        if ((p1.shadowX - p0.shadowX) ** 2 + (p1.shadowZ - p0.shadowZ) ** 2 > 9.0) continue;
+        const seg = clipGroundSegment(p0.shadowX, p0.shadowZ, p1.shadowX, p1.shadowZ, SHADOW_CLIP_RADIUS);
+        if (!seg) continue;
         const c0 = SEASON_COLORS[p0.seasonIndex], c1 = SEASON_COLORS[p1.seasonIndex];
-        gndPos.push(p0.shadowX, 0.015, p0.shadowZ, p1.shadowX, 0.015, p1.shadowZ);
+        gndPos.push(seg[0], 0.015, seg[1], seg[2], 0.015, seg[3]);
         gndCol.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
       }
       if (gndPos.length) {
@@ -3367,17 +3368,140 @@
         return;
       }
 
+      // Modo Analema: autoencuadre isotrópico (gnomon + figura completa sin recortes)
+      if (state.simMode !== 'sundial') {
+        const ANALEMMA_2D_MAX_R = 16.0;
+        const pts = annualData.points;
+        let minX = 0, maxX = 0, minN = 0, maxN = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (!p.isSunAboveHorizon || p.shadowLen > ANALEMMA_2D_MAX_R) continue;
+          if (p.shadowX < minX) minX = p.shadowX;
+          if (p.shadowX > maxX) maxX = p.shadowX;
+          if (p.shadowNorth < minN) minN = p.shadowNorth;
+          if (p.shadowNorth > maxN) maxN = p.shadowNorth;
+        }
+        if (curPt.isSunAboveHorizon && curPt.shadowLen <= ANALEMMA_2D_MAX_R) {
+          if (curPt.shadowX < minX) minX = curPt.shadowX;
+          if (curPt.shadowX > maxX) maxX = curPt.shadowX;
+          if (curPt.shadowNorth < minN) minN = curPt.shadowNorth;
+          if (curPt.shadowNorth > maxN) maxN = curPt.shadowNorth;
+        }
+        const padX = 32 * dpr;
+        const padT = 24 * dpr;
+        const padB = 26 * dpr;
+        const availH = Math.max(20, h - padT - padB);
+        const spanX = Math.max(2.5, maxX - minX);
+        const spanN = Math.max(2.5, maxN - minN);
+        const aScale = Math.min((w - 2 * padX) / spanX, availH / spanN);
+        const acx = w * 0.5 - ((minX + maxX) * 0.5) * aScale;
+        const acy = padT + availH * 0.5 + ((minN + maxN) * 0.5) * aScale;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h);
+        ctx.clip();
+
+        // Anillos métricos concéntricos alrededor del gnomon
+        const ringStep = [1, 2, 5, 10].find(s => s * aScale >= 22 * dpr) || 10;
+        const maxRingM = Math.hypot(w, h) / aScale;
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.36)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.font = `${7.6 * dpr}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        for (let r = ringStep; r <= maxRingM; r += ringStep) {
+          ctx.beginPath();
+          ctx.arc(acx, acy, r * aScale, 0, Math.PI * 2);
+          ctx.stroke();
+          const lx = acx + r * aScale + 2 * dpr;
+          if (lx > 10 * dpr && lx < w - 34 * dpr && acy > 14 * dpr && acy < h - 8 * dpr) {
+            ctx.fillText(`${r}m`, lx, acy - 2 * dpr);
+          }
+        }
+
+        // Ejes cartesianos por la base del gnomon
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(0, acy); ctx.lineTo(w, acy);
+        ctx.moveTo(acx, 0); ctx.lineTo(acx, h);
+        ctx.stroke();
+
+        // Curva completa del analema en el suelo
+        ctx.lineWidth = 2.2 * dpr;
+        for (let i = 0; i < pts.length; i++) {
+          const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
+          if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
+          const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, ANALEMMA_2D_MAX_R);
+          if (!seg) continue;
+          ctx.strokeStyle = SEASON_HEX[p0.seasonIndex];
+          ctx.beginPath();
+          ctx.moveTo(acx + seg[0] * aScale, acy - seg[1] * aScale);
+          ctx.lineTo(acx + seg[2] * aScale, acy - seg[3] * aScale);
+          ctx.stroke();
+        }
+
+        if (state.showMonthMarkers) {
+          annualData.monthMarkers.forEach(m => {
+            if (!m.isSunAboveHorizon || m.shadowLen > ANALEMMA_2D_MAX_R) return;
+            ctx.fillStyle = SEASON_HEX[m.seasonIndex];
+            ctx.beginPath();
+            ctx.arc(acx + m.shadowX * aScale, acy - m.shadowNorth * aScale, 2.5 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        if (curPt.isSunAboveHorizon) {
+          const effLen = Math.min(curPt.shadowLen, ANALEMMA_2D_MAX_R);
+          const ratio = curPt.shadowLen > 1e-6 ? (effLen / curPt.shadowLen) : 0;
+          const tx = acx + curPt.shadowX * ratio * aScale;
+          const ty = acy - curPt.shadowNorth * ratio * aScale;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2 * dpr;
+          ctx.beginPath(); ctx.moveTo(acx, acy); ctx.lineTo(tx, ty); ctx.stroke();
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4 * dpr;
+          ctx.beginPath(); ctx.arc(tx, ty, 4 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // Pin del gnomon
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath(); ctx.arc(acx, acy, 3.8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Etiquetas cardinales encima para máxima legibilidad
+        ctx.font = `700 ${9.5 * dpr}px 'Outfit', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const nxLbl = AE.clamp(acx, 30 * dpr, w - 30 * dpr);
+        const eyLbl = AE.clamp(acy - 10 * dpr, 20 * dpr, h - 18 * dpr);
+        ctx.fillStyle = '#f87171'; ctx.fillText(t('canvasNorth'), nxLbl, 11 * dpr);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText(t('canvasSouth'), nxLbl, h - 10 * dpr);
+        ctx.fillStyle = '#60a5fa'; ctx.fillText(t('canvasEast'), w - 24 * dpr, eyLbl);
+        ctx.fillStyle = '#f59e0b'; ctx.fillText(t('canvasWest'), 26 * dpr, eyLbl);
+        return;
+      }
+
+      const isoScale = Math.min(w, h) / (PLATFORM_RADIUS * 2.08);
       ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
       ctx.lineWidth = 1 * dpr;
-      ctx.font = `${8.5 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.font = `${8.2 * dpr}px 'JetBrains Mono', monospace`;
       ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
-      for (let r = 1; r <= 6; r++) {
-        ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2); ctx.stroke();
-        if (r === 2 || r === 4 || r === 6) ctx.fillText(`${r}m`, cx + r * scale + 2 * dpr, cy - 2 * dpr);
-      }
+      [2, 4, 6, 8, 10].forEach(r => {
+        ctx.beginPath(); ctx.arc(cx, cy, r * isoScale, 0, Math.PI * 2); ctx.stroke();
+        if (r === 4 || r === 8) ctx.fillText(`${r}m`, cx + r * isoScale + 2 * dpr, cy - 2 * dpr);
+      });
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.52)';
+      ctx.beginPath(); ctx.arc(cx, cy, PLATFORM_RADIUS * isoScale, 0, Math.PI * 2); ctx.stroke();
 
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
       ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
 
       ctx.font = `700 ${9.5 * dpr}px 'Outfit', sans-serif`;
@@ -3400,8 +3524,8 @@
                 const seg = clipGroundSegment(pts[i].shadowX, pts[i].shadowNorth, pts[i + 1].shadowX, pts[i + 1].shadowNorth, SHADOW_CLIP_RADIUS);
                 if (!seg) continue;
                 ctx.beginPath();
-                ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
-                ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+                ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
+                ctx.lineTo(cx + seg[2] * isoScale, cy - seg[3] * isoScale);
                 ctx.stroke();
               }
             } else if (pts.length === 1 && pts[0].shadowLen <= SHADOW_CLIP_RADIUS) {
@@ -3409,8 +3533,8 @@
               const nx = Math.cos(p.azimuthRad) * 0.22;
               const nz = -Math.sin(p.azimuthRad) * 0.22;
               ctx.beginPath();
-              ctx.moveTo(cx + (p.shadowX - nx) * scale, cy - (p.shadowNorth - nz) * scale);
-              ctx.lineTo(cx + (p.shadowX + nx) * scale, cy - (p.shadowNorth + nz) * scale);
+              ctx.moveTo(cx + (p.shadowX - nx) * isoScale, cy - (p.shadowNorth - nz) * isoScale);
+              ctx.lineTo(cx + (p.shadowX + nx) * isoScale, cy - (p.shadowNorth + nz) * isoScale);
               ctx.stroke();
             }
           });
@@ -3430,8 +3554,8 @@
               const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
               if (!seg) continue;
               ctx.beginPath();
-              ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
-              ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+              ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
+              ctx.lineTo(cx + seg[2] * isoScale, cy - seg[3] * isoScale);
               ctx.stroke();
             }
           });
@@ -3450,8 +3574,8 @@
             const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
             if (!seg) continue;
             ctx.beginPath();
-            ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
-            ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+            ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
+            ctx.lineTo(cx + seg[2] * isoScale, cy - seg[3] * isoScale);
             ctx.stroke();
           }
           ctx.restore();
@@ -3468,8 +3592,8 @@
             const seg = clipGroundSegment(p0.shadowX, p0.shadowNorth, p1.shadowX, p1.shadowNorth, SHADOW_CLIP_RADIUS);
             if (!seg) continue;
             ctx.beginPath();
-            ctx.moveTo(cx + seg[0] * scale, cy - seg[1] * scale);
-            ctx.lineTo(cx + seg[2] * scale, cy - seg[3] * scale);
+            ctx.moveTo(cx + seg[0] * isoScale, cy - seg[1] * isoScale);
+            ctx.lineTo(cx + seg[2] * isoScale, cy - seg[3] * isoScale);
             ctx.stroke();
           }
 
@@ -3479,8 +3603,8 @@
             ctx.textBaseline = 'bottom';
             diurnalData.hourMarkers.forEach(m => {
               if (!m.isSunAboveHorizon || m.shadowLen > SHADOW_CLIP_RADIUS) return;
-              const mx = cx + m.shadowX * scale;
-              const my = cy - m.shadowNorth * scale;
+              const mx = cx + m.shadowX * isoScale;
+              const my = cy - m.shadowNorth * isoScale;
               ctx.fillStyle = '#fef08a';
               ctx.beginPath();
               ctx.arc(mx, my, 2.3 * dpr, 0, Math.PI * 2);
@@ -3491,40 +3615,16 @@
             });
           }
         }
-      } else {
-        const pts = annualData.points;
-        ctx.lineWidth = 2.2 * dpr;
-        for (let i = 0; i < pts.length; i++) {
-          const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
-          if (!p0.isSunAboveHorizon || !p1.isSunAboveHorizon) continue;
-          if (p0.shadowLen > SHADOW_CLIP_RADIUS || p1.shadowLen > SHADOW_CLIP_RADIUS) continue;
-          if ((p1.shadowX - p0.shadowX) ** 2 + (p1.shadowNorth - p0.shadowNorth) ** 2 > 9.0) continue;
-          ctx.strokeStyle = SEASON_HEX[p0.seasonIndex];
-          ctx.beginPath();
-          ctx.moveTo(cx + p0.shadowX * scale, cy - p0.shadowNorth * scale);
-          ctx.lineTo(cx + p1.shadowX * scale, cy - p1.shadowNorth * scale);
-          ctx.stroke();
-        }
-
-        if (state.showMonthMarkers) {
-          annualData.monthMarkers.forEach(m => {
-            if (!m.isSunAboveHorizon || m.shadowLen > SHADOW_CLIP_RADIUS) return;
-            ctx.fillStyle = SEASON_HEX[m.seasonIndex];
-            ctx.beginPath();
-            ctx.arc(cx + m.shadowX * scale, cy - m.shadowNorth * scale, 2.5 * dpr, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        }
       }
 
       if (curPt.isSunAboveHorizon) {
-        const tx = cx + curPt.shadowX * scale, ty = cy - curPt.shadowNorth * scale;
+        const tx = cx + curPt.shadowX * isoScale, ty = cy - curPt.shadowNorth * isoScale;
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2 * dpr;
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
 
         if (state.simMode === 'sundial' && state.enablePenumbra) {
-          const blurPx = Math.max(3.5 * dpr, curPt.penumbraWidthMeters * scale);
+          const blurPx = Math.max(3.5 * dpr, curPt.penumbraWidthMeters * isoScale);
           ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
           ctx.beginPath(); ctx.arc(tx, ty, blurPx, 0, Math.PI * 2); ctx.fill();
         }
