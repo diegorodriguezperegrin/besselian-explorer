@@ -34,7 +34,7 @@
   <script src="cosmos_i18n.js"></script>
   <script src="cosmos_fullscreen.js" defer></script>
   <script src="cosmos_ephemeris.js"></script>
-  <script src="analema_engine.js?v=20261221_v4"></script>
+  <script src="analema_engine.js?v=20261221_v5"></script>
 
   <style>
     /* =========================================================================
@@ -540,6 +540,65 @@
       outline-offset: -1px;
     }
 
+    /* Selector compacto Gnomon único / Reloj inverso dentro de Reloj de sol */
+    .sundial-type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 2px;
+      margin-bottom: 6px;
+    }
+
+    .sundial-type-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 24px;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-heading);
+      font-size: 0.69rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: var(--transition-smooth);
+    }
+
+    .sundial-type-btn:hover { color: var(--text-primary); }
+
+    .sundial-type-btn.active {
+      background: rgba(251, 146, 60, 0.2);
+      border-color: rgba(251, 146, 60, 0.55);
+      color: #fdba74;
+    }
+
+    .leg-bullseye {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #0f172a 0 38%, #f8fafc 42% 100%);
+      border: 1px solid #fbbf24;
+    }
+
+    .sundial-type-note {
+      margin-top: 4px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(251, 146, 60, 0.12);
+      border: 1px solid rgba(251, 146, 60, 0.32);
+      color: #fed7aa;
+      font-size: 0.62rem;
+      line-height: 1.25;
+      text-align: center;
+    }
+
     .sundial-quick-dates {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -592,6 +651,8 @@
     #gnomon-legend-analemma[hidden],
     #gnomon-legend-sundial[hidden],
     #gnomon-legend-residual[hidden],
+    #gnomon-legend-inverted[hidden],
+    #sundial-type-note[hidden],
     #analemma-slider-wrap[hidden],
     #sundial-slider-wrap[hidden],
     #dock-clock-wrap[hidden],
@@ -1189,6 +1250,10 @@
       </div>
 
       <div id="mode-params-sundial" hidden>
+        <div class="sundial-type-switch" role="group" aria-label="Tipo de reloj de sol">
+          <button type="button" id="btnSundialGnomon" class="sundial-type-btn active" aria-pressed="true" data-i18n="sundialTypeGnomon">Gnomon único</button>
+          <button type="button" id="btnSundialInverted" class="sundial-type-btn" aria-pressed="false" data-i18n="sundialTypeInverted">Reloj inverso</button>
+        </div>
         <div class="slider-row">
           <input id="sundialDaySlider" type="range" min="0" max="364" step="1" value="0" class="ana-slider" aria-label="Día del año">
         </div>
@@ -1199,6 +1264,7 @@
           <button type="button" id="btnSeason3" class="quick-date-chip" data-season-idx="3">21 Dic</button>
         </div>
         <div id="season-instant-note" class="season-instant-note" hidden></div>
+        <div id="sundial-type-note" class="sundial-type-note" hidden data-i18n="invertedIntertropicalNote">Zona intertropical: corona válida solo cuando el Sol culmina al mismo lado del cenit</div>
       </div>
     </div>
 
@@ -1387,6 +1453,10 @@
               <div class="eot-legend" id="gnomon-legend-residual" hidden style="margin-bottom: 0;">
                 <span class="eot-legend-item"><span class="leg-line rose-dash"></span><span data-i18n="legIdealLine">Ideal</span></span>
                 <span class="eot-legend-item"><span class="leg-line amber"></span><span data-i18n="legRealCurve">Real</span></span>
+              </div>
+              <div class="eot-legend" id="gnomon-legend-inverted" hidden style="margin-bottom: 0;">
+                <span class="eot-legend-item"><span class="leg-bullseye"></span><span data-i18n="legBullseye">Diana ◉</span></span>
+                <span class="eot-legend-item"><span class="leg-line amber"></span><span data-i18n="legRodShadows">Varillas HSV</span></span>
               </div>
               <div class="gnomon-subswitch" id="gnomon-subswitch" hidden role="group" aria-label="Vista 2D Gnomon">
                 <button type="button" id="btnGnomonPlan" class="gnomon-subbtn active" data-i18n="gnomonViewPlan">Planta</button>
@@ -1579,6 +1649,14 @@
         canvasNoonTangent: "Mediodía",
         eqCrossingsLabel: "Cruce: {list}",
         chkPenumbra: "Penumbra 0.53° (disco solar)",
+        sundialTypeGnomon: "Gnomon único",
+        sundialTypeInverted: "Reloj inverso",
+        legBullseye: "Diana ◉",
+        legRodShadows: "Varillas HSV",
+        telActiveRod: "Varilla HSV",
+        rodLabel: "Varilla {h}h",
+        rodBetweenLabel: "Entre {a}h–{b}h",
+        invertedIntertropicalNote: "Zona intertropical: corona válida solo cuando el Sol culmina al mismo lado del cenit",
         legIdealLine: "Ideal",
         legRealCurve: "Real",
         telEqDec: "Declinación δ",
@@ -1738,6 +1816,14 @@
         canvasNoonTangent: "Migdia",
         eqCrossingsLabel: "Creuament: {list}",
         chkPenumbra: "Penombra 0.53° (disc solar)",
+        sundialTypeGnomon: "Gnòmon únic",
+        sundialTypeInverted: "Rellotge invers",
+        legBullseye: "Diana ◉",
+        legRodShadows: "Varetes HSV",
+        telActiveRod: "Vareta HSV",
+        rodLabel: "Vareta {h}h",
+        rodBetweenLabel: "Entre {a}h–{b}h",
+        invertedIntertropicalNote: "Zona intertropical: corona vàlida només quan el Sol culmina al mateix costat del zenit",
         legIdealLine: "Ideal",
         legRealCurve: "Real",
         telEqDec: "Declinació δ",
@@ -1897,6 +1983,14 @@
         canvasNoonTangent: "Noon",
         eqCrossingsLabel: "Crossing: {list}",
         chkPenumbra: "0.53° penumbra (solar disk)",
+        sundialTypeGnomon: "Single gnomon",
+        sundialTypeInverted: "Inverted dial",
+        legBullseye: "Bullseye ◉",
+        legRodShadows: "TST rods",
+        telActiveRod: "Active rod",
+        rodLabel: "Rod {h}h",
+        rodBetweenLabel: "Between {a}h–{b}h",
+        invertedIntertropicalNote: "Intertropical zone: crown valid only when Sun culminates on one side of zenith",
         legIdealLine: "Ideal",
         legRealCurve: "Real",
         telEqDec: "Declination δ",
@@ -2051,6 +2145,7 @@
       enablePenumbra: true,
       gnomonView: 'plan', // 'plan' | 'residual'
       gnomonNsScale: 1, // 1 | 20 | 100
+      sundialType: 'gnomon', // 'gnomon' | 'inverted'
       isPlaying: true,
       speedIdx: 2, // 2x
       loop: true,
@@ -2067,7 +2162,16 @@
     let diurnalData = null;
     let sundialRefCacheKey = '';
     let sundialRefData = null;
+    let invertedSundialCacheKey = '';
+    let invertedSundialData = null;
+    let lastInvertedProj = null;
+    let invertedBadgeSprites = {};
+    let bullseyeGlowMesh = null;
     let currentYearSeasons = [];
+
+    function isInvertedSundialActive() {
+      return state.simMode === 'sundial' && state.sundialType === 'inverted';
+    }
 
     function isRealEarthActive() {
       return state.activeOrbitPreset === 'earth';
@@ -2462,7 +2566,11 @@
     const groundMonthMarkersGroup = new THREE.Group();
     const groundSundialRefGroup = new THREE.Group();
     const groundCurrentDiurnalGroup = new THREE.Group();
-    scene.add(groundAnalemmaGroup, groundMonthMarkersGroup, groundSundialRefGroup, groundCurrentDiurnalGroup);
+    const invertedSundialGroup = new THREE.Group();
+    const invertedShadowsGroup = new THREE.Group();
+    invertedSundialGroup.visible = false;
+    invertedShadowsGroup.visible = false;
+    scene.add(groundAnalemmaGroup, groundMonthMarkersGroup, groundSundialRefGroup, groundCurrentDiurnalGroup, invertedSundialGroup, invertedShadowsGroup);
 
     // Sol verdadero
     const sunMesh = new THREE.Mesh(
@@ -2704,7 +2812,7 @@
       gnomon.position.y = gnomonSceneH / 2;
       gnomonTip.scale.setScalar(gRadScale);
       gnomonTip.position.y = gnomonSceneH;
-      celestialSphereGroup.position.y = gnomonSceneH;
+      celestialSphereGroup.position.y = isInvertedSundialActive() ? 0 : gnomonSceneH;
       guidePostsGroup.scale.y = gnomonSceneH;
 
       rebuildGroundRings();
@@ -3326,10 +3434,293 @@
       }
     }
 
+    function createHourBadgeSprite(text, isActive) {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.beginPath();
+      ctx.arc(48, 48, 42, 0, Math.PI * 2);
+      ctx.fillStyle = isActive ? '#fef08a' : '#f8fafc';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = isActive ? '#d97706' : '#7c2d12';
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = "800 42px 'Outfit', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(text), 48, 50);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.scale.set(0.56, 0.56, 1);
+      sp.userData = { canvas: c, texture: tex, text: String(text), isActive: Boolean(isActive) };
+      return sp;
+    }
+
+    function setHourBadgeActive(sp, isActive) {
+      if (!sp || !sp.userData || sp.userData.isActive === Boolean(isActive)) return;
+      sp.userData.isActive = Boolean(isActive);
+      const { canvas, texture, text } = sp.userData;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
+      ctx.arc(48, 48, 42, 0, Math.PI * 2);
+      ctx.fillStyle = isActive ? '#fef08a' : '#f8fafc';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = isActive ? '#d97706' : '#7c2d12';
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = "800 42px 'Outfit', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 48, 50);
+      texture.needsUpdate = true;
+      sp.scale.setScalar(isActive ? 0.68 : 0.56);
+    }
+
+    function rebuildInvertedSundialGeometry() {
+      if (!isInvertedSundialActive()) return;
+      const key = [
+        currentPlatformRadiusMeters,
+        state.latDeg.toFixed(2),
+        state.obliquityDeg.toFixed(2)
+      ].join('|');
+
+      if (key === invertedSundialCacheKey && invertedSundialData) return;
+      invertedSundialCacheKey = key;
+
+      invertedSundialData = AE.computeInvertedSundial(getParams(), getObs());
+      disposeGroup(invertedSundialGroup);
+      invertedBadgeSprites = {};
+      bullseyeGlowMesh = null;
+
+      // Diana central ◉ en el origen (0, 0, 0)
+      const whiteRingGeo = new THREE.RingGeometry(0.16, 0.34, 36);
+      whiteRingGeo.rotateX(-Math.PI / 2);
+      const whiteRing = new THREE.Mesh(whiteRingGeo, new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide }));
+      whiteRing.position.y = 0.015;
+      invertedSundialGroup.add(whiteRing);
+
+      const darkCenterGeo = new THREE.CircleGeometry(0.155, 28);
+      darkCenterGeo.rotateX(-Math.PI / 2);
+      const darkCenter = new THREE.Mesh(darkCenterGeo, new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide }));
+      darkCenter.position.y = 0.016;
+      invertedSundialGroup.add(darkCenter);
+
+      const glowGeo = new THREE.RingGeometry(0.35, 0.50, 36);
+      glowGeo.rotateX(-Math.PI / 2);
+      bullseyeGlowMesh = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.0, side: THREE.DoubleSide }));
+      bullseyeGlowMesh.position.y = 0.018;
+      invertedSundialGroup.add(bullseyeGlowMesh);
+
+      const rods = invertedSundialData.rods;
+      if (!rods.length) return;
+
+      // Arco semicircular terracota conectando las bases de las varillas
+      const archCurvePts = rods.map(r => new THREE.Vector3(r.base.x * sceneScale, 0.06, r.base.z * sceneScale));
+      if (archCurvePts.length >= 2) {
+        const archCurve = new THREE.CatmullRomCurve3(archCurvePts);
+        const archTube = new THREE.Mesh(
+          new THREE.TubeGeometry(archCurve, 48, 0.095, 10, false),
+          new THREE.MeshStandardMaterial({ color: 0xb43b12, roughness: 0.45, metalness: 0.25 })
+        );
+        archTube.castShadow = true;
+        archTube.receiveShadow = true;
+        invertedSundialGroup.add(archTube);
+      }
+
+      // 11 varillas inclinadas en los planos horarios HSV 7..17
+      const upVec = new THREE.Vector3(0, 1, 0);
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0xd95f18, roughness: 0.32, metalness: 0.55 });
+      rods.forEach(rod => {
+        const lenScene = rod.length * sceneScale;
+        const baseV = new THREE.Vector3(rod.base.x * sceneScale, 0, rod.base.z * sceneScale);
+        const dirV = new THREE.Vector3(rod.dir.x, rod.dir.y, rod.dir.z).normalize();
+        const midV = baseV.clone().addScaledVector(dirV, lenScene * 0.5);
+
+        const rodMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.036, 0.056, lenScene, 12),
+          rodMat.clone()
+        );
+        rodMesh.position.copy(midV);
+        rodMesh.quaternion.setFromUnitVectors(upVec, dirV);
+        rodMesh.castShadow = true;
+        rodMesh.receiveShadow = true;
+        invertedSundialGroup.add(rodMesh);
+
+        const badge = createHourBadgeSprite(rod.hour, false);
+        badge.position.set(rod.badgePos.x * sceneScale, Math.max(0.26, rod.badgePos.y * sceneScale), rod.badgePos.z * sceneScale);
+        invertedSundialGroup.add(badge);
+        invertedBadgeSprites[rod.hour] = badge;
+      });
+    }
+
+    function updateInvertedSundialShadows(pt) {
+      disposeGroup(invertedShadowsGroup);
+      if (!isInvertedSundialActive() || !invertedSundialData) {
+        lastInvertedProj = null;
+        return;
+      }
+
+      const proj = AE.projectInvertedSundialShadows(invertedSundialData, pt, currentClipRadiusMeters);
+      lastInvertedProj = proj;
+
+      if (bullseyeGlowMesh && bullseyeGlowMesh.material) {
+        bullseyeGlowMesh.material.opacity = proj.activeHour !== null ? 0.85 : 0.0;
+      }
+      Object.keys(invertedBadgeSprites).forEach(hKey => {
+        const hNum = Number(hKey);
+        setHourBadgeActive(invertedBadgeSprites[hKey], proj.activeHour === hNum);
+      });
+
+      if (!proj.isSunAboveHorizon || !proj.shadows.length) return;
+
+      const normalPos = [];
+      const activePos = [];
+      proj.shadows.forEach(sh => {
+        const seg = clipGroundSegment(sh.baseX, sh.baseZ, sh.tipX, sh.tipZ, currentClipRadiusMeters);
+        if (!seg) return;
+        const target = (proj.activeHour === sh.hour) ? activePos : normalPos;
+        target.push(seg[0] * sceneScale, 0.017, seg[1] * sceneScale, seg[2] * sceneScale, 0.017, seg[3] * sceneScale);
+      });
+
+      if (normalPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(normalPos, 3));
+        invertedShadowsGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.58 })));
+      }
+      if (activePos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(activePos, 3));
+        invertedShadowsGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 1.0 })));
+      }
+    }
+
+    function drawInvertedSundialPlot(curPt, sz) {
+      if (!invertedSundialData) return;
+      const { w, h, dpr } = sz;
+      const ctx = gnomonCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const isoScale = Math.min(w, h) / (currentPlatformRadiusMeters * 2.08);
+
+      // Anillos métricos
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.42)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.font = `${8.0 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      [2, 4, 6, 8, 10].forEach(r => {
+        ctx.beginPath(); ctx.arc(cx, cy, r * isoScale, 0, Math.PI * 2); ctx.stroke();
+        if (r === 4 || r === 8) ctx.fillText(`${r}m`, cx + r * isoScale + 2 * dpr, cy - 2 * dpr);
+      });
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.5)';
+      ctx.beginPath(); ctx.arc(cx, cy, currentPlatformRadiusMeters * isoScale, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.4)';
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+      // Etiquetas cardinales
+      ctx.font = `700 ${9.5 * dpr}px 'Outfit', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f87171'; ctx.fillText(t('canvasNorth'), cx, 11 * dpr);
+      ctx.fillStyle = '#94a3b8'; ctx.fillText(t('canvasSouth'), cx, h - 10 * dpr);
+      ctx.fillStyle = '#60a5fa'; ctx.fillText(t('canvasEast'), w - 24 * dpr, cy - 10 * dpr);
+      ctx.fillStyle = '#f59e0b'; ctx.fillText(t('canvasWest'), 26 * dpr, cy - 10 * dpr);
+
+      const rods = invertedSundialData.rods;
+      // Arco base terracota
+      if (rods.length >= 2) {
+        ctx.strokeStyle = '#c2410c';
+        ctx.lineWidth = 3.2 * dpr;
+        ctx.beginPath();
+        rods.forEach((r, i) => {
+          const rx = cx + r.base.x * isoScale;
+          const ry = cy + r.base.z * isoScale;
+          if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+        });
+        ctx.stroke();
+      }
+
+      // Sombras proyectadas de todas las varillas
+      const proj = lastInvertedProj;
+      if (proj && proj.isSunAboveHorizon && proj.shadows.length) {
+        proj.shadows.forEach(sh => {
+          const seg = clipGroundSegment(sh.baseX, sh.baseZ, sh.tipX, sh.tipZ, currentClipRadiusMeters);
+          if (!seg) return;
+          const isActive = proj.activeHour === sh.hour;
+          ctx.strokeStyle = isActive ? '#fbbf24' : 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = (isActive ? 2.4 : 1.15) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(cx + seg[0] * isoScale, cy + seg[1] * isoScale);
+          ctx.lineTo(cx + seg[2] * isoScale, cy + seg[3] * isoScale);
+          ctx.stroke();
+        });
+      }
+
+      // Bases numeradas en el arco
+      ctx.font = `700 ${6.5 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      rods.forEach(r => {
+        const isActive = proj && proj.activeHour === r.hour;
+        const rx = cx + r.base.x * isoScale;
+        const ry = cy + r.base.z * isoScale;
+        ctx.fillStyle = isActive ? '#fef08a' : '#f8fafc';
+        ctx.strokeStyle = isActive ? '#d97706' : '#7c2d12';
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath(); ctx.arc(rx, ry, (isActive ? 5.6 : 4.2) * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (isActive || r.hour === 7 || r.hour === 10 || r.hour === 12 || r.hour === 14 || r.hour === 17) {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(String(r.hour), rx, ry + 0.4 * dpr);
+        }
+      });
+
+      // Diana central ◉
+      if (proj && proj.activeHour !== null) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.arc(cx, cy, 7.2 * dpr, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(cx, cy, 4.6 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(cx, cy, 2.2 * dpr, 0, Math.PI * 2); ctx.fill();
+
+      // Lectura activa abajo a la izquierda
+      ctx.font = `600 ${7.2 * dpr}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = proj && proj.activeHour !== null ? '#fde047' : '#cbd5e1';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(formatActiveRodStatus(curPt, proj), 6 * dpr, h - 5 * dpr);
+    }
+
+    function formatActiveRodStatus(pt, proj) {
+      if (!pt || !pt.isSunAboveHorizon || !proj || !proj.isSunAboveHorizon) return t('belowHorizon');
+      if (proj.activeHour !== null) {
+        return t('rodLabel').replace('{h}', String(proj.activeHour));
+      }
+      const tstH = pt.trueSolarHour;
+      const lo = Math.floor(tstH);
+      const hi = (lo + 1) % 24;
+      if (tstH >= 7 && tstH <= 17) {
+        return t('rodBetweenLabel').replace('{a}', String(lo)).replace('{b}', String(hi));
+      }
+      return t('rodLabel').replace('{h}', String(proj.closestHour !== null ? proj.closestHour : '—'));
+    }
+
     function drawGnomonPlot(curPt) {
       if (!isEotVisible() || state.activeTab !== 'gnomon') return;
       const sz = syncCanvasSize(gnomonCanvas);
       if (!sz || !annualData) return;
+      if (isInvertedSundialActive()) {
+        drawInvertedSundialPlot(curPt, sz);
+        return;
+      }
       if (state.simMode === 'sundial' && state.gnomonView === 'residual') {
         drawGnomonResidualPlot(curPt, sz);
         return;
@@ -3773,24 +4164,33 @@
      * ============================================================================ */
     function updateScene() {
       const isSundial = state.simMode === 'sundial';
-      const isResidual = isSundial && state.gnomonView === 'residual';
+      const isInverted = isInvertedSundialActive();
+      const isResidual = isSundial && !isInverted && state.gnomonView === 'residual';
       const realEarth = isRealEarthActive();
       const dim = getActiveDaysInYear();
       rebuildAnnualGeometry();
       if (isSundial) {
         rebuildSundialRefGeometry();
         rebuildDiurnalGeometry();
+        if (isInverted) rebuildInvertedSundialGeometry();
       }
 
-      // Escena 3D 100% física a escala real 1x
-      skyAnalemmaGroup.visible = !isSundial || state.showAnalemmaRef;
-      groundAnalemmaGroup.visible = !isSundial || state.showAnalemmaRef;
+      // Escena 3D 100% física
+      celestialSphereGroup.position.y = isInverted ? 0 : gnomonSceneH;
+      gnomon.visible = !isInverted;
+      gnomonTip.visible = !isInverted;
+      guidePostsGroup.visible = !isInverted;
+      invertedSundialGroup.visible = isInverted;
+      invertedShadowsGroup.visible = isInverted;
+
+      skyAnalemmaGroup.visible = !isSundial || (!isInverted && state.showAnalemmaRef);
+      groundAnalemmaGroup.visible = !isSundial || (!isInverted && state.showAnalemmaRef);
       skyMonthMarkersGroup.visible = !isSundial && state.showMonthMarkers;
       groundMonthMarkersGroup.visible = !isSundial && state.showMonthMarkers;
       diurnalArcsGroup.visible = state.showDiurnalArcs;
       skyCurrentDiurnalGroup.visible = isSundial;
-      groundCurrentDiurnalGroup.visible = isSundial;
-      groundSundialRefGroup.visible = isSundial && state.showDiurnalArcs;
+      groundCurrentDiurnalGroup.visible = isSundial && !isInverted;
+      groundSundialRefGroup.visible = isSundial && !isInverted && state.showDiurnalArcs;
 
       const obs = getObs();
       const dayInt = Math.floor(state.dayOfYear);
@@ -3828,39 +4228,57 @@
         eotArcLine.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
       }
 
-      const canShowShadow = pt.isSunAboveHorizon && pt.shadowLen <= currentClipRadiusMeters + 0.15 / sceneScale;
-      if (pt.isSunAboveHorizon) {
-        const clampedLenM = Math.min(pt.shadowLen, currentClipRadiusMeters + 0.5 / sceneScale);
-        const sx = -clampedLenM * Math.sin(pt.azimuthRad) * sceneScale;
-        const sz = clampedLenM * Math.cos(pt.azimuthRad) * sceneScale;
-        const sy = pt.shadowLen > clampedLenM
-          ? Math.max(0.0, gnomonSceneH - clampedLenM * sceneScale * Math.tan(pt.apparentAltRad))
-          : 0.0;
-
-        // Único rayo recto exacto: Sol (esfera centrada en nodus) -> punta del gnomon -> extremo de la sombra
-        const rayAttr = sunRayLine.geometry.attributes.position;
-        rayAttr.setXYZ(0, pt.domePos.x, gnomonSceneH + pt.domePos.y, pt.domePos.z);
-        rayAttr.setXYZ(1, 0, gnomonSceneH, 0);
-        rayAttr.setXYZ(2, sx, sy, sz);
-        rayAttr.needsUpdate = true;
-        sunRayLine.computeLineDistances();
-        sunRayLine.visible = true;
-
-        const svAttr = shadowVecLine.geometry.attributes.position;
-        svAttr.setXYZ(0, 0, 0.018, 0);
-        svAttr.setXYZ(1, sx, 0.018, sz);
-        svAttr.needsUpdate = true;
-        shadowVecLine.visible = true;
-
-        shadowTipGroup.position.set(sx, 0.02, sz);
-        const pScale = Math.max(0.5, Math.min(2.6, pt.penumbraWidthMeters * sceneScale * 10));
-        penumbraDisk.scale.set(pScale, pScale, 1);
-        penumbraDisk.visible = !isSundial || state.enablePenumbra;
-        shadowTipGroup.visible = canShowShadow;
-      } else {
-        sunRayLine.visible = false;
+      if (isInverted) {
+        updateInvertedSundialShadows(pt);
         shadowVecLine.visible = false;
         shadowTipGroup.visible = false;
+        if (pt.isSunAboveHorizon) {
+          const rayAttr = sunRayLine.geometry.attributes.position;
+          rayAttr.setXYZ(0, pt.domePos.x, pt.domePos.y, pt.domePos.z);
+          rayAttr.setXYZ(1, pt.domePos.x * 0.5, pt.domePos.y * 0.5, pt.domePos.z * 0.5);
+          rayAttr.setXYZ(2, 0, 0.015, 0);
+          rayAttr.needsUpdate = true;
+          sunRayLine.computeLineDistances();
+          sunRayLine.visible = true;
+        } else {
+          sunRayLine.visible = false;
+        }
+      } else {
+        updateInvertedSundialShadows(null);
+        const canShowShadow = pt.isSunAboveHorizon && pt.shadowLen <= currentClipRadiusMeters + 0.15 / sceneScale;
+        if (pt.isSunAboveHorizon) {
+          const clampedLenM = Math.min(pt.shadowLen, currentClipRadiusMeters + 0.5 / sceneScale);
+          const sx = -clampedLenM * Math.sin(pt.azimuthRad) * sceneScale;
+          const sz = clampedLenM * Math.cos(pt.azimuthRad) * sceneScale;
+          const sy = pt.shadowLen > clampedLenM
+            ? Math.max(0.0, gnomonSceneH - clampedLenM * sceneScale * Math.tan(pt.apparentAltRad))
+            : 0.0;
+
+          // Único rayo recto exacto: Sol (esfera centrada en nodus) -> punta del gnomon -> extremo de la sombra
+          const rayAttr = sunRayLine.geometry.attributes.position;
+          rayAttr.setXYZ(0, pt.domePos.x, gnomonSceneH + pt.domePos.y, pt.domePos.z);
+          rayAttr.setXYZ(1, 0, gnomonSceneH, 0);
+          rayAttr.setXYZ(2, sx, sy, sz);
+          rayAttr.needsUpdate = true;
+          sunRayLine.computeLineDistances();
+          sunRayLine.visible = true;
+
+          const svAttr = shadowVecLine.geometry.attributes.position;
+          svAttr.setXYZ(0, 0, 0.018, 0);
+          svAttr.setXYZ(1, sx, 0.018, sz);
+          svAttr.needsUpdate = true;
+          shadowVecLine.visible = true;
+
+          shadowTipGroup.position.set(sx, 0.02, sz);
+          const pScale = Math.max(0.5, Math.min(2.6, pt.penumbraWidthMeters * sceneScale * 10));
+          penumbraDisk.scale.set(pScale, pScale, 1);
+          penumbraDisk.visible = !isSundial || state.enablePenumbra;
+          shadowTipGroup.visible = canShowShadow;
+        } else {
+          sunRayLine.visible = false;
+          shadowVecLine.visible = false;
+          shadowTipGroup.visible = false;
+        }
       }
 
       const dateStr = AE.formatDateShort(state.dayOfYear, currentLang, realEarth ? state.year : 2026);
@@ -3933,7 +4351,9 @@
           }
           document.getElementById('telEoTVal').textContent = riseSetTxt;
           document.getElementById('telAltAzVal').textContent = `${pt.apparentAltDeg.toFixed(1)}° / ${pt.azimuthDeg.toFixed(0)}°`;
-          document.getElementById('telShadowVal').textContent = pt.isSunAboveHorizon ? `${pt.shadowLen.toFixed(2)} m` : t('belowHorizon');
+          document.getElementById('telShadowVal').textContent = isInverted
+            ? formatActiveRodStatus(pt, lastInvertedProj)
+            : (pt.isSunAboveHorizon ? `${pt.shadowLen.toFixed(2)} m` : t('belowHorizon'));
         }
 
         const sundialHourSlider = document.getElementById('sundialHourSlider');
@@ -4086,7 +4506,8 @@
 
     function syncModeUI() {
       const isSundial = state.simMode === 'sundial';
-      const isResidual = isSundial && state.gnomonView === 'residual';
+      const isInverted = isInvertedSundialActive();
+      const isResidual = isSundial && !isInverted && state.gnomonView === 'residual';
       const btnAna = document.getElementById('btnModeAnalemma');
       const btnSun = document.getElementById('btnModeSundial');
       btnAna.classList.toggle('active', !isSundial);
@@ -4094,16 +4515,28 @@
       btnSun.classList.toggle('active', isSundial);
       btnSun.setAttribute('aria-pressed', isSundial ? 'true' : 'false');
 
+      const btnSG = document.getElementById('btnSundialGnomon');
+      const btnSI = document.getElementById('btnSundialInverted');
+      if (btnSG && btnSI) {
+        btnSG.classList.toggle('active', !isInverted);
+        btnSG.setAttribute('aria-pressed', isInverted ? 'false' : 'true');
+        btnSI.classList.toggle('active', isInverted);
+        btnSI.setAttribute('aria-pressed', isInverted ? 'true' : 'false');
+      }
+
       document.getElementById('analemma-slider-wrap').hidden = isSundial;
       document.getElementById('sundial-slider-wrap').hidden = !isSundial;
       document.getElementById('mode-params-analemma').hidden = isSundial;
       document.getElementById('mode-params-sundial').hidden = !isSundial;
       document.getElementById('dock-clock-wrap').hidden = !isSundial;
 
-      document.getElementById('rowChkPenumbra').style.display = isSundial ? '' : 'none';
-      document.getElementById('rowChkAnalemmaRef').style.display = isSundial ? '' : 'none';
-      document.getElementById('gnomon-subswitch').hidden = !isSundial;
-      document.getElementById('gnomon-ns-scale-bar').hidden = !(isSundial && state.gnomonView === 'plan');
+      const isIntertropical = Math.abs(state.latDeg) <= Math.abs(state.obliquityDeg) + 1.0;
+      document.getElementById('sundial-type-note').hidden = !(isInverted && isIntertropical);
+
+      document.getElementById('rowChkPenumbra').style.display = (isSundial && !isInverted) ? '' : 'none';
+      document.getElementById('rowChkAnalemmaRef').style.display = (isSundial && !isInverted) ? '' : 'none';
+      document.getElementById('gnomon-subswitch').hidden = !isSundial || isInverted;
+      document.getElementById('gnomon-ns-scale-bar').hidden = !(isSundial && !isInverted && state.gnomonView === 'plan');
       document.getElementById('btnGnomonPlan').classList.toggle('active', state.gnomonView === 'plan');
       document.getElementById('btnGnomonResidual').classList.toggle('active', state.gnomonView === 'residual');
       document.querySelectorAll('.gnomon-ns-btn').forEach(btn => {
@@ -4111,14 +4544,15 @@
       });
 
       document.getElementById('gnomon-legend-analemma').hidden = isSundial;
-      document.getElementById('gnomon-legend-sundial').hidden = !isSundial || isResidual;
+      document.getElementById('gnomon-legend-sundial').hidden = !isSundial || isInverted || isResidual;
       document.getElementById('gnomon-legend-residual').hidden = !isResidual;
+      document.getElementById('gnomon-legend-inverted').hidden = !isInverted;
 
       document.getElementById('lblChkDiurnalArcs').textContent = t(isSundial ? 'chkDiurnalArcsSundial' : 'chkDiurnalArcs');
       document.getElementById('lblChkMonthMarkers').textContent = t(isSundial ? 'chkHourMarkers' : 'chkMonthMarkers');
       document.getElementById('telCell1Lbl').textContent = t(isResidual ? 'telEqDec' : (isSundial ? 'telSunriseSunset' : 'telEoT'));
       document.getElementById('telCell2Lbl').textContent = t(isResidual ? 'telEqRefr' : 'telAltAz');
-      document.getElementById('telCell3Lbl').textContent = t(isResidual ? 'telEqDeltaY' : 'telShadow');
+      document.getElementById('telCell3Lbl').textContent = t(isInverted ? 'telActiveRod' : (isResidual ? 'telEqDeltaY' : 'telShadow'));
 
       const prevBtn = document.getElementById('btn-prev-event');
       const nextBtn = document.getElementById('btn-next-event');
@@ -4222,8 +4656,18 @@
       updateScene();
     }
 
+    function setSundialType(type) {
+      if (type !== 'gnomon' && type !== 'inverted') return;
+      state.sundialType = type;
+      invertedSundialCacheKey = '';
+      syncModeUI();
+      updateScene();
+    }
+
     document.getElementById('btnModeAnalemma').addEventListener('click', () => setSimMode('analemma'));
     document.getElementById('btnModeSundial').addEventListener('click', () => setSimMode('sundial'));
+    document.getElementById('btnSundialGnomon').addEventListener('click', () => setSundialType('gnomon'));
+    document.getElementById('btnSundialInverted').addEventListener('click', () => setSundialType('inverted'));
 
     document.getElementById('playBtn').addEventListener('click', () => {
       state.isPlaying = !state.isPlaying;

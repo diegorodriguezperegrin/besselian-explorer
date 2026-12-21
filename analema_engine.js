@@ -982,6 +982,190 @@
     return `${sign}${m}m ${String(s).padStart(2, '0')}s`;
   }
 
+  /**
+   * Calcula la geometría 3D exacta del reloj de sol inverso de varillas (en HSV 7..17).
+   * La diana central (◉) está en (0, 0, 0). Cada varilla nace en el arco semicircular
+   * del lado opuesto al polo elevado (Sur en HN, Norte en HS) y asciende dentro de su
+   * plano horario P_H hasta interceptar el rayo del solsticio de verano.
+   */
+  function computeInvertedSundial(params, obs, options) {
+    const p = params || PRESETS.earth;
+    const o = obs || {};
+    const opt = options || {};
+    const latDeg = clamp(o.latDeg !== undefined ? Number(o.latDeg) : 41.54, -85, 85);
+    const phi = latDeg * RAD;
+    const epsDeg = clamp(Math.abs(p.obliquityDeg !== undefined ? Number(p.obliquityDeg) : 23.4393), 0, 45);
+    const epsRad = epsDeg * RAD;
+    const hemi = latDeg >= 0 ? 1 : -1;
+    const decSum = hemi * epsRad;
+    const isIntertropical = Math.abs(latDeg) <= epsDeg + 1.0;
+
+    // Radio del arco adaptado para que la varilla central (~12h) alcance ~6.6 m en latitudes medias
+    const sumNoonAltDeg = clamp(90 - Math.max(26, Math.abs(latDeg)) + epsDeg, 15, 84);
+    const arcRadius = opt.arcRadius !== undefined
+      ? Number(opt.arcRadius)
+      : clamp(6.6 / Math.max(1.2, Math.tan(sumNoonAltDeg * RAD)), 1.15, 2.35);
+
+    const maxRodLen = opt.maxRodLen !== undefined ? Number(opt.maxRodLen) : 7.4;
+    const rods = [];
+
+    for (let hr = 7; hr <= 17; hr++) {
+      const hourAngleDeg = (hr - 12) * 15;
+      const H = hourAngleDeg * RAD;
+
+      // Normal al plano horario P_H en Three.js (+X Este, +Y Cenit, +Z Sur)
+      const nx = Math.cos(H);
+      const ny = Math.cos(phi) * Math.sin(H);
+      const nz = Math.sin(phi) * Math.sin(H);
+
+      // Dirección horizontal del radio base en el semicírculo hemi*Z > 0
+      let bx = -hemi * Math.sin(phi) * Math.sin(H);
+      let bz = hemi * Math.cos(H);
+      const bl = Math.hypot(bx, bz);
+      if (bl < 1e-6) continue;
+      bx /= bl;
+      bz /= bl;
+
+      const base = { x: arcRadius * bx, y: 0, z: arcRadius * bz };
+
+      // Vector unitario de máxima pendiente dentro de P_H (n × b_hat, con y > 0)
+      let dx = ny * bz;
+      let dy = nz * bx - nx * bz;
+      let dz = -ny * bx;
+      if (dy < 0) {
+        dx = -dx;
+        dy = -dy;
+        dz = -dz;
+      }
+      const dl = Math.hypot(dx, dy, dz);
+      if (dl < 1e-9) continue;
+      dx /= dl;
+      dy /= dl;
+      dz /= dl;
+
+      // Vector solar unitario en el solsticio de verano local
+      const sx = -Math.cos(decSum) * Math.sin(H);
+      const sy = Math.sin(phi) * Math.sin(decSum) + Math.cos(phi) * Math.cos(decSum) * Math.cos(H);
+      const sz = -Math.cos(phi) * Math.sin(decSum) + Math.sin(phi) * Math.cos(decSum) * Math.cos(H);
+
+      // Expresión exacta en la base ortonormal (b_hat, d) de P_H
+      const a = bx * sx + bz * sz;
+      const c = dx * sx + dy * sy + dz * sz;
+      const rawLen = (a > 0.08 && c > 0) ? (arcRadius * c / a) * 1.04 : maxRodLen;
+      const length = clamp(rawLen, 0.9, maxRodLen);
+
+      const tip = {
+        x: base.x + length * dx,
+        y: length * dy,
+        z: base.z + length * dz
+      };
+      const badgeDist = Math.min(length * 0.24, 0.72);
+      const badgePos = {
+        x: base.x + badgeDist * dx,
+        y: badgeDist * dy,
+        z: base.z + badgeDist * dz
+      };
+
+      let azimuthRad = Math.atan2(bx, -bz);
+      if (azimuthRad < 0) azimuthRad += 2 * Math.PI;
+
+      rods.push({
+        hour: hr,
+        hourAngleDeg,
+        base,
+        tip,
+        dir: { x: dx, y: dy, z: dz },
+        length,
+        badgePos,
+        azimuthRad
+      });
+    }
+
+    return {
+      arcRadius,
+      hemi,
+      isIntertropical,
+      rods
+    };
+  }
+
+  /**
+   * Proyecta las sombras exactas de todas las varillas del reloj inverso sobre y = 0
+   * e identifica qué varilla cruza la diana central (0, 0).
+   */
+  function projectInvertedSundialShadows(sundial, pt, clipRadius) {
+    if (!sundial || !sundial.rods || !pt || !pt.isSunAboveHorizon) {
+      return {
+        isSunAboveHorizon: false,
+        activeHour: null,
+        closestHour: null,
+        minDistToOrigin: Infinity,
+        shadows: []
+      };
+    }
+
+    const altRad = pt.apparentAltRad;
+    const azRad = pt.azimuthRad;
+    const cosAlt = Math.cos(altRad);
+    const sx = cosAlt * Math.sin(azRad);
+    const sy = Math.sin(altRad);
+    const sz = -cosAlt * Math.cos(azRad);
+
+    if (sy <= 0.008) {
+      return {
+        isSunAboveHorizon: false,
+        activeHour: null,
+        closestHour: null,
+        minDistToOrigin: Infinity,
+        shadows: []
+      };
+    }
+
+    const shadows = [];
+    let closestHour = null;
+    let minDistToOrigin = Infinity;
+
+    for (let i = 0; i < sundial.rods.length; i++) {
+      const rod = sundial.rods[i];
+      const k = rod.tip.y / sy;
+      const tipX = rod.tip.x - k * sx;
+      const tipZ = rod.tip.z - k * sz;
+
+      const vx = tipX - rod.base.x;
+      const vz = tipZ - rod.base.z;
+      const lenSq = vx * vx + vz * vz;
+      const u = lenSq > 1e-9 ? clamp(-(rod.base.x * vx + rod.base.z * vz) / lenSq, 0, 1) : 0;
+      const distToOrigin = Math.hypot(rod.base.x + u * vx, rod.base.z + u * vz);
+
+      if (distToOrigin < minDistToOrigin) {
+        minDistToOrigin = distToOrigin;
+        closestHour = rod.hour;
+      }
+
+      shadows.push({
+        hour: rod.hour,
+        baseX: rod.base.x,
+        baseZ: rod.base.z,
+        tipX,
+        tipZ,
+        baseNorth: -rod.base.z,
+        tipNorth: -tipZ,
+        distToOrigin,
+        hitFactor: clamp(1 - distToOrigin / 0.24, 0, 1)
+      });
+    }
+
+    const activeHour = minDistToOrigin < 0.22 ? closestHour : null;
+
+    return {
+      isSunAboveHorizon: true,
+      activeHour,
+      closestHour,
+      minDistToOrigin,
+      shadows
+    };
+  }
+
   function getMonthNames(lang) {
     return (lang && MONTH_NAMES[lang]) ? MONTH_NAMES[lang] : MONTH_NAMES.es;
   }
@@ -1020,6 +1204,8 @@
     computeEoTArc,
     computeDiurnalPath,
     computeSundialReferenceCurves,
+    computeInvertedSundial,
+    projectInvertedSundialShadows,
     getSeasonIndex,
     dayToMonthDay,
     formatDateShort,
