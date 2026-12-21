@@ -90,21 +90,71 @@
       gap: 7px;
     }
 
-    .orbit-presets-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
+    .orbit-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
-    .orbit-presets-grid .preset-chip {
-      text-align: center;
-      font-size: 0.75rem;
-      padding: 6px 8px;
+    .orbit-reset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-blue);
+      font-family: var(--font-heading);
+      font-size: 0.64rem;
       font-weight: 600;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .orbit-reset-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      color: #f8fafc;
+    }
+
+    .orbit-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .orbit-switch-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 5px 4px;
+      font-family: var(--font-heading);
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1.15;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .orbit-switch-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .orbit-switch-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.48);
+      color: var(--accent-blue);
     }
 
     .slider-row {
@@ -545,6 +595,7 @@
     #analemma-slider-wrap[hidden],
     #sundial-slider-wrap[hidden],
     #dock-clock-wrap[hidden],
+    #btnResetEarth[hidden],
     #customOrbitBadge[hidden] {
       display: none !important;
     }
@@ -1151,16 +1202,21 @@
       </div>
     </div>
 
-    <div class="section-title">
-      <i class="fa-solid fa-flask" aria-hidden="true"></i>
-      <span data-i18n="secOrbitLab">Laboratorio Orbital</span>
+    <div class="orbit-section-head">
+      <div class="section-title" style="margin: 0;">
+        <i class="fa-solid fa-flask" aria-hidden="true"></i>
+        <span data-i18n="secOrbitLab">Laboratorio Orbital</span>
+      </div>
+      <button type="button" id="btnResetEarth" class="orbit-reset-btn" hidden data-i18n-title="resetEarthTitle" title="Restaurar órbita real de la Tierra">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        <span data-i18n="presetEarth">Tierra</span>
+      </button>
     </div>
 
-    <div class="orbit-presets-grid">
-      <button type="button" data-orbit="earth" class="orbit-preset-btn preset-chip active" data-i18n="presetEarth">Tierra</button>
-      <button type="button" data-orbit="obliquityOnly" class="orbit-preset-btn preset-chip" data-i18n="presetOblOnly">Solo inclinación</button>
-      <button type="button" data-orbit="eccentricityOnly" class="orbit-preset-btn preset-chip" data-i18n="presetEccOnly">Solo excentricidad</button>
-      <button type="button" data-orbit="earth12500" class="orbit-preset-btn preset-chip" data-i18n="preset12500" data-i18n-title="preset12500Title" title="Escenario orbital Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)">Precesión +10.500</button>
+    <div class="orbit-switch" role="group" aria-label="Escenarios orbitales (ninguno = Tierra actual)">
+      <button type="button" data-orbit="obliquityOnly" class="orbit-preset-btn orbit-switch-btn" aria-pressed="false" data-i18n="presetOblOnly">Solo inclinación</button>
+      <button type="button" data-orbit="eccentricityOnly" class="orbit-preset-btn orbit-switch-btn" aria-pressed="false" data-i18n="presetEccOnly">Solo excentricidad</button>
+      <button type="button" data-orbit="earth12500" class="orbit-preset-btn orbit-switch-btn" aria-pressed="false" data-i18n="preset12500" data-i18n-title="preset12500Title" title="Escenario orbital Milankovitch/Laskar a +10.500 años (e≈0,012, ε≈22,6°, λₚ≈103°)">Precesión +10.500</button>
     </div>
 
     <div class="panel-box">
@@ -1486,6 +1542,7 @@
         secSimMode: "Modo de Simulación",
         secOrbitLab: "Laboratorio Orbital",
         presetEarth: "Tierra",
+        resetEarthTitle: "Restaurar órbita real de la Tierra",
         presetOblOnly: "Solo inclinación",
         presetEccOnly: "Solo excentricidad",
         preset12500: "Precesión +10.500",
@@ -1644,6 +1701,7 @@
         secSimMode: "Mode de Simulació",
         secOrbitLab: "Laboratori Orbital",
         presetEarth: "Terra",
+        resetEarthTitle: "Restaurar l'òrbita real de la Terra",
         presetOblOnly: "Només inclinació",
         presetEccOnly: "Només excentricitat",
         preset12500: "Precessió +10.500",
@@ -1802,6 +1860,7 @@
         secSimMode: "Simulation Mode",
         secOrbitLab: "Orbital Lab",
         presetEarth: "Earth",
+        resetEarthTitle: "Restore real Earth orbit",
         presetOblOnly: "Tilt only",
         presetEccOnly: "Eccentricity only",
         preset12500: "Precession +10.5k",
@@ -4240,6 +4299,19 @@
     document.getElementById('chkMonthMarkers').addEventListener('change', (e) => { state.showMonthMarkers = e.target.checked; updateScene(); });
     document.getElementById('chkAnalemmaRef').addEventListener('change', (e) => { state.showAnalemmaRef = e.target.checked; updateScene(); });
 
+    function applyOrbitPreset(presetId) {
+      const p = AE.PRESETS[presetId] || AE.PRESETS.earth;
+      state.activeOrbitPreset = p.id;
+      state.eccentricity = p.eccentricity;
+      state.obliquityDeg = p.obliquityDeg;
+      state.sunPerihelionLonDeg = p.sunPerihelionLonDeg;
+      annualCacheKey = '';
+      diurnalCacheKey = '';
+      syncOrbitUI();
+      syncModeUI();
+      updateScene();
+    }
+
     function syncOrbitUI() {
       document.getElementById('eccSlider').value = state.eccentricity;
       document.getElementById('oblSlider').value = state.obliquityDeg;
@@ -4248,25 +4320,22 @@
       document.getElementById('oblDisplay').textContent = `${state.obliquityDeg.toFixed(1)}°`;
       document.getElementById('periDisplay').textContent = `${Math.round(state.sunPerihelionLonDeg)}°`;
       document.querySelectorAll('.orbit-preset-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.orbit === state.activeOrbitPreset);
+        const isActive = b.dataset.orbit === state.activeOrbitPreset;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
+      const resetBtn = document.getElementById('btnResetEarth');
+      if (resetBtn) resetBtn.hidden = isRealEarthActive();
     }
 
     document.querySelectorAll('.orbit-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const p = AE.PRESETS[btn.dataset.orbit];
-        if (!p) return;
-        state.activeOrbitPreset = p.id;
-        state.eccentricity = p.eccentricity;
-        state.obliquityDeg = p.obliquityDeg;
-        state.sunPerihelionLonDeg = p.sunPerihelionLonDeg;
-        annualCacheKey = '';
-        diurnalCacheKey = '';
-        syncOrbitUI();
-        syncModeUI();
-        updateScene();
+        const id = btn.dataset.orbit;
+        applyOrbitPreset(state.activeOrbitPreset === id ? 'earth' : id);
       });
     });
+
+    document.getElementById('btnResetEarth').addEventListener('click', () => applyOrbitPreset('earth'));
 
     document.getElementById('eccSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.eccentricity = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
     document.getElementById('oblSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.obliquityDeg = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
