@@ -48,6 +48,11 @@
       z-index: var(--z-canvas);
       overflow: hidden;
       background: radial-gradient(circle at 50% 35%, #0c182c 0%, var(--bg-space) 75%);
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     #threeCanvas {
@@ -55,6 +60,11 @@
       height: 100%;
       display: block;
       cursor: grab;
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     #threeCanvas:active {
@@ -2860,8 +2870,8 @@
      * ============================================================================ */
     let camCurrent = { radius: 38.5, theta: AE.RAD * 215, phi: AE.RAD * 63, targetX: 0, targetY: 3.1, targetZ: 0 };
     let camGoal = null;
-    let isDragging3D = false;
-    let prevPointer = { x: 0, y: 0 };
+    const activePointers = new Map();
+    let prevPinchDist = null;
 
     function applyCamera() {
       camCurrent.phi = AE.clamp(camCurrent.phi, 0.04, Math.PI * 0.5 - 0.015);
@@ -2888,21 +2898,53 @@
       }
     }
 
+    function getPinchDistance() {
+      const vals = Array.from(activePointers.values());
+      if (vals.length < 2) return null;
+      return Math.hypot(vals[1].x - vals[0].x, vals[1].y - vals[0].y);
+    }
+
+    function endPointer3D(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        prevPinchDist = null;
+      }
+      try {
+        if (canvas3D.hasPointerCapture && canvas3D.hasPointerCapture(e.pointerId)) {
+          canvas3D.releasePointerCapture(e.pointerId);
+        }
+      } catch (_) {}
+    }
+
     canvas3D.addEventListener('pointerdown', (e) => {
-      isDragging3D = true;
       camGoal = null;
-      prevPointer = { x: e.clientX, y: e.clientY };
-      canvas3D.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas3D.setPointerCapture(e.pointerId); } catch (_) {}
+      prevPinchDist = activePointers.size === 2 ? getPinchDistance() : null;
     });
     canvas3D.addEventListener('pointermove', (e) => {
-      if (!isDragging3D) return;
-      camCurrent.theta -= (e.clientX - prevPointer.x) * 0.007;
-      camCurrent.phi -= (e.clientY - prevPointer.y) * 0.007;
-      applyCamera();
-      prevPointer = { x: e.clientX, y: e.clientY };
+      if (!activePointers.has(e.pointerId)) return;
+      const prev = activePointers.get(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        camCurrent.theta -= (e.clientX - prev.x) * 0.007;
+        camCurrent.phi -= (e.clientY - prev.y) * 0.007;
+        applyCamera();
+      } else if (activePointers.size === 2) {
+        const dist = getPinchDistance();
+        if (prevPinchDist && dist && dist > 1) {
+          camCurrent.radius *= (prevPinchDist / dist);
+          applyCamera();
+        }
+        prevPinchDist = dist;
+      }
     });
-    canvas3D.addEventListener('pointerup', () => { isDragging3D = false; });
-    canvas3D.addEventListener('pointercancel', () => { isDragging3D = false; });
+    canvas3D.addEventListener('pointerup', endPointer3D);
+    canvas3D.addEventListener('pointercancel', endPointer3D);
+    canvas3D.addEventListener('lostpointercapture', endPointer3D);
+    canvas3D.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+    }, { passive: false });
     canvas3D.addEventListener('wheel', (e) => {
       e.preventDefault();
       camGoal = null;
