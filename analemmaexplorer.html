@@ -2761,29 +2761,56 @@
     invertedShadowsGroup.visible = false;
     scene.add(groundAnalemmaGroup, groundMonthMarkersGroup, groundSundialRefGroup, groundCurrentDiurnalGroup, invertedSundialGroup, invertedShadowsGroup);
 
-    // Sol verdadero
+    // Sol verdadero (halo sin depthWrite para no ocultar marcadores cercanos como el arco EoT)
     const sunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.32, 24, 24),
       new THREE.MeshBasicMaterial({ color: 0xffea79 })
     );
     sunMesh.add(new THREE.Mesh(
-      new THREE.SphereGeometry(0.68, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.3 })
+      new THREE.SphereGeometry(0.56, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.28, depthWrite: false })
     ));
     celestialSphereGroup.add(sunMesh);
 
-    // Sol medio + arco EoT
-    const meanSunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.85 })
-    );
-    celestialSphereGroup.add(meanSunMesh);
+    // Sol medio ecuatorial (δ = 0°), proyección a la declinación del día, meridiano δ y arco EoT
+    const meanSunGroup = new THREE.Group();
+    celestialSphereGroup.add(meanSunGroup);
 
-    const eotArcLine = new THREE.Line(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+    const meanEqSunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 18, 18),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false })
     );
-    celestialSphereGroup.add(eotArcLine);
+    meanEqSunMesh.renderOrder = 6;
+    meanEqSunMesh.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.40, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, depthWrite: false })
+    ));
+    meanEqSunMesh.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.33, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.55, depthWrite: false })
+    ));
+    meanSunGroup.add(meanEqSunMesh);
+
+    const meanSunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, depthTest: false, depthWrite: false })
+    );
+    meanSunMesh.renderOrder = 6;
+    meanSunGroup.add(meanSunMesh);
+
+    const meanDecArcLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 0.22, gapSize: 0.16, transparent: true, opacity: 0.65, depthWrite: false })
+    );
+    meanDecArcLine.renderOrder = 5;
+    meanSunGroup.add(meanDecArcLine);
+
+    const eotArcMesh = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false })
+    );
+    eotArcMesh.renderOrder = 7;
+    meanSunGroup.add(eotArcMesh);
 
     // Rayo solar único y estrictamente recto: Sol -> punta del gnomon -> extremo de la sombra
     const sunRayLine = new THREE.Line(
@@ -4419,13 +4446,43 @@
         sunLight.intensity = 1.9;
       }
 
-      meanSunMesh.visible = state.showMeanSun;
-      eotArcLine.visible = state.showMeanSun;
+      meanSunGroup.visible = state.showMeanSun;
       if (state.showMeanSun) {
+        meanEqSunMesh.position.set(pt.meanEqDomePos.x, pt.meanEqDomePos.y, pt.meanEqDomePos.z);
+        meanEqSunMesh.visible = pt.meanEqDomePos.y > -0.35;
+
         meanSunMesh.position.set(pt.meanDomePos.x, pt.meanDomePos.y, pt.meanDomePos.z);
+        meanSunMesh.visible = pt.meanDomePos.y > -0.35;
+
+        // Arco meridiano de declinación (δ = 0° → δ del día) en la hora solar media
+        const decRadNow = ephem.decRad !== undefined ? ephem.decRad : (pt.decDeg * AE.RAD);
+        if (Math.abs(pt.decDeg) > 0.3 && (pt.meanEqDomePos.y > -0.35 || pt.meanDomePos.y > -0.35)) {
+          const latRad = state.latDeg * AE.RAD;
+          const hMeanRad = (pt.meanSolarHour - 12) * 15 * AE.RAD;
+          const decPts = [];
+          const nDec = 16;
+          for (let i = 0; i <= nDec; i++) {
+            const dR = decRadNow * (i / nDec);
+            const hz = AE.equatorialToHorizontal(dR, hMeanRad, latRad, false, DOME_RADIUS);
+            decPts.push(new THREE.Vector3(hz.domePos.x, hz.domePos.y, hz.domePos.z));
+          }
+          meanDecArcLine.geometry.dispose();
+          meanDecArcLine.geometry = new THREE.BufferGeometry().setFromPoints(decPts);
+          meanDecArcLine.computeLineDistances();
+          meanDecArcLine.visible = true;
+        } else {
+          meanDecArcLine.visible = false;
+        }
+
+        // Arco EoT grueso y visible (Sol medio proyectado → Sol verdadero)
         const arcPts = AE.computeEoTArc(ephem, obs, 20).map(v => new THREE.Vector3(v.x, v.y, v.z));
-        eotArcLine.geometry.dispose();
-        eotArcLine.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
+        if (arcPts.length >= 2 && arcPts[0].distanceTo(arcPts[arcPts.length - 1]) > 0.04 && pt.apparentAltDeg > -1.0) {
+          eotArcMesh.geometry.dispose();
+          eotArcMesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 20, 0.055, 8, false);
+          eotArcMesh.visible = true;
+        } else {
+          eotArcMesh.visible = false;
+        }
       }
 
       if (isInverted) {
