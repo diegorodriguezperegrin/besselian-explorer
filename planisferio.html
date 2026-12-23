@@ -437,9 +437,60 @@
 
         #sky-dome-canvas[hidden],
         #sky-dome-3d[hidden],
+        #sky-3d-labels[hidden],
         #sky-3d-map-switch[hidden],
         #sky-3d-attribution[hidden] {
             display: none !important;
+        }
+
+        .sky-3d-labels {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            border-radius: 16px;
+            z-index: 6;
+        }
+
+        .sky-3d-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            white-space: nowrap;
+            pointer-events: none;
+            user-select: none;
+            will-change: transform;
+            line-height: 1.1;
+            text-shadow: 0 1px 3px rgba(4, 7, 17, 0.96), 0 0 6px rgba(4, 7, 17, 0.88);
+        }
+
+        .sky-3d-label.is-const {
+            font: 600 12px/1.1 'Outfit', sans-serif;
+            color: rgba(226, 232, 240, 0.88);
+            letter-spacing: 0.02em;
+        }
+
+        .sky-3d-label.is-star {
+            font: 500 10.5px/1.1 'Plus Jakarta Sans', sans-serif;
+            color: rgba(241, 245, 249, 0.92);
+        }
+
+        .sky-3d-label.is-dso {
+            font: 500 9.5px/1.1 'Plus Jakarta Sans', sans-serif;
+            color: rgba(203, 213, 225, 0.86);
+        }
+
+        .sky-3d-label.is-radiant {
+            font: 600 10.5px/1.1 'Plus Jakarta Sans', sans-serif;
+            color: #38bdf8;
+        }
+
+        .sky-3d-label.is-planet {
+            font: 600 11.5px/1.1 'Outfit', sans-serif;
+        }
+
+        .sky-3d-label.is-body {
+            font: 700 12.5px/1.1 'Outfit', sans-serif;
         }
 
         .sky-map-buttons {
@@ -463,6 +514,17 @@
             background: rgba(56, 189, 248, 0.2);
             border-color: var(--primary);
             color: var(--primary);
+        }
+
+        .sky-map-buttons .ctrl-btn.btn-observer {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            margin-left: 0.15rem;
+        }
+
+        .sky-map-buttons .ctrl-btn.btn-observer.active i {
+            color: #ef4444;
         }
 
         .sky-3d-attribution {
@@ -1089,6 +1151,7 @@
                 <div class="dome-wrapper" id="dome-wrapper">
                     <canvas id="sky-dome-canvas"></canvas>
                     <canvas id="sky-dome-3d" hidden></canvas>
+                    <div class="sky-3d-labels" id="sky-3d-labels" aria-hidden="true" hidden></div>
                     <div class="sky-view-controls" role="group" aria-label="Modo de visualización">
                         <div class="sky-segmented" id="sky-dim-switch">
                             <button type="button" class="ctrl-btn active" id="btn-view-2d" onclick="setSkyViewMode('2d')" aria-pressed="true">2D</button>
@@ -1098,6 +1161,7 @@
                             <button type="button" class="ctrl-btn active" data-basemap="dark" onclick="setSky3DBasemap('dark')" aria-pressed="true" data-i18n="mapDark">Oscuro</button>
                             <button type="button" class="ctrl-btn" data-basemap="streets" onclick="setSky3DBasemap('streets')" aria-pressed="false" data-i18n="mapStreets">Callejero</button>
                             <button type="button" class="ctrl-btn" data-basemap="satellite" onclick="setSky3DBasemap('satellite')" aria-pressed="false" data-i18n="mapSatellite">Satélite</button>
+                            <button type="button" class="ctrl-btn btn-observer active" id="btn-3d-observer" onclick="toggleSky3DObserver()" aria-pressed="true" data-i18n-title="mapObserverTitle" title="Mostrar u ocultar la ubicación del observador"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span data-i18n="mapObserver">Observador</span></button>
                         </div>
                     </div>
                     <div class="sky-3d-attribution" id="sky-3d-attribution" hidden></div>
@@ -1142,6 +1206,8 @@
                 mapDark: "Oscuro",
                 mapStreets: "Callejero",
                 mapSatellite: "Satélite",
+                mapObserver: "Observador",
+                mapObserverTitle: "Mostrar u ocultar la ubicación del observador",
                 zenithLabel: "Cenit",
                 webglUnavailable: "WebGL / Three.js no está disponible en este navegador. Volviendo al modo 2D.",
                 zoomInTitle: "Acercar zoom",
@@ -1215,6 +1281,8 @@
                 mapDark: "Fosc",
                 mapStreets: "Carrerer",
                 mapSatellite: "Satèl·lit",
+                mapObserver: "Observador",
+                mapObserverTitle: "Mostrar o amagar la ubicació de l'observador",
                 zenithLabel: "Zenit",
                 webglUnavailable: "WebGL / Three.js no està disponible en aquest navegador. Tornant al mode 2D.",
                 zoomInTitle: "Apropar zoom",
@@ -1288,6 +1356,8 @@
                 mapDark: "Dark",
                 mapStreets: "Streets",
                 mapSatellite: "Satellite",
+                mapObserver: "Observer",
+                mapObserverTitle: "Show or hide the observer location",
                 zenithLabel: "Zenith",
                 webglUnavailable: "WebGL / Three.js is not available in this browser. Falling back to 2D mode.",
                 zoomInTitle: "Zoom in",
@@ -2349,7 +2419,7 @@
         const PLATFORM_RADIUS = 11.6;
         const SKY3D_HORIZON_CLIP_Y = 0.005;
         const SKY3D_GROUND_LINES_Y = 0.01;
-        const EXT_MIN_RADIUS = 12.8;
+        const EXT_MIN_RADIUS = 2.8;
         const EXT_MAX_RADIUS = 58.0;
         const EXT_DEFAULT_FOV = 46;
         const EXT_DEFAULT_VIEW = { radius: 34.5, theta: RAD * 215, phi: RAD * 62, targetX: 0, targetY: 1.2, targetZ: 0 };
@@ -2391,6 +2461,7 @@
 
         let skyViewMode = '2d';          // '2d' | '3d'
         let sky3DBasemapKey = 'dark';    // 'none' | 'dark' | 'streets' | 'satellite'
+        let sky3DObserverVisible = true;
         let sky3DInitialized = false;
         let sky3DRafId = null;
         let sky3DLastTs = 0;
@@ -2403,6 +2474,7 @@
         let sky3DPlatform = null;
         let sky3DMapDisc = null;
         let sky3DMapMat = null;
+        let sky3DObserverGroup = null;
         let sky3DDomeMesh = null;
         let sky3DDomeMat = null;
         let sky3DCardinalsGroup = null;
@@ -2417,9 +2489,9 @@
 
         let renderedObjects3D = [];
         let sky3DLabels = [];
+        let sky3DLabelsLayer = null;
+        let sky3DLabelsFrag = null;
         const sky3DIconCache = new Map();
-        const sky3DTextCache = new Map();
-        const SKY3D_TEXT_CACHE_MAX = 420;
         const sky3DMapCache = new Map();
         const SKY3D_MAP_CACHE_MAX = 12;
         let sky3DMapCurrentKey = '';
@@ -2470,64 +2542,6 @@
             tex.userData = { cached: true };
             sky3DIconCache.set(key, tex);
             return tex;
-        }
-
-        function getCachedTextTexture(text, color, fontSpec, padX = 8, padY = 4) {
-            const key = `${text}|${color}|${fontSpec}`;
-            if (sky3DTextCache.has(key)) {
-                const entry = sky3DTextCache.get(key);
-                // Renovar orden LRU
-                sky3DTextCache.delete(key);
-                sky3DTextCache.set(key, entry);
-                return entry;
-            }
-            const c = document.createElement('canvas');
-            const mctx = c.getContext('2d');
-            mctx.font = fontSpec;
-            const metrics = mctx.measureText(text);
-            const fontSizeMatch = /(\d+(?:\.\d+)?)px/.exec(fontSpec);
-            const fontSize = fontSizeMatch ? parseFloat(fontSizeMatch[1]) : 24;
-            const w = Math.max(16, Math.ceil(metrics.width + padX * 2));
-            const h = Math.max(16, Math.ceil(fontSize * 1.35 + padY * 2));
-            c.width = w;
-            c.height = h;
-            const ctx = c.getContext('2d');
-            ctx.font = fontSpec;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.lineJoin = 'round';
-            ctx.lineWidth = Math.max(2, fontSize * 0.16);
-            ctx.strokeStyle = 'rgba(4, 7, 17, 0.78)';
-            ctx.strokeText(text, w / 2, h / 2);
-            ctx.fillStyle = color;
-            ctx.fillText(text, w / 2, h / 2);
-            const tex = new THREE.CanvasTexture(c);
-            tex.minFilter = THREE.LinearFilter;
-            tex.userData = { cached: true };
-            const entry = { texture: tex, aspect: w / h };
-            if (sky3DTextCache.size >= SKY3D_TEXT_CACHE_MAX) {
-                const oldestKey = sky3DTextCache.keys().next().value;
-                const oldest = sky3DTextCache.get(oldestKey);
-                if (oldest && oldest.texture) oldest.texture.dispose();
-                sky3DTextCache.delete(oldestKey);
-            }
-            sky3DTextCache.set(key, entry);
-            return entry;
-        }
-
-        function makeTextLabelSprite(text, color, fontSpec, heightWorld, options = {}) {
-            const { texture, aspect } = getCachedTextTexture(text, color, fontSpec);
-            const mat = new THREE.SpriteMaterial({
-                map: texture,
-                transparent: true,
-                depthWrite: false,
-                depthTest: options.depthTest !== undefined ? options.depthTest : true,
-                opacity: options.opacity !== undefined ? options.opacity : 1.0
-            });
-            const sprite = new THREE.Sprite(mat);
-            sprite.scale.set(heightWorld * aspect, heightWorld, 1);
-            if (options.renderOrder !== undefined) sprite.renderOrder = options.renderOrder;
-            return sprite;
         }
 
         function createCardinalSprite3D(text, x, y, z, color, parent) {
@@ -2755,6 +2769,22 @@
             }
         }
 
+        function updateSky3DObserverUI() {
+            const btn = document.getElementById('btn-3d-observer');
+            if (btn) {
+                btn.classList.toggle('active', sky3DObserverVisible);
+                btn.setAttribute('aria-pressed', String(sky3DObserverVisible));
+            }
+            if (sky3DObserverGroup) {
+                sky3DObserverGroup.visible = sky3DObserverVisible;
+            }
+        }
+
+        function toggleSky3DObserver() {
+            sky3DObserverVisible = !sky3DObserverVisible;
+            updateSky3DObserverUI();
+        }
+
         function pushGreatCircleArc(positions, alt1, az1, alt2, az2, R, maxStepDeg = 6, dashed = false) {
             const v1 = altAzToVec3(alt1, az1, 1);
             const v2 = altAzToVec3(alt2, az2, 1);
@@ -2864,12 +2894,60 @@
                 new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.4 })
             ));
 
+            // Marcador de ubicación del observador en el centro del mapa (0, y, 0)
+            sky3DObserverGroup = new THREE.Group();
+            const obsOuterRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.42, 0.56, 48),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+            );
+            obsOuterRing.rotation.x = -Math.PI / 2;
+            obsOuterRing.position.y = SKY3D_GROUND_LINES_Y + 0.004;
+            obsOuterRing.renderOrder = 3;
+            sky3DObserverGroup.add(obsOuterRing);
+
+            const obsInnerRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.22, 0.30, 48),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })
+            );
+            obsInnerRing.rotation.x = -Math.PI / 2;
+            obsInnerRing.position.y = SKY3D_GROUND_LINES_Y + 0.006;
+            obsInnerRing.renderOrder = 3;
+            sky3DObserverGroup.add(obsInnerRing);
+
+            const obsCenterDot = new THREE.Mesh(
+                new THREE.CircleGeometry(0.14, 32),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            obsCenterDot.rotation.x = -Math.PI / 2;
+            obsCenterDot.position.y = SKY3D_GROUND_LINES_Y + 0.008;
+            obsCenterDot.renderOrder = 4;
+            sky3DObserverGroup.add(obsCenterDot);
+
+            const obsPinShaft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.028, 0.028, 0.62, 16),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            obsPinShaft.position.y = SKY3D_GROUND_LINES_Y + 0.31;
+            obsPinShaft.renderOrder = 4;
+            sky3DObserverGroup.add(obsPinShaft);
+
+            const obsPinHead = new THREE.Mesh(
+                new THREE.SphereGeometry(0.125, 24, 18),
+                new THREE.MeshLambertMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.45 })
+            );
+            obsPinHead.position.y = SKY3D_GROUND_LINES_Y + 0.64;
+            obsPinHead.renderOrder = 5;
+            sky3DObserverGroup.add(obsPinHead);
+
+            sky3DObserverGroup.visible = sky3DObserverVisible;
+            sky3DScene.add(sky3DObserverGroup);
+
             // Cúpula celeste translúcida centrada en y = 0
             sky3DDomeMat = new THREE.MeshBasicMaterial({
                 color: 0x38bdf8,
                 transparent: true,
                 opacity: 0.045,
-                side: THREE.DoubleSide,
+                side: THREE.BackSide,
                 depthWrite: false
             });
             sky3DDomeMesh = new THREE.Mesh(
@@ -2925,9 +3003,36 @@
             return true;
         }
 
-        function registerSky3DLabel(sprite, priority) {
-            if (!sprite) return;
-            sky3DLabels.push({ sprite, priority });
+        function addSky3DLabel(text, x, y, z, cls, priority, color) {
+            if (!sky3DLabelsFrag) return;
+            const el = document.createElement('span');
+            el.className = `sky-3d-label ${cls}`;
+            el.textContent = text;
+            if (color) el.style.color = color;
+            el.style.visibility = 'hidden';
+            sky3DLabelsFrag.appendChild(el);
+            sky3DLabels.push({
+                el,
+                worldPos: new THREE.Vector3(x, y, z),
+                priority,
+                halfW: 0,
+                halfH: 0
+            });
+        }
+
+        function flushAndMeasureSky3DLabels() {
+            if (!sky3DLabelsLayer) sky3DLabelsLayer = document.getElementById('sky-3d-labels');
+            if (!sky3DLabelsLayer) return;
+            if (sky3DLabelsFrag && sky3DLabelsFrag.childNodes.length > 0) {
+                sky3DLabelsLayer.appendChild(sky3DLabelsFrag);
+            }
+            // Lectura por lotes de dimensiones reales en pantalla para evitar reflows durante el arrastre
+            for (let i = 0; i < sky3DLabels.length; i++) {
+                const entry = sky3DLabels[i];
+                entry.halfW = entry.el.offsetWidth * 0.5;
+                entry.halfH = entry.el.offsetHeight * 0.5;
+            }
+            sky3DLabels.sort((a, b) => b.priority - a.priority);
         }
 
         function updateSky3DLabelVisibility() {
@@ -2939,34 +3044,30 @@
             if (w < 10 || h < 10) return;
 
             sky3DCamera.getWorldDirection(tmpFwd3D);
-            const tanHalfFov = Math.tan(sky3DCamera.fov * RAD * 0.5);
             const accepted = [];
             const camPos = sky3DCamera.position;
 
             for (let i = 0; i < sky3DLabels.length; i++) {
-                const { sprite } = sky3DLabels[i];
-                const dx = sprite.position.x - camPos.x;
-                const dy = sprite.position.y - camPos.y;
-                const dz = sprite.position.z - camPos.z;
+                const entry = sky3DLabels[i];
+                const dx = entry.worldPos.x - camPos.x;
+                const dy = entry.worldPos.y - camPos.y;
+                const dz = entry.worldPos.z - camPos.z;
                 const dot = dx * tmpFwd3D.x + dy * tmpFwd3D.y + dz * tmpFwd3D.z;
                 if (dot <= 0) {
-                    sprite.visible = false;
+                    entry.el.style.visibility = 'hidden';
                     continue;
                 }
 
-                tmpProj3D.copy(sprite.position).project(sky3DCamera);
-                if (tmpProj3D.x < -1.05 || tmpProj3D.x > 1.05 || tmpProj3D.y < -1.05 || tmpProj3D.y > 1.05 || tmpProj3D.z < -1 || tmpProj3D.z > 1) {
-                    sprite.visible = false;
+                tmpProj3D.copy(entry.worldPos).project(sky3DCamera);
+                if (tmpProj3D.x < -1.04 || tmpProj3D.x > 1.04 || tmpProj3D.y < -1.04 || tmpProj3D.y > 1.04 || tmpProj3D.z < -1 || tmpProj3D.z > 1) {
+                    entry.el.style.visibility = 'hidden';
                     continue;
                 }
 
                 const sx = (tmpProj3D.x * 0.5 + 0.5) * w;
                 const sy = (-tmpProj3D.y * 0.5 + 0.5) * h;
-                const pxPerWorld = h / (2 * dot * tanHalfFov);
-                const halfW = sprite.scale.x * pxPerWorld * 0.43 + 2;
-                const halfH = sprite.scale.y * pxPerWorld * 0.39 + 1.5;
-                const x1 = sx - halfW, x2 = sx + halfW;
-                const y1 = sy - halfH, y2 = sy + halfH;
+                const x1 = sx - entry.halfW - 2, x2 = sx + entry.halfW + 2;
+                const y1 = sy - entry.halfH - 1, y2 = sy + entry.halfH + 1;
 
                 let collides = false;
                 for (let j = 0; j < accepted.length; j++) {
@@ -2977,9 +3078,10 @@
                     }
                 }
                 if (collides) {
-                    sprite.visible = false;
+                    entry.el.style.visibility = 'hidden';
                 } else {
-                    sprite.visible = true;
+                    entry.el.style.transform = `translate3d(${(sx - entry.halfW).toFixed(1)}px, ${(sy - entry.halfH).toFixed(1)}px, 0)`;
+                    entry.el.style.visibility = 'visible';
                     accepted.push({ x1, y1, x2, y2 });
                 }
             }
@@ -3007,12 +3109,33 @@
             camCurrent.phi = Math.max(0.04, Math.min(Math.PI * 0.5 - 0.015, camCurrent.phi));
             camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius));
             const sp = Math.sin(camCurrent.phi);
-            sky3DCamera.position.set(
-                camCurrent.targetX + camCurrent.radius * sp * Math.sin(camCurrent.theta),
-                camCurrent.targetY + camCurrent.radius * Math.cos(camCurrent.phi),
-                camCurrent.targetZ + camCurrent.radius * sp * Math.cos(camCurrent.theta)
+            const cp = Math.cos(camCurrent.phi);
+            const st = Math.sin(camCurrent.theta);
+            const ct = Math.cos(camCurrent.theta);
+            const horizDist = camCurrent.radius * sp;
+            const camX = camCurrent.targetX + horizDist * st;
+            const baseCamY = camCurrent.targetY + camCurrent.radius * cp;
+            const camZ = camCurrent.targetZ + horizDist * ct;
+
+            // Al acercarse dentro de la esfera, bajar ligeramente la altura de cámara y levantar
+            // la mirada manteniendo el punto del observador (0,0,0) anclado en la parte baja
+            const rawT = Math.max(0, Math.min(1, (16.0 - camCurrent.radius) / (16.0 - EXT_MIN_RADIUS)));
+            const insideT = rawT * rawT * (3 - 2 * rawT);
+            const liftWeight = insideT * sp;
+            const flatY = Math.max(0.95, camCurrent.targetY * 0.45 + camCurrent.radius * cp * 0.22);
+            const camY = baseCamY + (flatY - baseCamY) * liftWeight;
+            sky3DCamera.position.set(camX, camY, camZ);
+
+            const baseElev = camCurrent.phi - Math.PI * 0.5;
+            const obsElev = -Math.atan2(camY, Math.max(0.001, horizDist));
+            const elevInside = obsElev + 0.29; // ~16.6° sobre el punto (0,0,0) -> anclado en la zona baja
+            const elev = baseElev + (elevInside - baseElev) * liftWeight;
+            const ce = Math.cos(elev);
+            sky3DCamera.lookAt(
+                camX - st * ce * 10,
+                camY + Math.sin(elev) * 10,
+                camZ - ct * ce * 10
             );
-            sky3DCamera.lookAt(camCurrent.targetX, camCurrent.targetY, camCurrent.targetZ);
             if (sky3DStarPoints && sky3DStarPoints.material && sky3DStarPoints.material.uniforms) {
                 const radScale = Math.max(0.85, Math.min(1.5, 34.5 / camCurrent.radius));
                 sky3DStarPoints.material.uniforms.uScale.value = radScale;
@@ -3052,6 +3175,9 @@
             sky3DStarPoints = null;
             renderedObjects3D = [];
             sky3DLabels = [];
+            if (!sky3DLabelsLayer) sky3DLabelsLayer = document.getElementById('sky-3d-labels');
+            if (sky3DLabelsLayer) sky3DLabelsLayer.textContent = '';
+            sky3DLabelsFrag = document.createDocumentFragment();
 
             const jd = dateToJd(simDate);
             const lat = ACTIVE_LOC.lat, lon = ACTIVE_LOC.lon;
@@ -3091,7 +3217,6 @@
             }
 
             const dimFactor = (layers.atmosphere && sunAltAz.alt > -4) ? 0.25 : 1.0;
-            const labelHeightBase = 0.42;
 
             // Rejilla acimutal (LineSegments)
             if (layers.azGrid) {
@@ -3224,15 +3349,7 @@
                     ));
                 }
                 conLabels.forEach(({ name, pos }) => {
-                    const sp = makeTextLabelSprite(
-                        name,
-                        'rgba(203, 213, 225, 0.8)',
-                        "600 22px 'Outfit', sans-serif",
-                        labelHeightBase * 1.15
-                    );
-                    sp.position.copy(pos);
-                    sky3DDynamicGroup.add(sp);
-                    registerSky3DLabel(sp, 75);
+                    addSky3DLabel(name, pos.x, pos.y, pos.z, 'is-const', 75);
                 });
             }
 
@@ -3256,16 +3373,7 @@
                     sSize.push(ptSize);
 
                     if (layers.labels && name && mag < starLabelMag && dimFactor > 0.5) {
-                        const sp = makeTextLabelSprite(
-                            name,
-                            '#f1f5f9',
-                            "500 20px 'Plus Jakarta Sans', sans-serif",
-                            labelHeightBase * 0.92,
-                            { opacity: 0.88 }
-                        );
-                        sp.position.set(p.x, p.y + 0.28, p.z);
-                        sky3DDynamicGroup.add(sp);
-                        registerSky3DLabel(sp, 60 - mag * 5);
+                        addSky3DLabel(name, p.x, p.y + 0.28, p.z, 'is-star', 60 - mag * 5);
                     }
                     if (name) {
                         renderedObjects3D.push({
@@ -3385,16 +3493,7 @@
                     sky3DDynamicGroup.add(sp);
 
                     if (layers.labels && dimFactor > 0.5) {
-                        const lbl = makeTextLabelSprite(
-                            dso.id,
-                            '#cbd5e1',
-                            "500 18px 'Plus Jakarta Sans', sans-serif",
-                            labelHeightBase * 0.78,
-                            { opacity: 0.8 }
-                        );
-                        lbl.position.set(p.x, p.y - 0.28, p.z);
-                        sky3DDynamicGroup.add(lbl);
-                        registerSky3DLabel(lbl, 35 - dso.mag * 1.5);
+                        addSky3DLabel(dso.id, p.x, p.y - 0.28, p.z, 'is-dso', 35 - dso.mag * 1.5);
                     }
                     const fullName = `${dso.id} — ${dso.name[currentLang] || dso.name.es}`;
                     const typeLbl = (dsoTypes && dsoTypes[dso.type]) || dso.type;
@@ -3437,15 +3536,7 @@
                         sp.renderOrder = 4;
                         sky3DDynamicGroup.add(sp);
                         if (layers.labels) {
-                            const lbl = makeTextLabelSprite(
-                                rad.name[currentLang] || rad.name.es,
-                                '#38bdf8',
-                                "600 20px 'Plus Jakarta Sans', sans-serif",
-                                labelHeightBase * 0.92
-                            );
-                            lbl.position.set(p.x, p.y + 0.34, p.z);
-                            sky3DDynamicGroup.add(lbl);
-                            registerSky3DLabel(lbl, 85);
+                            addSky3DLabel(rad.name[currentLang] || rad.name.es, p.x, p.y + 0.34, p.z, 'is-radiant', 85);
                         }
                         renderedObjects3D.push({
                             worldX: p.x,
@@ -3487,15 +3578,7 @@
                     sky3DDynamicGroup.add(planetMesh);
                     const label = (pNames && pNames[key]) || key;
                     if (layers.labels && aa.alt >= -0.5) {
-                        const lbl = makeTextLabelSprite(
-                            `${el.sym} ${label}`,
-                            el.color,
-                            "600 22px 'Outfit', sans-serif",
-                            labelHeightBase * 1.05
-                        );
-                        lbl.position.set(p.x, p.y + pRadius + 0.24, p.z);
-                        sky3DDynamicGroup.add(lbl);
-                        registerSky3DLabel(lbl, 95);
+                        addSky3DLabel(`${el.sym} ${label}`, p.x, p.y + pRadius + 0.28, p.z, 'is-planet', 95, el.color);
                     }
                     renderedObjects3D.push({
                         worldX: p.x,
@@ -3561,15 +3644,7 @@
                 sky3DDynamicGroup.add(sunBody);
 
                 if (layers.labels && sunAltAz.alt >= -0.5) {
-                    const lbl = makeTextLabelSprite(
-                        t('sunName'),
-                        '#fde047',
-                        "700 24px 'Outfit', sans-serif",
-                        labelHeightBase * 1.15
-                    );
-                    lbl.position.set(ps.x, ps.y + 0.72, ps.z);
-                    sky3DDynamicGroup.add(lbl);
-                    registerSky3DLabel(lbl, 100);
+                    addSky3DLabel(t('sunName'), ps.x, ps.y + 0.72, ps.z, 'is-body', 100, '#fde047');
                 }
                 renderedObjects3D.push({
                     worldX: ps.x,
@@ -3637,15 +3712,7 @@
                 sky3DDynamicGroup.add(moonMesh);
 
                 if (layers.labels && moonAlt >= -0.5) {
-                    const lbl = makeTextLabelSprite(
-                        t('moonName'),
-                        '#f8fafc',
-                        "700 24px 'Outfit', sans-serif",
-                        labelHeightBase * 1.15
-                    );
-                    lbl.position.set(pm.x, pm.y + 0.62, pm.z);
-                    sky3DDynamicGroup.add(lbl);
-                    registerSky3DLabel(lbl, 100);
+                    addSky3DLabel(t('moonName'), pm.x, pm.y + 0.62, pm.z, 'is-body', 100, '#f8fafc');
                 }
                 renderedObjects3D.push({
                     worldX: pm.x,
@@ -3733,7 +3800,8 @@
                 }
             }
 
-            sky3DLabels.sort((a, b) => b.priority - a.priority);
+            flushAndMeasureSky3DLabels();
+            sky3DLabelsFrag = null;
             applySky3DCamera();
         }
 
@@ -3903,6 +3971,7 @@
             const target = mode === '3d' ? '3d' : '2d';
             const canvas2D = document.getElementById('sky-dome-canvas');
             const canvas3D = document.getElementById('sky-dome-3d');
+            const labelsLayer = document.getElementById('sky-3d-labels');
             const mapSwitch = document.getElementById('sky-3d-map-switch');
             const btn2D = document.getElementById('btn-view-2d');
             const btn3D = document.getElementById('btn-view-3d');
@@ -3918,6 +3987,7 @@
                 skyViewMode = '3d';
                 if (canvas2D) canvas2D.hidden = true;
                 if (canvas3D) canvas3D.hidden = false;
+                if (labelsLayer) labelsLayer.hidden = false;
                 if (mapSwitch) mapSwitch.hidden = false;
                 if (btn2D) { btn2D.classList.remove('active'); btn2D.setAttribute('aria-pressed', 'false'); }
                 if (btn3D) { btn3D.classList.add('active'); btn3D.setAttribute('aria-pressed', 'true'); }
@@ -3934,6 +4004,7 @@
                 skyViewMode = '2d';
                 stopSky3DLoop();
                 if (canvas3D) canvas3D.hidden = true;
+                if (labelsLayer) labelsLayer.hidden = true;
                 if (canvas2D) canvas2D.hidden = false;
                 if (mapSwitch) mapSwitch.hidden = true;
                 if (btn2D) { btn2D.classList.add('active'); btn2D.setAttribute('aria-pressed', 'true'); }
