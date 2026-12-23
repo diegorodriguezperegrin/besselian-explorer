@@ -1522,6 +1522,7 @@
             if (skyViewMode === '3d' && sky3DInitialized) {
                 const tooltip = document.getElementById('sky-tooltip');
                 if (tooltip) tooltip.style.display = 'none';
+                sky3DAutoRotate = false;
                 camGoal = { ...EXT_DEFAULT_VIEW };
                 return;
             }
@@ -2459,9 +2460,14 @@
             Neptune: 0.14
         };
 
+        const SKY3D_AUTO_ROTATE_SPEED = 0.07; // rad/s en sentido horario (~4°/s)
+        const SKY3D_FRONT_CLIP_ZOOM = 1.8;
+
         let skyViewMode = '2d';          // '2d' | '3d'
         let sky3DBasemapKey = 'dark';    // 'none' | 'dark' | 'streets' | 'satellite'
         let sky3DObserverVisible = true;
+        let sky3DHasOpenedOnce = false;
+        let sky3DAutoRotate = false;
         let sky3DInitialized = false;
         let sky3DRafId = null;
         let sky3DLastTs = 0;
@@ -2471,6 +2477,7 @@
         let sky3DCamera = null;
         let sky3DRenderer = null;
         let sky3DHorizonPlane = null;
+        let sky3DFrontClipPlane = null;
         let sky3DPlatform = null;
         let sky3DMapDisc = null;
         let sky3DMapMat = null;
@@ -2845,6 +2852,8 @@
 
             // Plano horizontal de recorte alineado con la superficie del mapa (y >= 0.005)
             sky3DHorizonPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -SKY3D_HORIZON_CLIP_Y);
+            // Plano vertical dinámico para ocultar las líneas frontales a partir de 1.8×
+            sky3DFrontClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1000);
 
             sky3DScene = new THREE.Scene();
             sky3DScene.background = new THREE.Color(0x050811);
@@ -2976,7 +2985,14 @@
             }
             const meridianLine = new THREE.Line(
                 new THREE.BufferGeometry().setFromPoints(meridPts),
-                new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.35, gapSize: 0.25, transparent: true, opacity: 0.55 })
+                new THREE.LineDashedMaterial({
+                    color: 0x64748b,
+                    dashSize: 0.35,
+                    gapSize: 0.25,
+                    transparent: true,
+                    opacity: 0.55,
+                    clippingPlanes: [sky3DFrontClipPlane]
+                })
             );
             meridianLine.computeLineDistances();
             sky3DScene.add(meridianLine);
@@ -3136,6 +3152,15 @@
                 camY + Math.sin(elev) * 10,
                 camZ - ct * ce * 10
             );
+            if (sky3DFrontClipPlane) {
+                const zoomRatio = EXT_DEFAULT_VIEW.radius / camCurrent.radius;
+                if (zoomRatio >= SKY3D_FRONT_CLIP_ZOOM - 0.02) {
+                    sky3DFrontClipPlane.normal.set(-st, 0, -ct);
+                    sky3DFrontClipPlane.constant = 0;
+                } else {
+                    sky3DFrontClipPlane.constant = 1000;
+                }
+            }
             if (sky3DStarPoints && sky3DStarPoints.material && sky3DStarPoints.material.uniforms) {
                 const radScale = Math.max(0.85, Math.min(1.5, 34.5 / camCurrent.radius));
                 sky3DStarPoints.material.uniforms.uScale.value = radScale;
@@ -3239,7 +3264,13 @@
                 geo.setAttribute('position', new THREE.Float32BufferAttribute(azPos, 3));
                 sky3DDynamicGroup.add(new THREE.LineSegments(
                     geo,
-                    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, depthWrite: false })
+                    new THREE.LineBasicMaterial({
+                        color: 0x38bdf8,
+                        transparent: true,
+                        opacity: 0.24,
+                        depthWrite: false,
+                        clippingPlanes: [sky3DFrontClipPlane]
+                    })
                 ));
             }
 
@@ -3277,7 +3308,13 @@
                     geo.setAttribute('position', new THREE.Float32BufferAttribute(eqPos, 3));
                     sky3DDynamicGroup.add(new THREE.LineSegments(
                         geo,
-                        new THREE.LineBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.28, depthWrite: false })
+                        new THREE.LineBasicMaterial({
+                            color: 0xa855f7,
+                            transparent: true,
+                            opacity: 0.28,
+                            depthWrite: false,
+                            clippingPlanes: [sky3DFrontClipPlane]
+                        })
                     ));
                 }
             }
@@ -3311,7 +3348,13 @@
                     geo.setAttribute('position', new THREE.Float32BufferAttribute(eclPos, 3));
                     sky3DDynamicGroup.add(new THREE.LineSegments(
                         geo,
-                        new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.45, depthWrite: false })
+                        new THREE.LineBasicMaterial({
+                            color: 0xfacc15,
+                            transparent: true,
+                            opacity: 0.45,
+                            depthWrite: false,
+                            clippingPlanes: [sky3DFrontClipPlane]
+                        })
                     ));
                 }
             }
@@ -3345,7 +3388,13 @@
                     geo.setAttribute('position', new THREE.Float32BufferAttribute(conPos, 3));
                     sky3DDynamicGroup.add(new THREE.LineSegments(
                         geo,
-                        new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.42, depthWrite: false })
+                        new THREE.LineBasicMaterial({
+                            color: 0x94a3b8,
+                            transparent: true,
+                            opacity: 0.42,
+                            depthWrite: false,
+                            clippingPlanes: [sky3DFrontClipPlane]
+                        })
                     ));
                 }
                 conLabels.forEach(({ name, pos }) => {
@@ -3884,6 +3933,7 @@
             }
 
             canvas3D.addEventListener('pointerdown', (e) => {
+                sky3DAutoRotate = false;
                 camGoal = null;
                 movedDist = 0;
                 activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3947,6 +3997,10 @@
                 }
                 const dt = Math.min(0.1, Math.max(0, (now - sky3DLastTs) / 1000));
                 sky3DLastTs = now;
+                if (sky3DAutoRotate && !camGoal) {
+                    camCurrent.theta -= SKY3D_AUTO_ROTATE_SPEED * dt;
+                    applySky3DCamera();
+                }
                 updateSky3DCameraGoals(dt);
                 sky3DRenderer.render(sky3DScene, sky3DCamera);
                 sky3DRafId = requestAnimationFrame(tick);
@@ -3993,6 +4047,10 @@
                 if (btn3D) { btn3D.classList.add('active'); btn3D.setAttribute('aria-pressed', 'true'); }
                 camGoal = null;
                 camCurrent = { ...EXT_DEFAULT_VIEW };
+                if (!sky3DHasOpenedOnce) {
+                    sky3DHasOpenedOnce = true;
+                    sky3DAutoRotate = true;
+                }
                 applySky3DCamera();
                 resizeSky3D();
                 rebuildSky3DScene();
@@ -4002,6 +4060,7 @@
                 startSky3DLoop();
             } else {
                 skyViewMode = '2d';
+                sky3DAutoRotate = false;
                 stopSky3DLoop();
                 if (canvas3D) canvas3D.hidden = true;
                 if (labelsLayer) labelsLayer.hidden = true;
@@ -4127,6 +4186,7 @@
 
             const visible = resolved.filter(r => r.alt >= 0);
             if (skyViewMode === '3d' && sky3DInitialized) {
+                sky3DAutoRotate = false;
                 if (visible.length === 0) {
                     if (applyZoom) {
                         camGoal = { ...EXT_DEFAULT_VIEW };
