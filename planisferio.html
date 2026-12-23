@@ -410,7 +410,7 @@
             aspect-ratio: 1 / 1;
             margin: 0 auto;
             user-select: none;
-            touch-action: none;
+            touch-action: pan-y;
         }
 
         .layers-corner-row {
@@ -428,6 +428,7 @@
             display: block;
             cursor: grab;
             border-radius: 50%;
+            touch-action: pan-y;
         }
 
         #sky-dome-canvas:active {
@@ -436,9 +437,56 @@
 
         #sky-dome-canvas[hidden],
         #sky-dome-3d[hidden],
-        #sky-3d-camera-switch[hidden],
-        #sky-3d-preset-switch[hidden] {
+        #sky-3d-map-switch[hidden],
+        #sky-3d-attribution[hidden] {
             display: none !important;
+        }
+
+        .sky-map-buttons {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .sky-map-buttons .ctrl-btn {
+            padding: 0.24rem 0.52rem;
+            font-size: 0.7rem;
+            line-height: 1.2;
+            border-radius: 7px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .sky-map-buttons .ctrl-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .sky-3d-attribution {
+            position: absolute;
+            right: 10px;
+            bottom: 8px;
+            max-width: calc(100% - 20px);
+            padding: 0.14rem 0.45rem;
+            border-radius: 6px;
+            background: rgba(5, 8, 17, 0.72);
+            color: rgba(203, 213, 225, 0.85);
+            font-size: 0.62rem;
+            line-height: 1.25;
+            z-index: 15;
+            pointer-events: auto;
+        }
+
+        .sky-3d-attribution a {
+            color: #7dd3fc;
+            text-decoration: none;
+        }
+
+        .sky-3d-attribution a:hover {
+            text-decoration: underline;
         }
 
         #sky-dome-3d {
@@ -450,8 +498,7 @@
             cursor: grab;
             border-radius: 16px;
             background: #050811;
-            touch-action: none;
-            overscroll-behavior: none;
+            touch-action: pan-y;
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
@@ -1047,15 +1094,13 @@
                             <button type="button" class="ctrl-btn active" id="btn-view-2d" onclick="setSkyViewMode('2d')" aria-pressed="true">2D</button>
                             <button type="button" class="ctrl-btn" id="btn-view-3d" onclick="setSkyViewMode('3d')" aria-pressed="false">3D</button>
                         </div>
-                        <div class="sky-segmented" id="sky-3d-camera-switch" hidden>
-                            <button type="button" class="ctrl-btn active" id="btn-3d-exterior" onclick="setSky3DCameraMode('exterior')" aria-pressed="true" data-i18n="camExterior">Exterior</button>
-                            <button type="button" class="ctrl-btn" id="btn-3d-interior" onclick="setSky3DCameraMode('interior')" aria-pressed="false" data-i18n="camInterior">Interior</button>
-                        </div>
-                        <div class="sky-segmented" id="sky-3d-preset-switch" hidden>
-                            <button type="button" class="ctrl-btn active" id="btn-3d-horizon" onclick="setSky3DExteriorPreset('horizon')" aria-pressed="true" data-i18n="camHorizon">Horizonte</button>
-                            <button type="button" class="ctrl-btn" id="btn-3d-zenith" onclick="setSky3DExteriorPreset('zenith')" aria-pressed="false" data-i18n="camZenith">Cenital</button>
+                        <div class="sky-map-buttons" id="sky-3d-map-switch" role="group" aria-label="Mapa base 3D" hidden>
+                            <button type="button" class="ctrl-btn active" data-basemap="dark" onclick="setSky3DBasemap('dark')" aria-pressed="true" data-i18n="mapDark">Oscuro</button>
+                            <button type="button" class="ctrl-btn" data-basemap="streets" onclick="setSky3DBasemap('streets')" aria-pressed="false" data-i18n="mapStreets">Callejero</button>
+                            <button type="button" class="ctrl-btn" data-basemap="satellite" onclick="setSky3DBasemap('satellite')" aria-pressed="false" data-i18n="mapSatellite">Satélite</button>
                         </div>
                     </div>
+                    <div class="sky-3d-attribution" id="sky-3d-attribution" hidden></div>
                     <div class="sky-tooltip" id="sky-tooltip"></div>
                     <div class="zoom-controls">
                         <button type="button" class="zoom-btn" id="btn-zoom-in" onclick="adjustZoom(1.35)" title="Acercar" data-i18n-title="zoomInTitle">+</button>
@@ -1092,15 +1137,12 @@
                 appTitle: "El cielo",
                 navSkycal: "Efemérides",
                 navCalc: "Calculadora",
-                skyHint: "Arrastra para rotar (o mover con zoom) · Rueda o pellizco para zoom · Toca un astro para ver coordenadas",
-                skyHint3DExt: "Arrastra para orbitar la cúpula · Rueda o pellizco para acercar/alejar · Toca un astro para ver coordenadas",
-                skyHint3DInt: "Arrastra el cielo para mirar alrededor · Rueda o pellizco para campo de visión (FOV) · Toca un astro para ver coordenadas",
-                camExterior: "Exterior",
-                camInterior: "Interior",
-                camHorizon: "Horizonte",
-                camZenith: "Cenital",
+                skyHint: "Arrastra para rotar (o mover con zoom) · Botones o pellizco para zoom · Toca un astro para ver coordenadas",
+                skyHint3DExt: "Arrastra para orbitar la cúpula · Botones o pellizco para acercar/alejar · Toca un astro para ver coordenadas",
+                mapDark: "Oscuro",
+                mapStreets: "Callejero",
+                mapSatellite: "Satélite",
                 zenithLabel: "Cenit",
-                fovResetTitle: "Restablecer campo de visión (65°)",
                 webglUnavailable: "WebGL / Three.js no está disponible en este navegador. Volviendo al modo 2D.",
                 zoomInTitle: "Acercar zoom",
                 zoomOutTitle: "Alejar zoom",
@@ -1168,15 +1210,12 @@
                 appTitle: "El cel",
                 navSkycal: "Efemèrides",
                 navCalc: "Calculadora",
-                skyHint: "Arrossega per rotar (o moure amb zoom) · Rueda o pessic per fer zoom · Toca un astre per veure coordenades",
-                skyHint3DExt: "Arrossega per orbitar la cúpula · Roda o pessic per apropar/allunyar · Toca un astre per veure coordenades",
-                skyHint3DInt: "Arrossega el cel per mirar al voltant · Roda o pessic per camp de visió (FOV) · Toca un astre per veure coordenades",
-                camExterior: "Exterior",
-                camInterior: "Interior",
-                camHorizon: "Horitzó",
-                camZenith: "Zenital",
+                skyHint: "Arrossega per rotar (o moure amb zoom) · Botons o pessic per fer zoom · Toca un astre per veure coordenades",
+                skyHint3DExt: "Arrossega per orbitar la cúpula · Botons o pessic per apropar/allunyar · Toca un astre per veure coordenades",
+                mapDark: "Fosc",
+                mapStreets: "Carrerer",
+                mapSatellite: "Satèl·lit",
                 zenithLabel: "Zenit",
-                fovResetTitle: "Restablir camp de visió (65°)",
                 webglUnavailable: "WebGL / Three.js no està disponible en aquest navegador. Tornant al mode 2D.",
                 zoomInTitle: "Apropar zoom",
                 zoomOutTitle: "Allunyar zoom",
@@ -1244,15 +1283,12 @@
                 appTitle: "The Sky",
                 navSkycal: "Ephemeris",
                 navCalc: "Calculator",
-                skyHint: "Drag to rotate (or pan when zoomed) · Scroll or pinch to zoom · Hover or tap any object for coordinates",
-                skyHint3DExt: "Drag to orbit the dome · Scroll or pinch to zoom · Hover or tap any object for coordinates",
-                skyHint3DInt: "Drag the sky to look around · Scroll or pinch to adjust FOV · Hover or tap any object for coordinates",
-                camExterior: "Exterior",
-                camInterior: "Interior",
-                camHorizon: "Horizon",
-                camZenith: "Zenith",
+                skyHint: "Drag to rotate (or pan when zoomed) · Buttons or pinch to zoom · Hover or tap any object for coordinates",
+                skyHint3DExt: "Drag to orbit the dome · Buttons or pinch to zoom · Hover or tap any object for coordinates",
+                mapDark: "Dark",
+                mapStreets: "Streets",
+                mapSatellite: "Satellite",
                 zenithLabel: "Zenith",
-                fovResetTitle: "Reset field of view (65°)",
                 webglUnavailable: "WebGL / Three.js is not available in this browser. Falling back to 2D mode.",
                 zoomInTitle: "Zoom in",
                 zoomOutTitle: "Zoom out",
@@ -1361,23 +1397,14 @@
             const btnIn = document.getElementById('btn-zoom-in');
             const btnOut = document.getElementById('btn-zoom-out');
             if (skyViewMode === '3d' && sky3DInitialized) {
-                if (sky3DCameraMode === 'interior') {
-                    if (btnReset) {
-                        btnReset.textContent = `${Math.round(interiorCam.fov)}°`;
-                        btnReset.title = t('fovResetTitle');
-                    }
-                    if (btnIn) btnIn.disabled = interiorCam.fov <= INT_MIN_FOV + 0.05;
-                    if (btnOut) btnOut.disabled = interiorCam.fov >= INT_MAX_FOV - 0.05;
-                } else {
-                    const baseR = EXT_PRESETS[sky3DExteriorPreset].radius;
-                    const ratio = baseR / camCurrent.radius;
-                    if (btnReset) {
-                        btnReset.textContent = `${ratio.toFixed(1).replace(/\.0$/, '')}×`;
-                        btnReset.title = t('zoomResetTitle');
-                    }
-                    if (btnIn) btnIn.disabled = camCurrent.radius <= EXT_MIN_RADIUS + 0.05;
-                    if (btnOut) btnOut.disabled = camCurrent.radius >= EXT_MAX_RADIUS - 0.05;
+                const baseR = EXT_DEFAULT_VIEW.radius;
+                const ratio = baseR / camCurrent.radius;
+                if (btnReset) {
+                    btnReset.textContent = `${ratio.toFixed(1).replace(/\.0$/, '')}×`;
+                    btnReset.title = t('zoomResetTitle');
                 }
+                if (btnIn) btnIn.disabled = camCurrent.radius <= EXT_MIN_RADIUS + 0.05;
+                if (btnOut) btnOut.disabled = camCurrent.radius >= EXT_MAX_RADIUS - 0.05;
                 return;
             }
             if (btnReset) {
@@ -1412,13 +1439,8 @@
             if (skyViewMode === '3d' && sky3DInitialized) {
                 const tooltip = document.getElementById('sky-tooltip');
                 if (tooltip) tooltip.style.display = 'none';
-                if (sky3DCameraMode === 'interior') {
-                    interiorGoal = null;
-                    interiorCam.fov = Math.max(INT_MIN_FOV, Math.min(INT_MAX_FOV, interiorCam.fov / factor));
-                } else {
-                    camGoal = null;
-                    camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius / factor));
-                }
+                camGoal = null;
+                camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius / factor));
                 applySky3DCamera();
                 updateZoomUI();
                 return;
@@ -1430,14 +1452,7 @@
             if (skyViewMode === '3d' && sky3DInitialized) {
                 const tooltip = document.getElementById('sky-tooltip');
                 if (tooltip) tooltip.style.display = 'none';
-                if (sky3DCameraMode === 'interior') {
-                    interiorGoal = null;
-                    interiorCam.fov = INT_DEFAULT_FOV;
-                    applySky3DCamera();
-                    updateZoomUI();
-                } else {
-                    camGoal = { ...EXT_PRESETS[sky3DExteriorPreset] };
-                }
+                camGoal = { ...EXT_DEFAULT_VIEW };
                 return;
             }
             zoomLevel = 1;
@@ -2255,16 +2270,6 @@
             window.addEventListener('mouseup', () => { dragging = false; });
             canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
 
-            canvas.addEventListener('wheel', e => {
-                e.preventDefault();
-                tooltip.style.display = 'none';
-                const rect = canvas.getBoundingClientRect();
-                const fx = e.clientX - rect.left;
-                const fy = e.clientY - rect.top;
-                const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
-                setZoomAt(zoomLevel * factor, fx, fy);
-            }, { passive: false });
-
             canvas.addEventListener('dblclick', () => {
                 resetZoom();
             });
@@ -2323,6 +2328,10 @@
                 if (e.touches.length < 2) pinchStartDist = 0;
                 if (e.touches.length === 0) dragging = false;
             });
+            canvas.addEventListener('touchcancel', () => {
+                pinchStartDist = 0;
+                dragging = false;
+            });
             window.addEventListener('resize', () => {
                 if (skyViewMode === '3d' && sky3DInitialized) {
                     resizeSky3D();
@@ -2338,23 +2347,50 @@
         // =========================================================================
         const DOME_RADIUS = 11.6;
         const PLATFORM_RADIUS = 11.6;
+        const SKY3D_HORIZON_CLIP_Y = 0.005;
+        const SKY3D_GROUND_LINES_Y = 0.01;
         const EXT_MIN_RADIUS = 12.8;
         const EXT_MAX_RADIUS = 58.0;
         const EXT_DEFAULT_FOV = 46;
-        const EXT_PRESETS = {
-            horizon: { radius: 34.5, theta: RAD * 215, phi: RAD * 62, targetX: 0, targetY: 1.2, targetZ: 0 },
-            zenith:  { radius: 31.0, theta: 0,         phi: 0.05,     targetX: 0, targetY: 0.0, targetZ: 0 }
-        };
-        const INT_EYE_Y = 0.2;
-        const INT_DEFAULT_FOV = 65;
-        const INT_MIN_FOV = 20;
-        const INT_MAX_FOV = 95;
+        const EXT_DEFAULT_VIEW = { radius: 34.5, theta: RAD * 215, phi: RAD * 62, targetX: 0, targetY: 1.2, targetZ: 0 };
         const PLATFORM_NIGHT_HEX = 0x162033;
         const PLATFORM_DAY_HEX = 0x2e3b52;
 
+        // Definiciones de mapas base reutilizadas de Solar Eclipse Explorer (eclipse_map_2d.js)
+        const SKY3D_BASEMAP_ZOOM = 11;
+        const SKY3D_BASEMAPS = {
+            dark: {
+                layers: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap'
+            },
+            streets: {
+                layers: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a>, HERE, Garmin, OpenStreetMap'
+            },
+            satellite: {
+                layers: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a>, Maxar, Earthstar, IGN'
+            }
+        };
+        const PLANET_RADII_3D = {
+            Mercury: 0.14,
+            Venus: 0.20,
+            Mars: 0.16,
+            Jupiter: 0.24,
+            Saturn: 0.22,
+            Uranus: 0.15,
+            Neptune: 0.14
+        };
+
         let skyViewMode = '2d';          // '2d' | '3d'
-        let sky3DCameraMode = 'exterior'; // 'exterior' | 'interior'
-        let sky3DExteriorPreset = 'horizon'; // 'horizon' | 'zenith'
+        let sky3DBasemapKey = 'dark';    // 'none' | 'dark' | 'streets' | 'satellite'
         let sky3DInitialized = false;
         let sky3DRafId = null;
         let sky3DLastTs = 0;
@@ -2363,7 +2399,10 @@
         let sky3DScene = null;
         let sky3DCamera = null;
         let sky3DRenderer = null;
+        let sky3DHorizonPlane = null;
         let sky3DPlatform = null;
+        let sky3DMapDisc = null;
+        let sky3DMapMat = null;
         let sky3DDomeMesh = null;
         let sky3DDomeMat = null;
         let sky3DCardinalsGroup = null;
@@ -2373,18 +2412,19 @@
         let sky3DDynamicGroup = null;
         let sky3DStarPoints = null;
 
-        let camCurrent = { ...EXT_PRESETS.horizon };
+        let camCurrent = { ...EXT_DEFAULT_VIEW };
         let camGoal = null;
-        let interiorCam = { yaw: 180, pitch: 25, fov: INT_DEFAULT_FOV };
-        let interiorGoal = null;
 
         let renderedObjects3D = [];
+        let sky3DLabels = [];
         const sky3DIconCache = new Map();
         const sky3DTextCache = new Map();
         const SKY3D_TEXT_CACHE_MAX = 420;
-        let moonCanvas3D = null;
-        let moonTexture3D = null;
-        let moonTextureKey3D = '';
+        const sky3DMapCache = new Map();
+        const SKY3D_MAP_CACHE_MAX = 12;
+        let sky3DMapCurrentKey = '';
+        let sky3DMapPendingKey = '';
+        let sky3DMapLoaded = false;
         let tmpProj3D = null;
         let tmpFwd3D = null;
 
@@ -2522,29 +2562,197 @@
         }
 
         function updateCardinalSpritesScale() {
-            const isInt = sky3DCameraMode === 'interior';
-            const sx = isInt ? 1.55 : 2.15;
-            const sy = isInt ? 0.93 : 1.29;
-            sky3DCardinalSprites.forEach(sp => sp.scale.set(sx, sy, 1));
+            sky3DCardinalSprites.forEach(sp => sp.scale.set(2.15, 1.29, 1));
         }
 
-        function getCachedMoonTexture(illumPct, isWaxing) {
-            const key = `${Math.round(illumPct * 2)}:${isWaxing ? 1 : 0}`;
-            if (!moonTexture3D) {
-                moonCanvas3D = document.createElement('canvas');
-                moonCanvas3D.width = 128;
-                moonCanvas3D.height = 128;
-                moonTexture3D = new THREE.CanvasTexture(moonCanvas3D);
-                moonTexture3D.userData = { cached: true };
+        function getSky3DMapCacheKey(mapKey, lat, lon) {
+            return `${mapKey}|${lat.toFixed(4)}|${lon.toFixed(4)}`;
+        }
+
+        function updateSky3DAttribution() {
+            const el = document.getElementById('sky-3d-attribution');
+            if (!el) return;
+            const cfg = SKY3D_BASEMAPS[sky3DBasemapKey];
+            if (skyViewMode === '3d' && cfg && sky3DMapLoaded) {
+                el.innerHTML = cfg.attribution;
+                el.hidden = false;
+            } else {
+                el.hidden = true;
             }
-            if (key !== moonTextureKey3D) {
-                const mctx = moonCanvas3D.getContext('2d');
-                mctx.clearRect(0, 0, 128, 128);
-                drawMoonPhaseCanvas(mctx, 64, 64, 52, illumPct, isWaxing);
-                moonTexture3D.needsUpdate = true;
-                moonTextureKey3D = key;
+        }
+
+        function loadTileImage(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
+        }
+
+        function buildSky3DBasemapTexture(mapKey, lat, lon) {
+            const cfg = SKY3D_BASEMAPS[mapKey];
+            if (!cfg) return Promise.resolve(null);
+
+            const z = SKY3D_BASEMAP_ZOOM;
+            const n = Math.pow(2, z);
+            const latClamped = Math.max(-85.0511, Math.min(85.0511, lat));
+            const latRad = latClamped * RAD;
+            const txFloat = ((lon + 180) / 360) * n;
+            const tyFloat = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+            const txCenter = Math.floor(txFloat);
+            const tyCenter = Math.floor(tyFloat);
+            const fracX = txFloat - txCenter;
+            const fracY = tyFloat - tyCenter;
+
+            const layerPromises = cfg.layers.map(urlTpl => {
+                const tiles = [];
+                for (let dy = -1; dy <= 1; dy++) {
+                    const ty = tyCenter + dy;
+                    for (let dx = -1; dx <= 1; dx++) {
+                        if (ty < 0 || ty >= n) {
+                            tiles.push(Promise.resolve({ dx, dy, img: null }));
+                            continue;
+                        }
+                        const tx = ((txCenter + dx) % n + n) % n;
+                        const url = urlTpl
+                            .replace('{z}', z)
+                            .replace('{y}', ty)
+                            .replace('{x}', tx);
+                        tiles.push(loadTileImage(url).then(img => ({ dx, dy, img })));
+                    }
+                }
+                return Promise.all(tiles);
+            });
+
+            return Promise.all(layerPromises).then(layersTiles => {
+                const baseTiles = layersTiles[0] || [];
+                if (!baseTiles.some(item => item.img)) return null;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return null;
+
+                ctx.clearRect(0, 0, 512, 512);
+                layersTiles.forEach(tileList => {
+                    tileList.forEach(({ dx, dy, img }) => {
+                        if (!img) return;
+                        const drawX = (dx - fracX + 1) * 256;
+                        const drawY = (dy - fracY + 1) * 256;
+                        ctx.drawImage(img, drawX, drawY, 256, 256);
+                    });
+                });
+
+                // Verificar que el canvas no quede tainted por CORS
+                try {
+                    ctx.getImageData(0, 0, 1, 1);
+                } catch (_) {
+                    return null;
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.minFilter = THREE.LinearFilter;
+                tex.magFilter = THREE.LinearFilter;
+                tex.userData = { cached: true };
+                if (sky3DRenderer && sky3DRenderer.capabilities) {
+                    tex.anisotropy = Math.min(4, sky3DRenderer.capabilities.getMaxAnisotropy());
+                }
+                return tex;
+            }).catch(() => null);
+        }
+
+        function updateSky3DMapTexture() {
+            if (!sky3DInitialized || !sky3DMapDisc || !sky3DMapMat) return;
+            const mapKey = sky3DBasemapKey;
+            if (mapKey === 'none' || !SKY3D_BASEMAPS[mapKey]) {
+                sky3DMapCurrentKey = '';
+                sky3DMapPendingKey = '';
+                sky3DMapLoaded = false;
+                sky3DMapMat.map = null;
+                sky3DMapMat.needsUpdate = true;
+                sky3DMapDisc.visible = false;
+                updateSky3DAttribution();
+                return;
             }
-            return moonTexture3D;
+
+            const lat = ACTIVE_LOC.lat;
+            const lon = ACTIVE_LOC.lon;
+            const cacheKey = getSky3DMapCacheKey(mapKey, lat, lon);
+
+            if (sky3DMapCache.has(cacheKey)) {
+                const cachedTex = sky3DMapCache.get(cacheKey);
+                sky3DMapCache.delete(cacheKey);
+                sky3DMapCache.set(cacheKey, cachedTex);
+                sky3DMapCurrentKey = cacheKey;
+                sky3DMapPendingKey = '';
+                sky3DMapLoaded = true;
+                sky3DMapMat.map = cachedTex;
+                sky3DMapMat.needsUpdate = true;
+                sky3DMapDisc.visible = true;
+                updateSky3DAttribution();
+                return;
+            }
+
+            if (sky3DMapPendingKey === cacheKey) return;
+            sky3DMapPendingKey = cacheKey;
+            sky3DMapLoaded = false;
+            sky3DMapDisc.visible = false;
+            updateSky3DAttribution();
+
+            buildSky3DBasemapTexture(mapKey, lat, lon).then(tex => {
+                if (!tex) {
+                    if (sky3DMapPendingKey === cacheKey) {
+                        sky3DMapPendingKey = '';
+                        sky3DMapCurrentKey = '';
+                        sky3DMapLoaded = false;
+                        sky3DMapMat.map = null;
+                        sky3DMapMat.needsUpdate = true;
+                        sky3DMapDisc.visible = false;
+                        updateSky3DAttribution();
+                    }
+                    return;
+                }
+
+                if (sky3DMapCache.size >= SKY3D_MAP_CACHE_MAX) {
+                    const oldestKey = sky3DMapCache.keys().next().value;
+                    const oldestTex = sky3DMapCache.get(oldestKey);
+                    if (oldestTex) oldestTex.dispose();
+                    sky3DMapCache.delete(oldestKey);
+                }
+                sky3DMapCache.set(cacheKey, tex);
+
+                const activeKey = getSky3DMapCacheKey(sky3DBasemapKey, ACTIVE_LOC.lat, ACTIVE_LOC.lon);
+                if (sky3DMapPendingKey === cacheKey && activeKey === cacheKey) {
+                    sky3DMapPendingKey = '';
+                    sky3DMapCurrentKey = cacheKey;
+                    sky3DMapLoaded = true;
+                    sky3DMapMat.map = tex;
+                    sky3DMapMat.needsUpdate = true;
+                    sky3DMapDisc.visible = true;
+                    updateSky3DAttribution();
+                }
+            });
+        }
+
+        function setSky3DBasemap(mapKey) {
+            let nextKey = 'none';
+            if (SKY3D_BASEMAPS[mapKey]) {
+                nextKey = (sky3DBasemapKey === mapKey) ? 'none' : mapKey;
+            }
+            sky3DBasemapKey = nextKey;
+            document.querySelectorAll('#sky-3d-map-switch [data-basemap]').forEach(btn => {
+                const isActive = btn.dataset.basemap === nextKey;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-pressed', String(isActive));
+            });
+            if (sky3DInitialized) {
+                updateSky3DMapTexture();
+            } else {
+                updateSky3DAttribution();
+            }
         }
 
         function pushGreatCircleArc(positions, alt1, az1, alt2, az2, R, maxStepDeg = 6, dashed = false) {
@@ -2601,8 +2809,12 @@
             }
 
             sky3DRenderer = renderer;
+            sky3DRenderer.localClippingEnabled = true;
             sky3DRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             sky3DRenderer.setSize(w, h, false);
+
+            // Plano horizontal de recorte alineado con la superficie del mapa (y >= 0.005)
+            sky3DHorizonPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -SKY3D_HORIZON_CLIP_Y);
 
             sky3DScene = new THREE.Scene();
             sky3DScene.background = new THREE.Color(0x050811);
@@ -2627,16 +2839,29 @@
             sky3DPlatform.position.y = -0.14;
             sky3DScene.add(sky3DPlatform);
 
-            // Ejes cardinales sutiles sobre la plataforma
+            // Disco de mapa base (UV alineado: N=-Z, S=+Z, E=+X, O=-X)
+            sky3DMapMat = new THREE.MeshBasicMaterial({
+                color: 0xdce4ee
+            });
+            sky3DMapDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(PLATFORM_RADIUS, 72),
+                sky3DMapMat
+            );
+            sky3DMapDisc.rotation.x = -Math.PI / 2;
+            sky3DMapDisc.position.y = SKY3D_HORIZON_CLIP_Y;
+            sky3DMapDisc.visible = false;
+            sky3DScene.add(sky3DMapDisc);
+
+            // Ejes cardinales sutiles sobre el disco del mapa (y = 0.01)
             const baseCrossPositions = [
-                -PLATFORM_RADIUS, 0.006, 0,  PLATFORM_RADIUS, 0.006, 0,
-                0, 0.006, -PLATFORM_RADIUS,  0, 0.006, PLATFORM_RADIUS
+                -PLATFORM_RADIUS, SKY3D_GROUND_LINES_Y, 0,  PLATFORM_RADIUS, SKY3D_GROUND_LINES_Y, 0,
+                0, SKY3D_GROUND_LINES_Y, -PLATFORM_RADIUS,  0, SKY3D_GROUND_LINES_Y, PLATFORM_RADIUS
             ];
             const baseCrossGeo = new THREE.BufferGeometry();
             baseCrossGeo.setAttribute('position', new THREE.Float32BufferAttribute(baseCrossPositions, 3));
             sky3DScene.add(new THREE.LineSegments(
                 baseCrossGeo,
-                new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.35 })
+                new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.4 })
             ));
 
             // Cúpula celeste translúcida centrada en y = 0
@@ -2654,15 +2879,15 @@
             sky3DDomeMesh.renderOrder = 0;
             sky3DScene.add(sky3DDomeMesh);
 
-            // Anillo del horizonte
+            // Anillo del horizonte ligeramente por encima del disco del mapa (y = 0.01)
             const horizPts = [];
             for (let i = 0; i <= 128; i++) {
                 const a = (i / 128) * Math.PI * 2;
-                horizPts.push(new THREE.Vector3(Math.cos(a) * DOME_RADIUS, 0.0, Math.sin(a) * DOME_RADIUS));
+                horizPts.push(new THREE.Vector3(Math.cos(a) * DOME_RADIUS, SKY3D_GROUND_LINES_Y, Math.sin(a) * DOME_RADIUS));
             }
             sky3DScene.add(new THREE.Line(
                 new THREE.BufferGeometry().setFromPoints(horizPts),
-                new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+                new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
             ));
 
             // Meridiano local discontinuo (N -> Cenit -> S)
@@ -2700,6 +2925,66 @@
             return true;
         }
 
+        function registerSky3DLabel(sprite, priority) {
+            if (!sprite) return;
+            sky3DLabels.push({ sprite, priority });
+        }
+
+        function updateSky3DLabelVisibility() {
+            if (!sky3DCamera || sky3DLabels.length === 0) return;
+            const canvas3D = document.getElementById('sky-dome-3d');
+            if (!canvas3D) return;
+            const w = canvas3D.clientWidth;
+            const h = canvas3D.clientHeight;
+            if (w < 10 || h < 10) return;
+
+            sky3DCamera.getWorldDirection(tmpFwd3D);
+            const tanHalfFov = Math.tan(sky3DCamera.fov * RAD * 0.5);
+            const accepted = [];
+            const camPos = sky3DCamera.position;
+
+            for (let i = 0; i < sky3DLabels.length; i++) {
+                const { sprite } = sky3DLabels[i];
+                const dx = sprite.position.x - camPos.x;
+                const dy = sprite.position.y - camPos.y;
+                const dz = sprite.position.z - camPos.z;
+                const dot = dx * tmpFwd3D.x + dy * tmpFwd3D.y + dz * tmpFwd3D.z;
+                if (dot <= 0) {
+                    sprite.visible = false;
+                    continue;
+                }
+
+                tmpProj3D.copy(sprite.position).project(sky3DCamera);
+                if (tmpProj3D.x < -1.05 || tmpProj3D.x > 1.05 || tmpProj3D.y < -1.05 || tmpProj3D.y > 1.05 || tmpProj3D.z < -1 || tmpProj3D.z > 1) {
+                    sprite.visible = false;
+                    continue;
+                }
+
+                const sx = (tmpProj3D.x * 0.5 + 0.5) * w;
+                const sy = (-tmpProj3D.y * 0.5 + 0.5) * h;
+                const pxPerWorld = h / (2 * dot * tanHalfFov);
+                const halfW = sprite.scale.x * pxPerWorld * 0.43 + 2;
+                const halfH = sprite.scale.y * pxPerWorld * 0.39 + 1.5;
+                const x1 = sx - halfW, x2 = sx + halfW;
+                const y1 = sy - halfH, y2 = sy + halfH;
+
+                let collides = false;
+                for (let j = 0; j < accepted.length; j++) {
+                    const b = accepted[j];
+                    if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+                        collides = true;
+                        break;
+                    }
+                }
+                if (collides) {
+                    sprite.visible = false;
+                } else {
+                    sprite.visible = true;
+                    accepted.push({ x1, y1, x2, y2 });
+                }
+            }
+        }
+
         function resizeSky3D() {
             if (!sky3DInitialized || !sky3DRenderer || !sky3DCamera) return;
             const canvas3D = document.getElementById('sky-dome-3d');
@@ -2710,91 +2995,54 @@
             sky3DRenderer.setSize(w, h, false);
             sky3DCamera.aspect = w / h;
             sky3DCamera.updateProjectionMatrix();
+            updateSky3DLabelVisibility();
         }
 
         function applySky3DCamera() {
             if (!sky3DCamera) return;
-            if (sky3DCameraMode === 'interior') {
-                interiorCam.pitch = Math.max(0, Math.min(89, interiorCam.pitch));
-                interiorCam.yaw = normalizeDeg(interiorCam.yaw);
-                interiorCam.fov = Math.max(INT_MIN_FOV, Math.min(INT_MAX_FOV, interiorCam.fov));
-                if (Math.abs(sky3DCamera.fov - interiorCam.fov) > 0.01) {
-                    sky3DCamera.fov = interiorCam.fov;
-                    sky3DCamera.updateProjectionMatrix();
-                }
-                const dir = altAzToVec3(interiorCam.pitch, interiorCam.yaw, DOME_RADIUS);
-                sky3DCamera.position.set(0, INT_EYE_Y, 0);
-                sky3DCamera.lookAt(dir.x, INT_EYE_Y + dir.y, dir.z);
-                if (sky3DStarPoints && sky3DStarPoints.material && sky3DStarPoints.material.uniforms) {
-                    const fovScale = Math.max(0.95, Math.min(1.7, Math.sqrt(INT_DEFAULT_FOV / interiorCam.fov)));
-                    sky3DStarPoints.material.uniforms.uScale.value = 1.25 * fovScale;
-                }
-            } else {
-                if (Math.abs(sky3DCamera.fov - EXT_DEFAULT_FOV) > 0.01) {
-                    sky3DCamera.fov = EXT_DEFAULT_FOV;
-                    sky3DCamera.updateProjectionMatrix();
-                }
-                camCurrent.phi = Math.max(0.04, Math.min(Math.PI * 0.5 - 0.015, camCurrent.phi));
-                camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius));
-                const sp = Math.sin(camCurrent.phi);
-                sky3DCamera.position.set(
-                    camCurrent.targetX + camCurrent.radius * sp * Math.sin(camCurrent.theta),
-                    camCurrent.targetY + camCurrent.radius * Math.cos(camCurrent.phi),
-                    camCurrent.targetZ + camCurrent.radius * sp * Math.cos(camCurrent.theta)
-                );
-                sky3DCamera.lookAt(camCurrent.targetX, camCurrent.targetY, camCurrent.targetZ);
-                if (sky3DStarPoints && sky3DStarPoints.material && sky3DStarPoints.material.uniforms) {
-                    const radScale = Math.max(0.85, Math.min(1.5, 34.5 / camCurrent.radius));
-                    sky3DStarPoints.material.uniforms.uScale.value = radScale;
-                }
+            if (Math.abs(sky3DCamera.fov - EXT_DEFAULT_FOV) > 0.01) {
+                sky3DCamera.fov = EXT_DEFAULT_FOV;
+                sky3DCamera.updateProjectionMatrix();
             }
+            camCurrent.phi = Math.max(0.04, Math.min(Math.PI * 0.5 - 0.015, camCurrent.phi));
+            camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius));
+            const sp = Math.sin(camCurrent.phi);
+            sky3DCamera.position.set(
+                camCurrent.targetX + camCurrent.radius * sp * Math.sin(camCurrent.theta),
+                camCurrent.targetY + camCurrent.radius * Math.cos(camCurrent.phi),
+                camCurrent.targetZ + camCurrent.radius * sp * Math.cos(camCurrent.theta)
+            );
+            sky3DCamera.lookAt(camCurrent.targetX, camCurrent.targetY, camCurrent.targetZ);
+            if (sky3DStarPoints && sky3DStarPoints.material && sky3DStarPoints.material.uniforms) {
+                const radScale = Math.max(0.85, Math.min(1.5, 34.5 / camCurrent.radius));
+                sky3DStarPoints.material.uniforms.uScale.value = radScale;
+            }
+            updateSky3DLabelVisibility();
         }
 
         function updateSky3DCameraGoals(dt) {
-            let changed = false;
-            if (sky3DCameraMode === 'exterior' && camGoal) {
-                const k = 1 - Math.exp(-6.5 * dt);
-                let dTheta = camGoal.theta - camCurrent.theta;
-                while (dTheta > Math.PI) dTheta -= Math.PI * 2;
-                while (dTheta < -Math.PI) dTheta += Math.PI * 2;
-                camCurrent.theta += dTheta * k;
-                camCurrent.phi += (camGoal.phi - camCurrent.phi) * k;
-                camCurrent.radius += (camGoal.radius - camCurrent.radius) * k;
-                camCurrent.targetX += (camGoal.targetX - camCurrent.targetX) * k;
-                camCurrent.targetY += (camGoal.targetY - camCurrent.targetY) * k;
-                camCurrent.targetZ += (camGoal.targetZ - camCurrent.targetZ) * k;
+            if (!camGoal) return;
+            const k = 1 - Math.exp(-6.5 * dt);
+            let dTheta = camGoal.theta - camCurrent.theta;
+            while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+            while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+            camCurrent.theta += dTheta * k;
+            camCurrent.phi += (camGoal.phi - camCurrent.phi) * k;
+            camCurrent.radius += (camGoal.radius - camCurrent.radius) * k;
+            camCurrent.targetX += (camGoal.targetX - camCurrent.targetX) * k;
+            camCurrent.targetY += (camGoal.targetY - camCurrent.targetY) * k;
+            camCurrent.targetZ += (camGoal.targetZ - camCurrent.targetZ) * k;
+            applySky3DCamera();
+            if (
+                Math.abs(dTheta) < 0.002 &&
+                Math.abs(camGoal.phi - camCurrent.phi) < 0.002 &&
+                Math.abs(camGoal.radius - camCurrent.radius) < 0.03
+            ) {
+                camCurrent = { ...camGoal };
+                camGoal = null;
                 applySky3DCamera();
-                changed = true;
-                if (
-                    Math.abs(dTheta) < 0.002 &&
-                    Math.abs(camGoal.phi - camCurrent.phi) < 0.002 &&
-                    Math.abs(camGoal.radius - camCurrent.radius) < 0.03
-                ) {
-                    camCurrent = { ...camGoal };
-                    camGoal = null;
-                    applySky3DCamera();
-                }
-            } else if (sky3DCameraMode === 'interior' && interiorGoal) {
-                const k = 1 - Math.exp(-7.0 * dt);
-                let dYaw = interiorGoal.yaw - interiorCam.yaw;
-                while (dYaw > 180) dYaw -= 360;
-                while (dYaw < -180) dYaw += 360;
-                interiorCam.yaw = normalizeDeg(interiorCam.yaw + dYaw * k);
-                interiorCam.pitch += (interiorGoal.pitch - interiorCam.pitch) * k;
-                interiorCam.fov += (interiorGoal.fov - interiorCam.fov) * k;
-                applySky3DCamera();
-                changed = true;
-                if (
-                    Math.abs(dYaw) < 0.1 &&
-                    Math.abs(interiorGoal.pitch - interiorCam.pitch) < 0.1 &&
-                    Math.abs(interiorGoal.fov - interiorCam.fov) < 0.1
-                ) {
-                    interiorCam = { ...interiorGoal };
-                    interiorGoal = null;
-                    applySky3DCamera();
-                }
             }
-            if (changed) updateZoomUI();
+            updateZoomUI();
         }
 
         function rebuildSky3DScene() {
@@ -2803,6 +3051,7 @@
             disposeGroup(sky3DDynamicGroup);
             sky3DStarPoints = null;
             renderedObjects3D = [];
+            sky3DLabels = [];
 
             const jd = dateToJd(simDate);
             const lat = ACTIVE_LOC.lat, lon = ACTIVE_LOC.lon;
@@ -2820,31 +3069,29 @@
 
             // Ajustar atmósfera, fondo, niebla y opacidad de la cúpula
             const skyBgHex = getSkyBackgroundColor(sunAltAz.alt);
-            const isInterior = sky3DCameraMode === 'interior';
             const isDayOrTwilight = layers.atmosphere && sunAltAz.alt > -18;
-            if (isInterior) {
-                sky3DScene.background.set(skyBgHex);
-                sky3DScene.fog.density = 0;
-                // Menor opacidad en interior para no restar contraste a las estrellas
-                sky3DDomeMat.color.set(isDayOrTwilight ? skyBgHex : 0x38bdf8);
-                sky3DDomeMat.opacity = isDayOrTwilight && sunAltAz.alt > -4 ? 0.035 : 0.012;
-            } else {
-                sky3DScene.background.setHex(0x050811);
-                sky3DScene.fog.density = 0.006;
-                sky3DDomeMat.color.set(isDayOrTwilight ? skyBgHex : 0x38bdf8);
-                sky3DDomeMat.opacity = isDayOrTwilight
-                    ? (sunAltAz.alt > 3 ? 0.28 : (sunAltAz.alt > -6 ? 0.2 : 0.12))
-                    : 0.045;
-            }
+            sky3DScene.background.setHex(0x050811);
+            sky3DScene.fog.density = 0.006;
+            sky3DDomeMat.color.set(isDayOrTwilight ? skyBgHex : 0x38bdf8);
+            sky3DDomeMat.opacity = isDayOrTwilight
+                ? (sunAltAz.alt > 3 ? 0.28 : (sunAltAz.alt > -6 ? 0.2 : 0.12))
+                : 0.045;
+            const dayMix = (layers.atmosphere && sunAltAz.alt > -6)
+                ? Math.max(0, Math.min(1, (sunAltAz.alt + 6) / 14))
+                : 0;
             if (sky3DPlatform) {
-                const dayMix = (layers.atmosphere && sunAltAz.alt > -6)
-                    ? Math.max(0, Math.min(1, (sunAltAz.alt + 6) / 14))
-                    : 0;
                 sky3DPlatform.material.color.setHex(PLATFORM_NIGHT_HEX).lerp(new THREE.Color(PLATFORM_DAY_HEX), dayMix);
+            }
+            if (sky3DMapMat) {
+                sky3DMapMat.color.setHex(0xdce4ee).lerp(new THREE.Color(0xffffff), dayMix);
+            }
+            const desiredMapKey = sky3DBasemapKey === 'none' ? '' : getSky3DMapCacheKey(sky3DBasemapKey, lat, lon);
+            if (desiredMapKey !== sky3DMapCurrentKey && desiredMapKey !== sky3DMapPendingKey) {
+                updateSky3DMapTexture();
             }
 
             const dimFactor = (layers.atmosphere && sunAltAz.alt > -4) ? 0.25 : 1.0;
-            const labelHeightBase = isInterior ? 0.34 : 0.42;
+            const labelHeightBase = 0.42;
 
             // Rejilla acimutal (LineSegments)
             if (layers.azGrid) {
@@ -2964,7 +3211,8 @@
                     });
                     if (layers.labels && count > 0 && sum.lengthSq() > 1e-6) {
                         const pos = sum.normalize().multiplyScalar(DOME_RADIUS * 0.99);
-                        conLabels.push({ name: c.name[currentLang] || c.name.es, pos });
+                        // Nombres oficiales IAU en latín para el modo 3D
+                        conLabels.push({ name: c.name.iau || c.name.en || c.name.es, pos });
                     }
                 });
                 if (conPos.length > 0) {
@@ -2972,7 +3220,7 @@
                     geo.setAttribute('position', new THREE.Float32BufferAttribute(conPos, 3));
                     sky3DDynamicGroup.add(new THREE.LineSegments(
                         geo,
-                        new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: isInterior ? 0.48 : 0.42, depthWrite: false })
+                        new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.42, depthWrite: false })
                     ));
                 }
                 conLabels.forEach(({ name, pos }) => {
@@ -2984,6 +3232,7 @@
                     );
                     sp.position.copy(pos);
                     sky3DDynamicGroup.add(sp);
+                    registerSky3DLabel(sp, 75);
                 });
             }
 
@@ -2993,9 +3242,7 @@
                 const sCol = [];
                 const sSize = [];
                 const tmpCol = new THREE.Color();
-                const starLabelMag = isInterior
-                    ? (interiorCam.fov <= 38 ? 2.6 : (interiorCam.fov <= 55 ? 1.95 : 1.45))
-                    : (camCurrent.radius <= 20 ? 2.4 : (camCurrent.radius <= 28 ? 1.85 : 1.35));
+                const starLabelMag = camCurrent.radius <= 20 ? 2.4 : (camCurrent.radius <= 28 ? 1.85 : 1.35);
 
                 STARS_CATALOG.forEach(st => {
                     const [ra, dec, mag, color, name] = st;
@@ -3018,6 +3265,7 @@
                         );
                         sp.position.set(p.x, p.y + 0.28, p.z);
                         sky3DDynamicGroup.add(sp);
+                        registerSky3DLabel(sp, 60 - mag * 5);
                     }
                     if (name) {
                         renderedObjects3D.push({
@@ -3044,7 +3292,7 @@
                         uniforms: {
                             uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
                             uOpacity: { value: dimFactor },
-                            uScale: { value: isInterior ? 1.25 : 1.0 }
+                            uScale: { value: 1.0 }
                         },
                         vertexShader: `
                             attribute float aSize;
@@ -3132,8 +3380,7 @@
                         depthWrite: false
                     }));
                     sp.position.copy(p);
-                    const dsScale = isInterior ? 0.44 : 0.56;
-                    sp.scale.set(dsScale, dsScale, 1);
+                    sp.scale.set(0.56, 0.56, 1);
                     sp.renderOrder = 3;
                     sky3DDynamicGroup.add(sp);
 
@@ -3147,6 +3394,7 @@
                         );
                         lbl.position.set(p.x, p.y - 0.28, p.z);
                         sky3DDynamicGroup.add(lbl);
+                        registerSky3DLabel(lbl, 35 - dso.mag * 1.5);
                     }
                     const fullName = `${dso.id} — ${dso.name[currentLang] || dso.name.es}`;
                     const typeLbl = (dsoTypes && dsoTypes[dso.type]) || dso.type;
@@ -3197,6 +3445,7 @@
                             );
                             lbl.position.set(p.x, p.y + 0.34, p.z);
                             sky3DDynamicGroup.add(lbl);
+                            registerSky3DLabel(lbl, 85);
                         }
                         renderedObjects3D.push({
                             worldX: p.x,
@@ -3214,42 +3463,39 @@
                 }
             });
 
-            // Planetas
+            // Planetas (esferas 3D sombreadas y recortadas contra el horizonte)
             if (layers.planets) {
                 const pNames = t('planets');
                 ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'].forEach(key => {
                     const el = PLANET_ELEMENTS[key];
                     const pos = getPlanetRaDec(key, jd);
                     const aa = getAltAz(pos.ra, pos.dec, jd, lat, lon);
-                    if (aa.alt < 0) return;
+                    if (aa.alt < -2.5) return;
                     const p = altAzToVec3(aa.alt, aa.az, DOME_RADIUS * 0.988);
-                    const dotTex = getCachedIconTexture(`planet:${key}`, (ctx, sz) => {
-                        const c = sz / 2;
-                        const grad = ctx.createRadialGradient(c, c, 4, c, c, 28);
-                        grad.addColorStop(0, el.color);
-                        grad.addColorStop(0.55, el.color);
-                        grad.addColorStop(1, 'rgba(0,0,0,0)');
-                        ctx.fillStyle = grad;
-                        ctx.beginPath();
-                        ctx.arc(c, c, 28, 0, Math.PI * 2);
-                        ctx.fill();
-                    }, 64);
-                    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false }));
-                    sp.position.copy(p);
-                    const pScale = isInterior ? 0.42 : 0.62;
-                    sp.scale.set(pScale, pScale, 1);
-                    sp.renderOrder = 5;
-                    sky3DDynamicGroup.add(sp);
+                    const pRadius = PLANET_RADII_3D[key] || 0.18;
+                    const planetMesh = new THREE.Mesh(
+                        new THREE.SphereGeometry(pRadius, 24, 18),
+                        new THREE.MeshLambertMaterial({
+                            color: el.color,
+                            emissive: el.color,
+                            emissiveIntensity: 0.42,
+                            clippingPlanes: [sky3DHorizonPlane]
+                        })
+                    );
+                    planetMesh.position.copy(p);
+                    planetMesh.renderOrder = 5;
+                    sky3DDynamicGroup.add(planetMesh);
                     const label = (pNames && pNames[key]) || key;
-                    if (layers.labels) {
+                    if (layers.labels && aa.alt >= -0.5) {
                         const lbl = makeTextLabelSprite(
                             `${el.sym} ${label}`,
                             el.color,
                             "600 22px 'Outfit', sans-serif",
                             labelHeightBase * 1.05
                         );
-                        lbl.position.set(p.x, p.y + 0.36, p.z);
+                        lbl.position.set(p.x, p.y + pRadius + 0.24, p.z);
                         sky3DDynamicGroup.add(lbl);
+                        registerSky3DLabel(lbl, 95);
                     }
                     renderedObjects3D.push({
                         worldX: p.x,
@@ -3266,36 +3512,64 @@
                 });
             }
 
-            // Sol
-            if (sunAltAz.alt >= -1) {
-                const ps = altAzToVec3(Math.max(0, sunAltAz.alt), sunAltAz.az, DOME_RADIUS * 0.985);
-                const sunTex = getCachedIconTexture('sun', (ctx, sz) => {
-                    const c = sz / 2;
-                    const halo = ctx.createRadialGradient(c, c, 12, c, c, 58);
-                    halo.addColorStop(0, 'rgba(254, 240, 138, 1.0)');
-                    halo.addColorStop(0.32, 'rgba(250, 204, 21, 0.95)');
-                    halo.addColorStop(0.55, 'rgba(250, 204, 21, 0.32)');
-                    halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
-                    ctx.fillStyle = halo;
-                    ctx.beginPath();
-                    ctx.arc(c, c, 58, 0, Math.PI * 2);
-                    ctx.fill();
-                }, 128);
-                const sunSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false }));
-                sunSp.position.copy(ps);
-                const sunScale = isInterior ? 1.05 : 1.45;
-                sunSp.scale.set(sunScale, sunScale, 1);
-                sunSp.renderOrder = 6;
-                sky3DDynamicGroup.add(sunSp);
-                if (layers.labels) {
+            // Sol (esferas 3D para cuerpo y halo exterior recortadas contra el horizonte)
+            if (sunAltAz.alt >= -4.0) {
+                const ps = altAzToVec3(sunAltAz.alt, sunAltAz.az, DOME_RADIUS * 0.985);
+                const sunHalo = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.62, 32, 24),
+                    new THREE.ShaderMaterial({
+                        vertexShader: `
+                            varying vec3 vViewNormal;
+                            varying vec3 vWorldPos;
+                            void main() {
+                                vViewNormal = normalize(normalMatrix * normal);
+                                vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                                vWorldPos = worldPos.xyz;
+                                gl_Position = projectionMatrix * viewMatrix * worldPos;
+                            }
+                        `,
+                        fragmentShader: `
+                            varying vec3 vViewNormal;
+                            varying vec3 vWorldPos;
+                            void main() {
+                                if (vWorldPos.y < 0.005) discard;
+                                vec3 N = normalize(vViewNormal);
+                                float facing = max(N.z, 0.0);
+                                float glow = pow(facing, 2.2) * 0.72;
+                                vec3 col = mix(vec3(0.98, 0.65, 0.12), vec3(1.0, 0.94, 0.54), pow(facing, 1.5));
+                                gl_FragColor = vec4(col, glow);
+                            }
+                        `,
+                        transparent: true,
+                        depthWrite: false,
+                        clippingPlanes: [sky3DHorizonPlane]
+                    })
+                );
+                sunHalo.position.copy(ps);
+                sunHalo.renderOrder = 5;
+                sky3DDynamicGroup.add(sunHalo);
+
+                const sunBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.30, 32, 24),
+                    new THREE.MeshBasicMaterial({
+                        color: 0xfef08a,
+                        clippingPlanes: [sky3DHorizonPlane]
+                    })
+                );
+                sunBody.position.copy(ps);
+                sunBody.renderOrder = 6;
+                sky3DDynamicGroup.add(sunBody);
+
+                if (layers.labels && sunAltAz.alt >= -0.5) {
                     const lbl = makeTextLabelSprite(
                         t('sunName'),
                         '#fde047',
                         "700 24px 'Outfit', sans-serif",
                         labelHeightBase * 1.15
                     );
-                    lbl.position.set(ps.x, ps.y + (isInterior ? 0.52 : 0.72), ps.z);
+                    lbl.position.set(ps.x, ps.y + 0.72, ps.z);
                     sky3DDynamicGroup.add(lbl);
+                    registerSky3DLabel(lbl, 100);
                 }
                 renderedObjects3D.push({
                     worldX: ps.x,
@@ -3311,25 +3585,67 @@
                 });
             }
 
-            // Luna (reutiliza drawMoonPhaseCanvas en CanvasTexture cacheada)
-            if (moonAlt >= -1) {
-                const pm = altAzToVec3(Math.max(0, moonAlt), moonAltAzGeo.az, DOME_RADIUS * 0.985);
-                const mTex = getCachedMoonTexture(moonPos.illum, moonPos.isWaxing);
-                const moonSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mTex, transparent: true, depthWrite: false }));
-                moonSp.position.copy(pm);
-                const moonScale = isInterior ? 0.65 : 0.92;
-                moonSp.scale.set(moonScale, moonScale, 1);
-                moonSp.renderOrder = 6;
-                sky3DDynamicGroup.add(moonSp);
-                if (layers.labels) {
+            // Luna (esfera 3D con ShaderMaterial en espacio de vista para fase independiente de la órbita)
+            if (moonAlt >= -2.5) {
+                const pm = altAzToVec3(moonAlt, moonAltAzGeo.az, DOME_RADIUS * 0.985);
+                const k = Math.max(0.0, Math.min(1.0, moonPos.illum / 100.0));
+                const sign = (moonPos.isWaxing ? 1.0 : -1.0) * (lat >= 0.0 ? 1.0 : -1.0);
+                const lightDir = new THREE.Vector3(
+                    sign * 2.0 * Math.sqrt(k * (1.0 - k)),
+                    0.0,
+                    2.0 * k - 1.0
+                );
+                const moonMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.32, 32, 24),
+                    new THREE.ShaderMaterial({
+                        uniforms: {
+                            uLightDir: { value: lightDir },
+                            uLitColor: { value: new THREE.Color(0xf1f5f9) },
+                            uDarkColor: { value: new THREE.Color(0x1e293b) }
+                        },
+                        vertexShader: `
+                            varying vec3 vViewNormal;
+                            varying vec3 vWorldPos;
+                            void main() {
+                                vViewNormal = normalize(normalMatrix * normal);
+                                vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                                vWorldPos = worldPos.xyz;
+                                gl_Position = projectionMatrix * viewMatrix * worldPos;
+                            }
+                        `,
+                        fragmentShader: `
+                            uniform vec3 uLightDir;
+                            uniform vec3 uLitColor;
+                            uniform vec3 uDarkColor;
+                            varying vec3 vViewNormal;
+                            varying vec3 vWorldPos;
+                            void main() {
+                                if (vWorldPos.y < 0.005) discard;
+                                vec3 N = normalize(vViewNormal);
+                                float ndotl = dot(N, normalize(uLightDir));
+                                float litMask = smoothstep(-0.04, 0.08, ndotl);
+                                float sphereShade = 0.65 + 0.35 * max(N.z, 0.0);
+                                vec3 darkCol = uDarkColor * sphereShade;
+                                vec3 litCol = uLitColor * (0.78 + 0.22 * max(ndotl, 0.0)) * (0.9 + 0.1 * max(N.z, 0.0));
+                                gl_FragColor = vec4(mix(darkCol, litCol, litMask), 1.0);
+                            }
+                        `
+                    })
+                );
+                moonMesh.position.copy(pm);
+                moonMesh.renderOrder = 6;
+                sky3DDynamicGroup.add(moonMesh);
+
+                if (layers.labels && moonAlt >= -0.5) {
                     const lbl = makeTextLabelSprite(
                         t('moonName'),
                         '#f8fafc',
                         "700 24px 'Outfit', sans-serif",
                         labelHeightBase * 1.15
                     );
-                    lbl.position.set(pm.x, pm.y + (isInterior ? 0.44 : 0.62), pm.z);
+                    lbl.position.set(pm.x, pm.y + 0.62, pm.z);
                     sky3DDynamicGroup.add(lbl);
+                    registerSky3DLabel(lbl, 100);
                 }
                 renderedObjects3D.push({
                     worldX: pm.x,
@@ -3404,8 +3720,7 @@
                         depthWrite: false
                     }));
                     sp.position.copy(p);
-                    const rScale = isInterior ? 1.1 : 1.55;
-                    sp.scale.set(rScale, rScale, 1);
+                    sp.scale.set(1.55, 1.55, 1);
                     sp.renderOrder = 10;
                     sky3DDynamicGroup.add(sp);
                 });
@@ -3418,6 +3733,7 @@
                 }
             }
 
+            sky3DLabels.sort((a, b) => b.priority - a.priority);
             applySky3DCamera();
         }
 
@@ -3438,6 +3754,7 @@
 
             for (let i = 0; i < renderedObjects3D.length; i++) {
                 const obj = renderedObjects3D[i];
+                if (obj.alt < -0.5) continue;
                 const dx = obj.worldX - sky3DCamera.position.x;
                 const dy = obj.worldY - sky3DCamera.position.y;
                 const dz = obj.worldZ - sky3DCamera.position.z;
@@ -3445,7 +3762,7 @@
                 if (dot <= 0) continue; // detrás del plano de visión
 
                 tmpProj3D.set(obj.worldX, obj.worldY, obj.worldZ).project(sky3DCamera);
-                if (tmpProj3D.z < -1 || tmpProj3D.z > 1) continue;
+                if (tmpProj3D.x < -1 || tmpProj3D.x > 1 || tmpProj3D.y < -1 || tmpProj3D.y > 1 || tmpProj3D.z < -1 || tmpProj3D.z > 1) continue;
 
                 const sx = (tmpProj3D.x * 0.5 + 0.5) * rect.width;
                 const sy = (-tmpProj3D.y * 0.5 + 0.5) * rect.height;
@@ -3500,7 +3817,6 @@
 
             canvas3D.addEventListener('pointerdown', (e) => {
                 camGoal = null;
-                interiorGoal = null;
                 movedDist = 0;
                 activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 try { canvas3D.setPointerCapture(e.pointerId); } catch (_) {}
@@ -3518,26 +3834,15 @@
                     if (tooltip && movedDist > 4) tooltip.style.display = 'none';
 
                     if (activePointers.size === 1) {
-                        if (sky3DCameraMode === 'interior') {
-                            // Sensación «arrastrar el cielo» escalada según FOV actual
-                            const degPerPx = (interiorCam.fov / Math.max(200, canvas3D.clientHeight || 500)) * 0.95;
-                            interiorCam.yaw = normalizeDeg(interiorCam.yaw - dx * degPerPx);
-                            interiorCam.pitch = Math.max(0, Math.min(89, interiorCam.pitch + dy * degPerPx));
-                        } else {
-                            camCurrent.theta -= dx * 0.007;
-                            camCurrent.phi -= dy * 0.007;
-                        }
+                        camCurrent.theta -= dx * 0.007;
+                        camCurrent.phi -= dy * 0.007;
                         applySky3DCamera();
                         updateZoomUI();
                     } else if (activePointers.size === 2) {
                         const dist = getPinchDistance();
                         if (prevPinchDist && dist && dist > 1) {
                             const ratio = prevPinchDist / dist;
-                            if (sky3DCameraMode === 'interior') {
-                                interiorCam.fov = Math.max(INT_MIN_FOV, Math.min(INT_MAX_FOV, interiorCam.fov * ratio));
-                            } else {
-                                camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius * ratio));
-                            }
+                            camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius * ratio));
                             applySky3DCamera();
                             updateZoomUI();
                         }
@@ -3556,21 +3861,7 @@
             });
 
             canvas3D.addEventListener('touchmove', (e) => {
-                e.preventDefault();
-            }, { passive: false });
-
-            canvas3D.addEventListener('wheel', (e) => {
-                e.preventDefault();
-                if (tooltip) tooltip.style.display = 'none';
-                if (sky3DCameraMode === 'interior') {
-                    interiorGoal = null;
-                    interiorCam.fov = Math.max(INT_MIN_FOV, Math.min(INT_MAX_FOV, interiorCam.fov + e.deltaY * 0.04));
-                } else {
-                    camGoal = null;
-                    camCurrent.radius = Math.max(EXT_MIN_RADIUS, Math.min(EXT_MAX_RADIUS, camCurrent.radius + e.deltaY * 0.018));
-                }
-                applySky3DCamera();
-                updateZoomUI();
+                if (e.touches.length >= 2) e.preventDefault();
             }, { passive: false });
 
             canvas3D.addEventListener('dblclick', () => {
@@ -3605,19 +3896,14 @@
         function updateSkyHint() {
             const hint = document.getElementById('sky-hint');
             if (!hint) return;
-            if (skyViewMode === '3d') {
-                hint.textContent = sky3DCameraMode === 'interior' ? t('skyHint3DInt') : t('skyHint3DExt');
-            } else {
-                hint.textContent = t('skyHint');
-            }
+            hint.textContent = skyViewMode === '3d' ? t('skyHint3DExt') : t('skyHint');
         }
 
         function setSkyViewMode(mode) {
             const target = mode === '3d' ? '3d' : '2d';
             const canvas2D = document.getElementById('sky-dome-canvas');
             const canvas3D = document.getElementById('sky-dome-3d');
-            const camSwitch = document.getElementById('sky-3d-camera-switch');
-            const presetSwitch = document.getElementById('sky-3d-preset-switch');
+            const mapSwitch = document.getElementById('sky-3d-map-switch');
             const btn2D = document.getElementById('btn-view-2d');
             const btn3D = document.getElementById('btn-view-3d');
             const tooltip = document.getElementById('sky-tooltip');
@@ -3632,12 +3918,15 @@
                 skyViewMode = '3d';
                 if (canvas2D) canvas2D.hidden = true;
                 if (canvas3D) canvas3D.hidden = false;
-                if (camSwitch) camSwitch.hidden = false;
-                if (presetSwitch) presetSwitch.hidden = sky3DCameraMode !== 'exterior';
+                if (mapSwitch) mapSwitch.hidden = false;
                 if (btn2D) { btn2D.classList.remove('active'); btn2D.setAttribute('aria-pressed', 'false'); }
                 if (btn3D) { btn3D.classList.add('active'); btn3D.setAttribute('aria-pressed', 'true'); }
+                camGoal = null;
+                camCurrent = { ...EXT_DEFAULT_VIEW };
+                applySky3DCamera();
                 resizeSky3D();
                 rebuildSky3DScene();
+                updateSky3DAttribution();
                 updateZoomUI();
                 updateSkyHint();
                 startSky3DLoop();
@@ -3646,55 +3935,13 @@
                 stopSky3DLoop();
                 if (canvas3D) canvas3D.hidden = true;
                 if (canvas2D) canvas2D.hidden = false;
-                if (camSwitch) camSwitch.hidden = true;
-                if (presetSwitch) presetSwitch.hidden = true;
+                if (mapSwitch) mapSwitch.hidden = true;
                 if (btn2D) { btn2D.classList.add('active'); btn2D.setAttribute('aria-pressed', 'true'); }
                 if (btn3D) { btn3D.classList.remove('active'); btn3D.setAttribute('aria-pressed', 'false'); }
+                updateSky3DAttribution();
                 updateSkyHint();
                 renderSkyDome();
             }
-        }
-
-        function setSky3DCameraMode(mode) {
-            sky3DCameraMode = mode === 'interior' ? 'interior' : 'exterior';
-            const btnExt = document.getElementById('btn-3d-exterior');
-            const btnInt = document.getElementById('btn-3d-interior');
-            const presetSwitch = document.getElementById('sky-3d-preset-switch');
-            const tooltip = document.getElementById('sky-tooltip');
-            if (tooltip) tooltip.style.display = 'none';
-            if (btnExt) {
-                btnExt.classList.toggle('active', sky3DCameraMode === 'exterior');
-                btnExt.setAttribute('aria-pressed', String(sky3DCameraMode === 'exterior'));
-            }
-            if (btnInt) {
-                btnInt.classList.toggle('active', sky3DCameraMode === 'interior');
-                btnInt.setAttribute('aria-pressed', String(sky3DCameraMode === 'interior'));
-            }
-            if (presetSwitch) presetSwitch.hidden = sky3DCameraMode !== 'exterior';
-            camGoal = null;
-            interiorGoal = null;
-            if (sky3DInitialized) {
-                applySky3DCamera();
-                rebuildSky3DScene();
-            }
-            updateZoomUI();
-            updateSkyHint();
-        }
-
-        function setSky3DExteriorPreset(preset) {
-            if (!EXT_PRESETS[preset]) return;
-            sky3DExteriorPreset = preset;
-            const btnH = document.getElementById('btn-3d-horizon');
-            const btnZ = document.getElementById('btn-3d-zenith');
-            if (btnH) {
-                btnH.classList.toggle('active', preset === 'horizon');
-                btnH.setAttribute('aria-pressed', String(preset === 'horizon'));
-            }
-            if (btnZ) {
-                btnZ.classList.toggle('active', preset === 'zenith');
-                btnZ.setAttribute('aria-pressed', String(preset === 'zenith'));
-            }
-            camGoal = { ...EXT_PRESETS[preset] };
         }
 
         // =========================================================================
@@ -3811,13 +4058,7 @@
             if (skyViewMode === '3d' && sky3DInitialized) {
                 if (visible.length === 0) {
                     if (applyZoom) {
-                        if (sky3DCameraMode === 'interior') {
-                            interiorGoal = null;
-                            interiorCam.fov = INT_DEFAULT_FOV;
-                            applySky3DCamera();
-                        } else {
-                            camGoal = { ...EXT_PRESETS[sky3DExteriorPreset] };
-                        }
+                        camGoal = { ...EXT_DEFAULT_VIEW };
                     }
                     rebuildSky3DScene();
                     updateZoomUI();
@@ -3838,32 +4079,19 @@
                     const cosSep = Math.sin(a1) * Math.sin(a2) + Math.cos(a1) * Math.cos(a2) * Math.cos(dAz);
                     sepDeg = Math.acos(Math.max(-1, Math.min(1, cosSep))) * DEG;
                 }
-                if (sky3DCameraMode === 'interior') {
-                    const targetFov = applyZoom
-                        ? (visible.length === 1 ? 45 : Math.max(30, Math.min(75, sepDeg * 2.1 + 12)))
-                        : interiorCam.fov;
-                    interiorGoal = {
-                        yaw: avgAz,
-                        pitch: Math.max(0, Math.min(89, avgAlt)),
-                        fov: targetFov
-                    };
-                    camGoal = null;
-                } else {
-                    const targetTheta = Math.PI - avgAz * RAD;
-                    const targetPhi = Math.max(0.16, Math.min(Math.PI * 0.5 - 0.06, (90 - avgAlt) * RAD));
-                    const targetRadius = applyZoom
-                        ? (visible.length === 1 ? 26.0 : (sepDeg <= 15 ? 26.5 : 33.5))
-                        : camCurrent.radius;
-                    camGoal = {
-                        radius: targetRadius,
-                        theta: targetTheta,
-                        phi: targetPhi,
-                        targetX: 0,
-                        targetY: 1.2,
-                        targetZ: 0
-                    };
-                    interiorGoal = null;
-                }
+                const targetTheta = Math.PI - avgAz * RAD;
+                const targetPhi = Math.max(0.16, Math.min(Math.PI * 0.5 - 0.06, (90 - avgAlt) * RAD));
+                const targetRadius = applyZoom
+                    ? (visible.length === 1 ? 26.0 : (sepDeg <= 15 ? 26.5 : 33.5))
+                    : camCurrent.radius;
+                camGoal = {
+                    radius: targetRadius,
+                    theta: targetTheta,
+                    phi: targetPhi,
+                    targetX: 0,
+                    targetY: 1.2,
+                    targetZ: 0
+                };
                 rebuildSky3DScene();
                 updateZoomUI();
                 return;
