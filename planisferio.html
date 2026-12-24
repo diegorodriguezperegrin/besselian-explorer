@@ -439,7 +439,8 @@
         #sky-dome-3d[hidden],
         #sky-3d-labels[hidden],
         #sky-3d-map-switch[hidden],
-        #sky-3d-attribution[hidden] {
+        #sky-3d-attribution[hidden],
+        #btn-layer-clouds[hidden] {
             display: none !important;
         }
 
@@ -573,12 +574,14 @@
         .sky-view-controls {
             position: absolute;
             top: 10px;
-            left: 10px;
+            left: 50%;
+            transform: translateX(-50%);
             display: flex;
             flex-wrap: wrap;
+            justify-content: center;
             align-items: center;
             gap: 0.35rem;
-            max-width: calc(100% - 54px);
+            max-width: calc(100% - 260px);
             z-index: 15;
         }
 
@@ -755,15 +758,27 @@
             font-size: 0.72rem;
         }
 
-        .weather-side-stack {
+        .dome-side-stack {
             position: absolute;
-            top: 2.2rem;
+            top: calc(0.85rem + 10px);
             left: 0;
-            z-index: 5;
+            z-index: 16;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+            width: 116px;
+        }
+
+        .weather-side-stack {
             display: flex;
             flex-direction: column;
             gap: 0.34rem;
-            width: 116px;
+            width: 100%;
+        }
+
+        #weather-content[hidden] {
+            display: none !important;
         }
 
         .weather-grid {
@@ -888,6 +903,29 @@
 
         .weather-clouds-table tr:not(:last-child) td {
             border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .weather-clouds-table tbody tr.weather-row {
+            cursor: pointer;
+            transition: background 0.14s ease;
+        }
+
+        .weather-clouds-table tbody tr.weather-row:hover td {
+            background: rgba(56, 189, 248, 0.12);
+        }
+
+        .weather-clouds-table tbody tr.weather-row:focus-visible {
+            outline: 1px solid var(--primary);
+            outline-offset: -1px;
+        }
+
+        .weather-clouds-table tbody tr.weather-row.is-selected td {
+            background: rgba(56, 189, 248, 0.22);
+            color: var(--primary);
+        }
+
+        .weather-clouds-table tbody tr.weather-row.is-selected td:first-child {
+            box-shadow: inset 2px 0 0 var(--primary);
         }
 
         .app-footer {
@@ -1027,13 +1065,22 @@
 
         /* Modo claro Cosmos Mataró (reglas base compartidas en cosmos_theme.css) */
         @media (max-width: 980px) {
-            .weather-side-stack {
+            .dome-side-stack {
                 position: static;
+                width: 100%;
+            }
+            .weather-side-stack {
                 width: 100%;
                 flex-direction: row;
                 flex-wrap: wrap;
                 align-items: flex-start;
                 gap: 0.5rem;
+            }
+            .sky-view-controls {
+                left: 10px;
+                transform: none;
+                justify-content: flex-start;
+                max-width: calc(100% - 54px);
             }
             .weather-grid {
                 display: grid;
@@ -1145,19 +1192,21 @@
             </div>
 
             <div class="dome-stage">
-                <div id="weather-content" class="weather-side-stack">
-                    <div class="sky-meta-line" data-i18n="weatherLoading">Cargando previsión meteorológica...</div>
+                <div class="dome-side-stack">
+                    <div class="sky-segmented" id="sky-dim-switch" role="group" aria-label="Modo de visualización">
+                        <button type="button" class="ctrl-btn" id="btn-view-2d" onclick="setSkyViewMode('2d')" aria-pressed="false">2D</button>
+                        <button type="button" class="ctrl-btn active" id="btn-view-3d" onclick="setSkyViewMode('3d')" aria-pressed="true">3D</button>
+                    </div>
+                    <div id="weather-content" class="weather-side-stack">
+                        <div class="sky-meta-line" data-i18n="weatherLoading">Cargando previsión meteorológica...</div>
+                    </div>
                 </div>
                 <div class="dome-wrapper" id="dome-wrapper">
-                    <canvas id="sky-dome-canvas"></canvas>
-                    <canvas id="sky-dome-3d" hidden></canvas>
-                    <div class="sky-3d-labels" id="sky-3d-labels" aria-hidden="true" hidden></div>
-                    <div class="sky-view-controls" role="group" aria-label="Modo de visualización">
-                        <div class="sky-segmented" id="sky-dim-switch">
-                            <button type="button" class="ctrl-btn active" id="btn-view-2d" onclick="setSkyViewMode('2d')" aria-pressed="true">2D</button>
-                            <button type="button" class="ctrl-btn" id="btn-view-3d" onclick="setSkyViewMode('3d')" aria-pressed="false">3D</button>
-                        </div>
-                        <div class="sky-map-buttons" id="sky-3d-map-switch" role="group" aria-label="Mapa base 3D" hidden>
+                    <canvas id="sky-dome-canvas" hidden></canvas>
+                    <canvas id="sky-dome-3d"></canvas>
+                    <div class="sky-3d-labels" id="sky-3d-labels" aria-hidden="true"></div>
+                    <div class="sky-view-controls" role="group" aria-label="Mapa base 3D">
+                        <div class="sky-map-buttons" id="sky-3d-map-switch" role="group" aria-label="Mapa base 3D">
                             <button type="button" class="ctrl-btn active" data-basemap="dark" onclick="setSky3DBasemap('dark')" aria-pressed="true" data-i18n="mapDark">Oscuro</button>
                             <button type="button" class="ctrl-btn" data-basemap="streets" onclick="setSky3DBasemap('streets')" aria-pressed="false" data-i18n="mapStreets">Callejero</button>
                             <button type="button" class="ctrl-btn" data-basemap="satellite" onclick="setSky3DBasemap('satellite')" aria-pressed="false" data-i18n="mapSatellite">Satélite</button>
@@ -1180,6 +1229,7 @@
                     <button type="button" class="ctrl-btn active" data-layer="dso" onclick="toggleLayer('dso', this)" data-i18n="layDso">Cielo profundo</button>
                     <button type="button" class="ctrl-btn active" data-layer="ecliptic" onclick="toggleLayer('ecliptic', this)" data-i18n="layEcliptic">Eclíptica</button>
                     <button type="button" class="ctrl-btn active" data-layer="atmosphere" onclick="toggleLayer('atmosphere', this)" data-i18n="layAtmos">Atmósfera</button>
+                    <button type="button" class="ctrl-btn active" id="btn-layer-clouds" data-layer="clouds" onclick="toggleLayer('clouds', this)" data-i18n="layClouds" data-i18n-title="layCloudsTitle" title="Nubes flotantes orientativas según cobertura por altura de Open-Meteo (solo 3D y En vivo)">Nubes</button>
                     <button type="button" class="ctrl-btn" data-layer="azGrid" onclick="toggleLayer('azGrid', this)" data-i18n="layAzGrid">Rejilla acimutal</button>
                     <button type="button" class="ctrl-btn" data-layer="eqGrid" onclick="toggleLayer('eqGrid', this)" data-i18n="layEqGrid">Rejilla ecuatorial</button>
                 </div>
@@ -1229,6 +1279,8 @@
                 dsoTypes: { gal: "Galaxia", neb: "Nebulosa", pn: "Nebulosa planetaria", oc: "Cúmulo abierto", gc: "Cúmulo globular" },
                 layEcliptic: "Eclíptica",
                 layAtmos: "Atmósfera",
+                layClouds: "Nubes",
+                layCloudsTitle: "Nubes flotantes orientativas según cobertura por altura de Open-Meteo (solo 3D y En vivo)",
                 layAzGrid: "Rejilla acimutal",
                 layEqGrid: "Rejilla ecuatorial",
                 orientN: "N arriba",
@@ -1250,9 +1302,11 @@
                 wColMid: "M",
                 wColHigh: "A",
                 wColTotalTitle: "Nubosidad total (%)",
-                wColLowTitle: "Nubes bajas (%)",
-                wColMidTitle: "Nubes medias (%)",
-                wColHighTitle: "Nubes altas (%)",
+                wColLowTitle: "Nubes bajas (0–3 km, %)",
+                wColMidTitle: "Nubes medias (3–8 km, %)",
+                wColHighTitle: "Nubes altas (>8 km, %)",
+                wRowNowTitle: "Volver al modo En vivo actual",
+                wRowHourTitle: "Ver cielo y nubosidad previstos a esta hora",
                 wDewWarn: "Riesgo de rocío en óptica",
                 cardinals: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" },
                 sunName: "Sol",
@@ -1304,6 +1358,8 @@
                 dsoTypes: { gal: "Galàxia", neb: "Nebulosa", pn: "Nebulosa planetària", oc: "Cúmul obert", gc: "Cúmul globular" },
                 layEcliptic: "Eclíptica",
                 layAtmos: "Atmosfera",
+                layClouds: "Núvols",
+                layCloudsTitle: "Núvols flotants orientatius segons cobertura per altura d'Open-Meteo (només 3D i En viu)",
                 layAzGrid: "Graella azimutal",
                 layEqGrid: "Graella equatorial",
                 orientN: "N dalt",
@@ -1325,9 +1381,11 @@
                 wColMid: "M",
                 wColHigh: "A",
                 wColTotalTitle: "Nuvolositat total (%)",
-                wColLowTitle: "Núvols baixos (%)",
-                wColMidTitle: "Núvols mitjans (%)",
-                wColHighTitle: "Núvols alts (%)",
+                wColLowTitle: "Núvols baixos (0–3 km, %)",
+                wColMidTitle: "Núvols mitjans (3–8 km, %)",
+                wColHighTitle: "Núvols alts (>8 km, %)",
+                wRowNowTitle: "Tornar al mode En viu actual",
+                wRowHourTitle: "Veure cel i nuvolositat previstos a aquesta hora",
                 wDewWarn: "Risc de rosada a l'òptica",
                 cardinals: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" },
                 sunName: "Sol",
@@ -1379,6 +1437,8 @@
                 dsoTypes: { gal: "Galaxy", neb: "Nebula", pn: "Planetary Nebula", oc: "Open Cluster", gc: "Globular Cluster" },
                 layEcliptic: "Ecliptic",
                 layAtmos: "Atmosphere",
+                layClouds: "Clouds",
+                layCloudsTitle: "Illustrative floating clouds based on Open-Meteo cloud cover by altitude (3D & Live only)",
                 layAzGrid: "Azimuthal grid",
                 layEqGrid: "Equatorial grid",
                 orientN: "N up",
@@ -1400,9 +1460,11 @@
                 wColMid: "M",
                 wColHigh: "H",
                 wColTotalTitle: "Total cloud cover (%)",
-                wColLowTitle: "Low clouds (%)",
-                wColMidTitle: "Mid clouds (%)",
-                wColHighTitle: "High clouds (%)",
+                wColLowTitle: "Low clouds (0–3 km, %)",
+                wColMidTitle: "Mid clouds (3–8 km, %)",
+                wColHighTitle: "High clouds (>8 km, %)",
+                wRowNowTitle: "Return to live current time",
+                wRowHourTitle: "View predicted sky and clouds at this hour",
                 wDewWarn: "Dew risk on optics",
                 cardinals: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SW", W: "W", NW: "NW" },
                 sunName: "Sun",
@@ -1539,6 +1601,7 @@
             dso: true,
             ecliptic: true,
             atmosphere: true,
+            clouds: true,
             azGrid: false,
             eqGrid: false
         };
@@ -2467,7 +2530,7 @@
         const GAL_AXIS_Y = [ 0.494109, -0.444829,  0.746983]; // Dirección l=90°, b=0° (Cisne)
         const GAL_AXIS_Z = [-0.867666, -0.198076,  0.455984]; // Polo norte galáctico (b=+90°)
 
-        let skyViewMode = '2d';          // '2d' | '3d'
+        let skyViewMode = '3d';          // '2d' | '3d'
         let sky3DBasemapKey = 'dark';    // 'none' | 'dark' | 'streets' | 'satellite'
         let sky3DObserverVisible = true;
         let sky3DHasOpenedOnce = false;
@@ -2494,6 +2557,15 @@
         let sky3DDomeMat = null;
         let sky3DMilkyWayMesh = null;
         let sky3DMilkyWayMat = null;
+        let sky3DCloudsGroup = null;
+        let sky3DCloudShadowsGroup = null;
+        let sky3DCloudTextures = null;
+        let sky3DCloudItems = [];
+        let sky3DCloudSignature = '';
+        let liveWeatherClouds = null; // { low, mid, high, windSpeedKmh, windDirDeg, windByLevel }
+        let lastSunAlt3D = 0;
+        let lastSunAz3D = 180;
+        let lastMoonAlt3D = -20;
         let sky3DCardinalsGroup = null;
         let sky3DWestSprite = null;
         let sky3DZenithSprite = null;
@@ -3104,6 +3176,419 @@
             }, 4200);
         }
 
+        // =========================================================================
+        // NUBES 3D FLOTANTES ORIENTATIVAS (3 ALTURAS REALES SOBRE EL MAPA)
+        // =========================================================================
+        function seededRand(seed) {
+            let a = seed >>> 0;
+            return function() {
+                a = (a + 0x6D2B79F5) >>> 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function getSky3DUnitsPerKm(latDeg) {
+            const earthCircumfKm = 40075.016686;
+            const tileKm = (earthCircumfKm * Math.max(0.2, Math.cos(latDeg * RAD))) / Math.pow(2, SKY3D_BASEMAP_ZOOM);
+            // Canvas del mapa = 2 tiles de ancho (512 px) → diámetro = 2 * tileKm, radio = tileKm
+            const unitsPerKm = PLATFORM_RADIUS / tileKm;
+            return Math.min(1.5, Math.max(0.45, unitsPerKm));
+        }
+
+        function getCloudLayerMetrics(latDeg) {
+            const upk = getSky3DUnitsPerKm(latDeg);
+            // Bandas Open-Meteo: bajas 0–3 km (centro 1.5 km), medias 3–8 km (centro 5.5 km), altas >8 km (~9.5 km)
+            const lowY = Math.min(2.4, Math.max(1.15, 1.5 * upk));
+            const midY = Math.min(5.2, Math.max(3.2, 5.5 * upk));
+            const highY = Math.min(8.2, Math.max(6.2, 9.5 * upk));
+            const rMaxForY = (y) => Math.max(2.5, Math.sqrt(Math.max(0, DOME_RADIUS * DOME_RADIUS - y * y)) - 1.15);
+            return {
+                low:  { y: lowY,  rMax: rMaxForY(lowY),  maxCount: 28, speedMul: 1.0 },
+                mid:  { y: midY,  rMax: rMaxForY(midY),  maxCount: 22, speedMul: 1.45 },
+                high: { y: highY, rMax: rMaxForY(highY), maxCount: 20, speedMul: 2.0 }
+            };
+        }
+
+        function createCloudTextures3D() {
+            if (sky3DCloudTextures) return sky3DCloudTextures;
+
+            const makeTex = (w, h, drawFn) => {
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d');
+                drawFn(ctx, w, h);
+                const tex = new THREE.CanvasTexture(c);
+                tex.minFilter = THREE.LinearFilter;
+                tex.magFilter = THREE.LinearFilter;
+                tex.userData = { cached: true };
+                return tex;
+            };
+
+            const drawBlob = (ctx, x, y, r, alpha) => {
+                const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+                g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+                g.addColorStop(0.5, `rgba(255,255,255,${alpha * 0.62})`);
+                g.addColorStop(0.82, `rgba(255,255,255,${alpha * 0.16})`);
+                g.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            };
+
+            // Bajas: cúmulos algodonosos compactos
+            const low = makeTex(256, 192, (ctx) => {
+                const rng = seededRand(1013);
+                drawBlob(ctx, 128, 98, 66, 0.72);
+                drawBlob(ctx, 88, 106, 48, 0.62);
+                drawBlob(ctx, 168, 104, 50, 0.64);
+                drawBlob(ctx, 114, 78, 44, 0.58);
+                drawBlob(ctx, 148, 82, 42, 0.55);
+                for (let i = 0; i < 10; i++) {
+                    const bx = 64 + rng() * 128;
+                    const by = 64 + rng() * 68;
+                    drawBlob(ctx, bx, by, 20 + rng() * 22, 0.25 + rng() * 0.22);
+                }
+            });
+
+            // Medias: bancos suaves tipo altocúmulo / altoestrato
+            const mid = makeTex(256, 160, (ctx) => {
+                const rng = seededRand(2027);
+                for (let i = 0; i < 16; i++) {
+                    const bx = 46 + rng() * 164;
+                    const by = 46 + rng() * 68;
+                    drawBlob(ctx, bx, by, 26 + rng() * 32, 0.30 + rng() * 0.24);
+                }
+                drawBlob(ctx, 128, 80, 66, 0.52);
+            });
+
+            // Altas: trazos finos y alargados tipo cirro
+            const high = makeTex(256, 96, (ctx) => {
+                const rng = seededRand(3041);
+                ctx.save();
+                ctx.scale(1.9, 0.72);
+                for (let i = 0; i < 16; i++) {
+                    const bx = 22 + rng() * 88;
+                    const by = 38 + rng() * 52;
+                    drawBlob(ctx, bx, by, 13 + rng() * 20, 0.34 + rng() * 0.24);
+                }
+                drawBlob(ctx, 68, 66, 30, 0.42);
+                ctx.restore();
+            });
+
+            sky3DCloudTextures = { low, mid, high };
+            return sky3DCloudTextures;
+        }
+
+        function getCloudLighting(sunAltDeg, moonAltDeg) {
+            const isAtmos = !!layers.atmosphere;
+            const dayT = isAtmos ? Math.max(0, Math.min(1, (sunAltDeg + 6) / 14)) : 0;
+            const twiT = isAtmos ? Math.max(0, 1 - Math.abs(sunAltDeg + 3) / 9) : 0;
+            const moonBoost = (!isAtmos || sunAltDeg < -6) && moonAltDeg > 4
+                ? Math.min(1, (moonAltDeg - 4) / 40) * 0.28
+                : 0;
+
+            const mixColor = (nightHex, twiHex, dayHex) => {
+                const c = new THREE.Color(nightHex).lerp(new THREE.Color(dayHex), dayT);
+                if (twiT > 0.01) c.lerp(new THREE.Color(twiHex), twiT * 0.75);
+                if (moonBoost > 0.01) c.lerp(new THREE.Color(0xcbd5e1), moonBoost);
+                return c;
+            };
+
+            return {
+                low: {
+                    color: mixColor(0x465c7a, 0x9b8ca0, 0xe8eef5),
+                    baseOpacity: 0.36 + 0.22 * dayT + 0.10 * twiT
+                },
+                mid: {
+                    color: mixColor(0x557094, 0xefb588, 0xf1f5f9),
+                    baseOpacity: 0.32 + 0.20 * dayT + 0.10 * twiT
+                },
+                high: {
+                    color: mixColor(0x6d89ad, 0xffc8ae, 0xf8fafc),
+                    baseOpacity: 0.28 + 0.16 * dayT + 0.10 * twiT
+                }
+            };
+        }
+
+        function getCloudShadowParams(sunAltDeg, sunAzDeg) {
+            const active = (
+                skyViewMode === '3d' &&
+                isWeatherForecastActive() &&
+                !!layers.clouds &&
+                !!layers.atmosphere &&
+                !!liveWeatherClouds &&
+                sunAltDeg >= 5
+            );
+            if (!active) return null;
+            const altRad = Math.max(5, sunAltDeg) * RAD;
+            const ramp = Math.min(1, (sunAltDeg - 5) / 20);
+            // Dirección opuesta al Sol sobre el plano XZ del mapa
+            return {
+                oppX: -Math.sin(sunAzDeg * RAD),
+                oppZ: Math.cos(sunAzDeg * RAD),
+                invTanAlt: 1 / Math.tan(altRad),
+                lowOp: 0.20 * ramp,
+                midOp: 0.13 * ramp
+            };
+        }
+
+        function updateSingleCloudShadow(item, sp) {
+            if (!item.shadowMesh) return;
+            if (!sp) {
+                item.shadowMesh.visible = false;
+                return;
+            }
+            const d = Math.min(PLATFORM_RADIUS * 1.35, item.group.position.y * sp.invTanAlt);
+            const sx = item.group.position.x + sp.oppX * d;
+            const sz = item.group.position.z + sp.oppZ * d;
+            const dist = Math.hypot(sx, sz);
+            const maxR = PLATFORM_RADIUS * 0.99;
+            if (dist >= maxR) {
+                item.shadowMesh.visible = false;
+                return;
+            }
+            const fadeStart = PLATFORM_RADIUS * 0.78;
+            const edgeFade = dist <= fadeStart ? 1 : Math.max(0, 1 - (dist - fadeStart) / (maxR - fadeStart));
+            const baseOp = item.level === 'low' ? sp.lowOp : sp.midOp;
+            item.shadowMesh.position.x = sx;
+            item.shadowMesh.position.z = sz;
+            item.shadowMesh.material.opacity = baseOp * item.opacityScale * edgeFade;
+            item.shadowMesh.visible = edgeFade > 0.01;
+        }
+
+        function updateSky3DCloudsAppearance() {
+            if (!sky3DCloudsGroup) return;
+            const show = (skyViewMode === '3d' && isWeatherForecastActive() && !!layers.clouds && !!liveWeatherClouds);
+            sky3DCloudsGroup.visible = show;
+            const sp = show ? getCloudShadowParams(lastSunAlt3D, lastSunAz3D) : null;
+            if (sky3DCloudShadowsGroup) sky3DCloudShadowsGroup.visible = !!sp;
+            if (!show) return;
+
+            const lighting = getCloudLighting(lastSunAlt3D, lastMoonAlt3D);
+            for (let i = 0; i < sky3DCloudItems.length; i++) {
+                const item = sky3DCloudItems[i];
+                const lCfg = lighting[item.level];
+                const dist = Math.hypot(item.group.position.x, item.group.position.z);
+                const edgeStart = item.rMax * 0.76;
+                const edgeFade = dist <= edgeStart ? 1 : Math.max(0, 1 - (dist - edgeStart) / Math.max(0.01, item.rMax - edgeStart));
+                for (let j = 0; j < item.mats.length; j++) {
+                    const m = item.mats[j];
+                    const shade = item.matShades[j];
+                    m.color.copy(lCfg.color).multiplyScalar(shade);
+                    m.opacity = lCfg.baseOpacity * item.opacityScale * item.matAlphas[j] * edgeFade;
+                }
+                updateSingleCloudShadow(item, sp);
+            }
+        }
+
+        function rebuildSky3DClouds() {
+            if (!sky3DCloudsGroup) return;
+            if (!isWeatherForecastActive() || !liveWeatherClouds) {
+                disposeGroup(sky3DCloudsGroup);
+                if (sky3DCloudShadowsGroup) {
+                    disposeGroup(sky3DCloudShadowsGroup);
+                    sky3DCloudShadowsGroup.visible = false;
+                }
+                sky3DCloudItems = [];
+                sky3DCloudSignature = '';
+                sky3DCloudsGroup.visible = false;
+                return;
+            }
+
+            const lowPct = Math.max(0, Math.min(100, Math.round(liveWeatherClouds.low || 0)));
+            const midPct = Math.max(0, Math.min(100, Math.round(liveWeatherClouds.mid || 0)));
+            const highPct = Math.max(0, Math.min(100, Math.round(liveWeatherClouds.high || 0)));
+            const sig = `${ACTIVE_LOC.lat.toFixed(2)}|${lowPct}|${midPct}|${highPct}`;
+
+            if (sig === sky3DCloudSignature) {
+                updateSky3DCloudsAppearance();
+                return;
+            }
+
+            disposeGroup(sky3DCloudsGroup);
+            if (sky3DCloudShadowsGroup) disposeGroup(sky3DCloudShadowsGroup);
+            sky3DCloudItems = [];
+            sky3DCloudSignature = sig;
+
+            const textures = createCloudTextures3D();
+            const metrics = getCloudLayerMetrics(ACTIVE_LOC.lat);
+
+            const spawnLayer = (level, pct, seed) => {
+                if (pct <= 0) return;
+                const m = metrics[level];
+                const rng = seededRand(seed);
+                const count = Math.max(1, Math.round((pct / 100) * m.maxCount));
+                const densityBoost = 0.72 + (pct / 100) * 0.42;
+
+                for (let i = 0; i < count; i++) {
+                    // Distribución uniforme dentro del disco (rMax) para evitar apelotonar en el centro
+                    const angle = rng() * Math.PI * 2;
+                    const dist = Math.sqrt(rng()) * m.rMax * 0.96;
+                    const x = Math.cos(angle) * dist;
+                    const z = Math.sin(angle) * dist;
+                    const y = m.y + (rng() - 0.5) * (level === 'low' ? 0.34 : 0.24);
+                    const g = new THREE.Group();
+                    g.position.set(x, y, z);
+
+                    const mats = [];
+                    const matShades = [];
+                    const matAlphas = [];
+                    const yaw = rng() * Math.PI * 2;
+
+                    const addPlane = (w, h, ox, oy, oz, shade, alpha, rotY, order) => {
+                        const mat = new THREE.MeshBasicMaterial({
+                            map: textures[level],
+                            transparent: true,
+                            opacity: 0.3,
+                            depthWrite: false,
+                            side: THREE.DoubleSide
+                        });
+                        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+                        mesh.rotation.x = -Math.PI / 2;
+                        mesh.rotation.z = rotY;
+                        mesh.position.set(ox, oy, oz);
+                        mesh.renderOrder = order;
+                        g.add(mesh);
+                        mats.push(mat);
+                        matShades.push(shade);
+                        matAlphas.push(alpha);
+                    };
+
+                    let shadowMesh = null;
+                    if (level === 'low') {
+                        const s = (2.1 + rng() * 1.9) * densityBoost;
+                        // Base ligeramente más oscura + cúpulas superiores más luminosas para volumen 3D
+                        addPlane(s * 1.12, s * 0.86, 0, -0.09, 0, 0.82, 0.92, yaw, 7);
+                        addPlane(s * 0.88, s * 0.68, (rng() - 0.5) * 0.45, 0.03, (rng() - 0.5) * 0.35, 0.96, 0.86, yaw + 0.35, 8);
+                        addPlane(s * 0.66, s * 0.52, (rng() - 0.5) * 0.35, 0.14, (rng() - 0.5) * 0.3, 1.05, 0.72, yaw - 0.45, 9);
+                        if (sky3DCloudShadowsGroup) {
+                            shadowMesh = new THREE.Mesh(
+                                new THREE.PlaneGeometry(s * 1.16, s * 0.90),
+                                new THREE.MeshBasicMaterial({
+                                    map: textures.low,
+                                    color: 0x0b1220,
+                                    transparent: true,
+                                    opacity: 0,
+                                    depthWrite: false
+                                })
+                            );
+                            shadowMesh.rotation.x = -Math.PI / 2;
+                            shadowMesh.rotation.z = yaw;
+                            shadowMesh.position.set(x, SKY3D_GROUND_LINES_Y + 0.002, z);
+                            shadowMesh.renderOrder = 1;
+                            shadowMesh.visible = false;
+                            sky3DCloudShadowsGroup.add(shadowMesh);
+                        }
+                    } else if (level === 'mid') {
+                        const s = (2.7 + rng() * 2.5) * densityBoost;
+                        addPlane(s * 1.18, s * 0.74, 0, -0.04, 0, 0.93, 0.88, yaw, 10);
+                        addPlane(s * 0.84, s * 0.56, (rng() - 0.5) * 0.55, 0.06, (rng() - 0.5) * 0.35, 1.04, 0.72, yaw + 0.25, 11);
+                        if (sky3DCloudShadowsGroup) {
+                            shadowMesh = new THREE.Mesh(
+                                new THREE.PlaneGeometry(s * 1.22, s * 0.78),
+                                new THREE.MeshBasicMaterial({
+                                    map: textures.mid,
+                                    color: 0x0b1220,
+                                    transparent: true,
+                                    opacity: 0,
+                                    depthWrite: false
+                                })
+                            );
+                            shadowMesh.rotation.x = -Math.PI / 2;
+                            shadowMesh.rotation.z = yaw;
+                            shadowMesh.position.set(x, SKY3D_GROUND_LINES_Y + 0.002, z);
+                            shadowMesh.renderOrder = 1;
+                            shadowMesh.visible = false;
+                            sky3DCloudShadowsGroup.add(shadowMesh);
+                        }
+                    } else {
+                        const s = (3.4 + rng() * 2.8) * densityBoost;
+                        // Cirros finos y estirados en una dirección coherente
+                        const cirrusYaw = 0.25 + (rng() - 0.5) * 0.45;
+                        addPlane(s * 1.35, s * 0.52, 0, 0, 0, 1.04, 0.9, cirrusYaw, 12);
+                    }
+
+                    sky3DCloudsGroup.add(g);
+                    sky3DCloudItems.push({
+                        group: g,
+                        shadowMesh,
+                        level,
+                        rMax: m.rMax,
+                        speedJitter: 0.85 + rng() * 0.3,
+                        mats,
+                        matShades,
+                        matAlphas,
+                        opacityScale: 0.78 + rng() * 0.35
+                    });
+                }
+            };
+
+            spawnLayer('low', lowPct, 7103);
+            spawnLayer('mid', midPct, 8219);
+            spawnLayer('high', highPct, 9343);
+            updateSky3DCloudsAppearance();
+        }
+
+        function stepSky3DClouds(dt) {
+            if (!sky3DCloudsGroup || !sky3DCloudsGroup.visible || !liveWeatherClouds || sky3DCloudItems.length === 0) return;
+            const fallbackSpd = Math.max(0, liveWeatherClouds.windSpeedKmh ?? 8);
+            const fallbackDir = liveWeatherClouds.windDirDeg ?? 250;
+            const wbl = liveWeatherClouds.windByLevel || {};
+            const buildVec = (cfg, defaultMul) => {
+                const spd = (cfg && typeof cfg.speedKmh === 'number') ? Math.max(0, cfg.speedKmh) : fallbackSpd * defaultMul;
+                const dir = (cfg && typeof cfg.dirDeg === 'number') ? cfg.dirDeg : fallbackDir;
+                const speed = 0.03 + Math.min(0.26, spd * 0.0024);
+                return {
+                    dx: -Math.sin(dir * RAD) * speed,
+                    dz: Math.cos(dir * RAD) * speed
+                };
+            };
+            const levelVec = {
+                low:  buildVec(wbl.low, 1.0),
+                mid:  buildVec(wbl.mid, 1.45),
+                high: buildVec(wbl.high, 2.0)
+            };
+
+            const lighting = getCloudLighting(lastSunAlt3D, lastMoonAlt3D);
+            const sp = (sky3DCloudShadowsGroup && sky3DCloudShadowsGroup.visible)
+                ? getCloudShadowParams(lastSunAlt3D, lastSunAz3D)
+                : null;
+            for (let i = 0; i < sky3DCloudItems.length; i++) {
+                const item = sky3DCloudItems[i];
+                const v = levelVec[item.level];
+                let nx = item.group.position.x + v.dx * item.speedJitter * dt;
+                let nz = item.group.position.z + v.dz * item.speedJitter * dt;
+                let dist = Math.hypot(nx, nz);
+                if (dist > item.rMax) {
+                    // Reentrada por el lado de barlovento del disco
+                    nx = -nx * 0.94;
+                    nz = -nz * 0.94;
+                    dist = Math.hypot(nx, nz);
+                }
+                item.group.position.x = nx;
+                item.group.position.z = nz;
+
+                const lCfg = lighting[item.level];
+                const edgeStart = item.rMax * 0.76;
+                const edgeFade = dist <= edgeStart ? 1 : Math.max(0, 1 - (dist - edgeStart) / Math.max(0.01, item.rMax - edgeStart));
+                for (let j = 0; j < item.mats.length; j++) {
+                    item.mats[j].opacity = lCfg.baseOpacity * item.opacityScale * item.matAlphas[j] * edgeFade;
+                }
+                if (sp) updateSingleCloudShadow(item, sp);
+            }
+        }
+
+        function updateCloudsButtonVisibility() {
+            const btn = document.getElementById('btn-layer-clouds');
+            if (!btn) return;
+            btn.hidden = !(skyViewMode === '3d' && isWeatherForecastActive());
+            btn.classList.toggle('active', !!layers.clouds);
+        }
+
         function initSky3D() {
             if (sky3DInitialized) return true;
             if (!window.THREE) {
@@ -3301,6 +3786,16 @@
             );
             sky3DMilkyWayMesh.renderOrder = 1;
             sky3DScene.add(sky3DMilkyWayMesh);
+
+            // Grupo de nubes 3D flotantes orientativas sobre el mapa (3 alturas reales)
+            sky3DCloudsGroup = new THREE.Group();
+            sky3DCloudsGroup.visible = false;
+            sky3DScene.add(sky3DCloudsGroup);
+
+            // Sombras ligeras proyectadas de día sobre el mapa (1 quad por nube baja/media, sin shadow maps)
+            sky3DCloudShadowsGroup = new THREE.Group();
+            sky3DCloudShadowsGroup.visible = false;
+            sky3DScene.add(sky3DCloudShadowsGroup);
 
             // Anillo del horizonte ligeramente por encima del disco del mapa (y = 0.01)
             const horizPts = [];
@@ -3547,6 +4042,10 @@
             const moonPos = getMoonPos(jd, sunPos.lon);
             const moonAltAzGeo = getAltAz(moonPos.ra, moonPos.dec, jd, lat, lon);
             const moonAlt = moonAltAzGeo.alt - moonPos.parallax * Math.cos(moonAltAzGeo.alt * RAD);
+            lastSunAlt3D = sunAltAz.alt;
+            lastSunAz3D = sunAltAz.az;
+            lastMoonAlt3D = moonAlt;
+            rebuildSky3DClouds();
 
             // Actualizar etiquetas cardinales según idioma y vista
             const cards = t('cardinals');
@@ -4374,6 +4873,7 @@
                     applySky3DCamera();
                 }
                 updateSky3DCameraGoals(dt);
+                stepSky3DClouds(dt);
                 sky3DRenderer.render(sky3DScene, sky3DCamera);
                 sky3DRafId = requestAnimationFrame(tick);
             };
@@ -4427,6 +4927,7 @@
                 resizeSky3D();
                 rebuildSky3DScene();
                 updateSky3DAttribution();
+                updateCloudsButtonVisibility();
                 updateZoomUI();
                 updateSkyHint();
                 startSky3DLoop();
@@ -4434,6 +4935,8 @@
                 skyViewMode = '2d';
                 sky3DAutoRotate = false;
                 stopSky3DLoop();
+                if (sky3DCloudsGroup) sky3DCloudsGroup.visible = false;
+                if (sky3DCloudShadowsGroup) sky3DCloudShadowsGroup.visible = false;
                 if (canvas3D) canvas3D.hidden = true;
                 if (labelsLayer) labelsLayer.hidden = true;
                 if (canvas2D) canvas2D.hidden = false;
@@ -4441,6 +4944,7 @@
                 if (btn2D) { btn2D.classList.add('active'); btn2D.setAttribute('aria-pressed', 'true'); }
                 if (btn3D) { btn3D.classList.remove('active'); btn3D.setAttribute('aria-pressed', 'false'); }
                 updateSky3DAttribution();
+                updateCloudsButtonVisibility();
                 updateSkyHint();
                 renderSkyDome();
             }
@@ -4724,6 +5228,10 @@
                 liveBadge.classList.toggle('active', isLiveMode && isPlaying);
                 liveBadge.title = t('liveCheckTitle');
             }
+
+            updateWeatherVisibility();
+            updateCloudsButtonVisibility();
+            if (sky3DInitialized) updateSky3DCloudsAppearance();
         }
 
         function startPlaybackLoop() {
@@ -4762,6 +5270,7 @@
             idx = Math.max(0, Math.min(SPEED_STEPS.length - 1, idx + dir));
             simSpeedMultiplier = SPEED_STEPS[idx];
             isLiveMode = false;
+            selectedForecastHourMs = null;
             isPlaying = true;
             persistSharedSimDate(simDate);
             updatePlaybackUI();
@@ -4771,6 +5280,7 @@
 
         function toggleSimulation() {
             isPlaying = !isPlaying;
+            selectedForecastHourMs = null;
             if (!isPlaying) {
                 isLiveMode = false;
                 stopPlaybackLoop();
@@ -4783,6 +5293,7 @@
         }
 
         function toggleLiveModeCheckbox(isChecked) {
+            selectedForecastHourMs = null;
             if (isChecked) {
                 isLiveMode = true;
                 isPlaying = true;
@@ -4792,6 +5303,7 @@
                 persistSharedSimDate(null, true);
                 updatePlaybackUI();
                 renderSkyDome();
+                fetchWeatherSummary();
             } else {
                 isLiveMode = false;
                 isPlaying = false;
@@ -4804,6 +5316,7 @@
 
         function shiftTime(deltaMs) {
             isLiveMode = false;
+            selectedForecastHourMs = null;
             isPlaying = false;
             stopPlaybackLoop();
             updatePlaybackUI();
@@ -4815,6 +5328,7 @@
         function onDatetimePicked(val) {
             if (!val) return;
             isLiveMode = false;
+            selectedForecastHourMs = null;
             isPlaying = false;
             stopPlaybackLoop();
             updatePlaybackUI();
@@ -4837,73 +5351,195 @@
             renderSkyDome();
         }
 
-        function fetchWeatherSummary() {
+        let weatherCache = null; // { key, ts, hourMs, data }
+        const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
+        let weatherFetchSeq = 0;
+        let selectedForecastHourMs = null; // null = En vivo actual | timestamp UTC ms de fila futura
+        let lastLiveWeatherHourMs = null;  // última hora UTC en que se refrescó la previsión en modo En vivo
+        let weatherRowsCache = [];
+
+        function isWeatherForecastActive() {
+            return isLiveMode || selectedForecastHourMs !== null;
+        }
+
+        function updateWeatherVisibility() {
             const el = document.getElementById('weather-content');
             if (!el) return;
-            el.innerHTML = `<div class="sky-meta-line">${t('weatherLoading')}</div>`;
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${ACTIVE_LOC.lat.toFixed(4)}&longitude=${ACTIVE_LOC.lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,wind_speed_10m,visibility&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_days=2&timezone=UTC`;
+            el.hidden = !isWeatherForecastActive();
+        }
+
+        function selectForecastRow(ms) {
+            if (ms === null || ms === undefined) {
+                toggleLiveModeCheckbox(true);
+                return;
+            }
+            const row = weatherRowsCache.find(r => !r.isNow && r.ms === ms);
+            if (!row) return;
+            selectedForecastHourMs = ms;
+            isLiveMode = false;
+            isPlaying = false;
+            stopPlaybackLoop();
+            simDate = new Date(ms);
+            persistSharedSimDate(simDate);
+            liveWeatherClouds = {
+                low: row.l,
+                mid: row.m,
+                high: row.h,
+                windSpeedKmh: row.windSpeedKmh,
+                windDirDeg: row.windDirDeg,
+                windByLevel: row.windByLevel
+            };
+            updatePlaybackUI();
+            updateSkycalHeaderLink();
+            if (weatherCache && weatherCache.data) {
+                const el = document.getElementById('weather-content');
+                if (el) renderWeatherData(el, weatherCache.data);
+            }
+            renderSkyDome();
+        }
+
+        function extractWindByLevel(hourly, i, fallbackSpd, fallbackDir) {
+            const pick = (spdKey, dirKey, mul) => ({
+                speedKmh: typeof hourly?.[spdKey]?.[i] === 'number' ? hourly[spdKey][i] : fallbackSpd * mul,
+                dirDeg: typeof hourly?.[dirKey]?.[i] === 'number' ? hourly[dirKey][i] : fallbackDir
+            });
+            return {
+                low:  pick('wind_speed_850hPa', 'wind_direction_850hPa', 1.0),
+                mid:  pick('wind_speed_500hPa', 'wind_direction_500hPa', 1.45),
+                high: pick('wind_speed_250hPa', 'wind_direction_250hPa', 2.0)
+            };
+        }
+
+        function renderWeatherData(el, data) {
+            const c = data.current;
+            const nowHourMs = Math.floor(Date.now() / 3600000) * 3600000;
+            const curWindSpd = typeof c.wind_speed_10m === 'number' ? c.wind_speed_10m : 8;
+            const curWindDir = typeof c.wind_direction_10m === 'number' ? c.wind_direction_10m : 250;
+            let curL = 0, curM = 0, curH = 0;
+            let curWindByLevel = extractWindByLevel(null, -1, curWindSpd, curWindDir);
+            const nextCells = [];
+            if (data.hourly && Array.isArray(data.hourly.time)) {
+                for (let i = 0; i < data.hourly.time.length; i++) {
+                    const ms = Date.parse(data.hourly.time[i] + 'Z');
+                    if (ms === nowHourMs) {
+                        curL = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
+                        curM = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
+                        curH = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
+                        curWindByLevel = extractWindByLevel(data.hourly, i, curWindSpd, curWindDir);
+                    } else if (ms > nowHourMs && nextCells.length < 6 && ((ms - nowHourMs) % 7200000 === 0)) {
+                        const hrFmt = new Intl.DateTimeFormat(getLocale(), { timeZone: ACTIVE_LOC.tz, hour: '2-digit', hour12: false }).format(new Date(ms));
+                        const pct = Math.round(data.hourly.cloud_cover?.[i] || 0);
+                        const l = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
+                        const m = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
+                        const h = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
+                        const windSpeedKmh = typeof data.hourly.wind_speed_10m?.[i] === 'number' ? data.hourly.wind_speed_10m[i] : curWindSpd;
+                        const windDirDeg = typeof data.hourly.wind_direction_10m?.[i] === 'number' ? data.hourly.wind_direction_10m[i] : curWindDir;
+                        const windByLevel = extractWindByLevel(data.hourly, i, windSpeedKmh, windDirDeg);
+                        nextCells.push({ ms, isNow: false, hr: hrFmt + 'h', pct, l, m, h, windSpeedKmh, windDirDeg, windByLevel });
+                    }
+                }
+            }
+            const rows = [
+                { ms: null, isNow: true, hr: t('wNow'), pct: Math.round(c.cloud_cover), l: curL, m: curM, h: curH, windSpeedKmh: curWindSpd, windDirDeg: curWindDir, windByLevel: curWindByLevel },
+                ...nextCells
+            ];
+            weatherRowsCache = rows;
+
+            const selectedRow = selectedForecastHourMs !== null
+                ? rows.find(r => !r.isNow && r.ms === selectedForecastHourMs)
+                : null;
+            if (selectedForecastHourMs !== null && !selectedRow) {
+                selectedForecastHourMs = null;
+            }
+            const activeRow = selectedRow || rows[0];
+            liveWeatherClouds = {
+                low: activeRow.l,
+                mid: activeRow.m,
+                high: activeRow.h,
+                windSpeedKmh: activeRow.windSpeedKmh,
+                windDirDeg: activeRow.windDirDeg,
+                windByLevel: activeRow.windByLevel
+            };
+            if (sky3DInitialized) rebuildSky3DClouds();
+            const dewDiff = (c.temperature_2m ?? 10) - (c.dew_point_2m ?? 0);
+            const dewWarn = dewDiff < 2.0 ? `<div class="weather-dew-warn">${t('wDewWarn')}</div>` : '';
+            const visKm = typeof c.visibility === 'number' ? `${(c.visibility / 1000).toFixed(0)} km` : '--';
+
+            el.innerHTML = `
+                <div class="weather-grid">
+                    <div class="weather-metric weather-temp-wrap"><div class="weather-metric-lbl">${t('wTemp')}</div><div class="weather-metric-val">${c.temperature_2m.toFixed(1)}° / ${c.dew_point_2m.toFixed(1)}°C</div>${dewWarn}</div>
+                    <div class="weather-metric inline"><div class="weather-metric-lbl">${t('wHum')}</div><div class="weather-metric-val">${Math.round(c.relative_humidity_2m)}%</div></div>
+                    <div class="weather-metric"><div class="weather-metric-lbl">${t('wWind')}</div><div class="weather-metric-val">${Math.round(c.wind_speed_10m)} km/h · ${visKm}</div></div>
+                </div>
+                <div class="weather-clouds-box">
+                    <div class="weather-clouds-head">
+                        <div class="weather-strip-title">${t('wNext12')}</div>
+                    </div>
+                    <table class="weather-clouds-table">
+                        <thead>
+                            <tr>
+                                <th>${t('wColHour')}</th>
+                                <th title="${t('wColTotalTitle')}">${t('wColTotal')}</th>
+                                <th title="${t('wColLowTitle')}">${t('wColLow')}</th>
+                                <th title="${t('wColMidTitle')}">${t('wColMid')}</th>
+                                <th title="${t('wColHighTitle')}">${t('wColHigh')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows.map(cell => {
+                                const isSel = cell.isNow
+                                    ? (isLiveMode && selectedForecastHourMs === null)
+                                    : (selectedForecastHourMs === cell.ms);
+                                const arg = cell.isNow ? 'null' : cell.ms;
+                                const rowTitle = cell.isNow ? t('wRowNowTitle') : t('wRowHourTitle');
+                                return `<tr class="weather-row${isSel ? ' is-selected' : ''}" tabindex="0" role="button" aria-pressed="${isSel ? 'true' : 'false'}" title="${rowTitle}" onclick="selectForecastRow(${arg})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectForecastRow(${arg});}"><td>${cell.hr}</td><td class="col-total">${cell.pct}</td><td>${cell.l}</td><td>${cell.m}</td><td>${cell.h}</td></tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function fetchWeatherSummary(force = false) {
+            const el = document.getElementById('weather-content');
+            if (!el) return;
+            updateWeatherVisibility();
+            if (!isWeatherForecastActive()) return;
+            const nowHourMs = Math.floor(Date.now() / 3600000) * 3600000;
+            const locKey = `${ACTIVE_LOC.lat.toFixed(4)},${ACTIVE_LOC.lon.toFixed(4)}`;
+            const cacheValid = weatherCache
+                && weatherCache.key === locKey
+                && weatherCache.hourMs === nowHourMs
+                && (Date.now() - weatherCache.ts) < WEATHER_CACHE_TTL_MS;
+            if (!force && cacheValid) {
+                lastLiveWeatherHourMs = nowHourMs;
+                renderWeatherData(el, weatherCache.data);
+                return;
+            }
+            const mySeq = ++weatherFetchSeq;
+            lastLiveWeatherHourMs = nowHourMs;
+            if (!weatherCache || weatherCache.key !== locKey) {
+                el.innerHTML = `<div class="sky-meta-line">${t('weatherLoading')}</div>`;
+            }
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${ACTIVE_LOC.lat.toFixed(4)}&longitude=${ACTIVE_LOC.lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,visibility&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_250hPa,wind_direction_250hPa&forecast_days=2&timezone=UTC`;
             fetch(url)
                 .then(r => r.ok ? r.json() : null)
                 .then(data => {
+                    if (mySeq !== weatherFetchSeq) return;
                     if (!data || !data.current) {
-                        el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
+                        if (!weatherCache || weatherCache.key !== locKey) {
+                            el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
+                        }
                         return;
                     }
-                    const c = data.current;
-                    const nowHourMs = Math.floor(Date.now() / 3600000) * 3600000;
-                    let curL = 0, curM = 0, curH = 0;
-                    const nextCells = [];
-                    if (data.hourly && Array.isArray(data.hourly.time)) {
-                        for (let i = 0; i < data.hourly.time.length; i++) {
-                            const ms = Date.parse(data.hourly.time[i] + 'Z');
-                            if (ms === nowHourMs) {
-                                curL = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
-                                curM = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
-                                curH = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
-                            } else if (ms > nowHourMs && nextCells.length < 6 && ((ms - nowHourMs) % 7200000 === 0)) {
-                                const hrFmt = new Intl.DateTimeFormat(getLocale(), { timeZone: ACTIVE_LOC.tz, hour: '2-digit', hour12: false }).format(new Date(ms));
-                                const pct = Math.round(data.hourly.cloud_cover?.[i] || 0);
-                                const l = Math.round(data.hourly.cloud_cover_low?.[i] || 0);
-                                const m = Math.round(data.hourly.cloud_cover_mid?.[i] || 0);
-                                const h = Math.round(data.hourly.cloud_cover_high?.[i] || 0);
-                                nextCells.push({ hr: hrFmt + 'h', pct, l, m, h });
-                            }
-                        }
-                    }
-                    const rows = [{ hr: t('wNow'), pct: Math.round(c.cloud_cover), l: curL, m: curM, h: curH }, ...nextCells];
-                    const dewDiff = (c.temperature_2m ?? 10) - (c.dew_point_2m ?? 0);
-                    const dewWarn = dewDiff < 2.0 ? `<div class="weather-dew-warn">${t('wDewWarn')}</div>` : '';
-                    const visKm = typeof c.visibility === 'number' ? `${(c.visibility / 1000).toFixed(0)} km` : '--';
-
-                    el.innerHTML = `
-                        <div class="weather-grid">
-                            <div class="weather-metric weather-temp-wrap"><div class="weather-metric-lbl">${t('wTemp')}</div><div class="weather-metric-val">${c.temperature_2m.toFixed(1)}° / ${c.dew_point_2m.toFixed(1)}°C</div>${dewWarn}</div>
-                            <div class="weather-metric inline"><div class="weather-metric-lbl">${t('wHum')}</div><div class="weather-metric-val">${Math.round(c.relative_humidity_2m)}%</div></div>
-                            <div class="weather-metric"><div class="weather-metric-lbl">${t('wWind')}</div><div class="weather-metric-val">${Math.round(c.wind_speed_10m)} km/h · ${visKm}</div></div>
-                        </div>
-                        <div class="weather-clouds-box">
-                            <div class="weather-clouds-head">
-                                <div class="weather-strip-title">${t('wNext12')}</div>
-                            </div>
-                            <table class="weather-clouds-table">
-                                <thead>
-                                    <tr>
-                                        <th>${t('wColHour')}</th>
-                                        <th title="${t('wColTotalTitle')}">${t('wColTotal')}</th>
-                                        <th title="${t('wColLowTitle')}">${t('wColLow')}</th>
-                                        <th title="${t('wColMidTitle')}">${t('wColMid')}</th>
-                                        <th title="${t('wColHighTitle')}">${t('wColHigh')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${rows.map(cell => `<tr><td>${cell.hr}</td><td class="col-total">${cell.pct}</td><td>${cell.l}</td><td>${cell.m}</td><td>${cell.h}</td></tr>`).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                    `;
+                    weatherCache = { key: locKey, ts: Date.now(), hourMs: nowHourMs, data };
+                    if (isWeatherForecastActive()) renderWeatherData(el, data);
                 })
                 .catch(() => {
-                    el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
+                    if (mySeq !== weatherFetchSeq) return;
+                    if (!weatherCache || weatherCache.key !== locKey) {
+                        el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
+                    }
                 });
         }
 
@@ -5044,15 +5680,31 @@
                     }
                 });
             }
+            setSkyViewMode('3d');
             if (activeFocusTokens.length > 0) {
                 requestAnimationFrame(() => centerOnFocusTargets(true));
             }
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && isLiveMode && isPlaying && selectedForecastHourMs === null) {
+                    const nowHourMs = Math.floor(Date.now() / 3600000) * 3600000;
+                    if (lastLiveWeatherHourMs !== nowHourMs) {
+                        simDate = new Date();
+                        fetchWeatherSummary(true);
+                        renderSkyDome();
+                    }
+                }
+            });
 
             let liveTicks = 0;
             setInterval(() => {
                 if (isLiveMode && isPlaying) {
                     simDate = new Date();
                     liveTicks++;
+                    const nowHourMs = Math.floor(simDate.getTime() / 3600000) * 3600000;
+                    if (selectedForecastHourMs === null && lastLiveWeatherHourMs !== null && nowHourMs !== lastLiveWeatherHourMs) {
+                        fetchWeatherSummary(true);
+                    }
                     if (liveTicks % 30 === 0) {
                         renderSkyDome();
                     } else {
