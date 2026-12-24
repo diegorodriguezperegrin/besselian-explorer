@@ -2462,6 +2462,10 @@
 
         const SKY3D_AUTO_ROTATE_SPEED = 0.07; // rad/s en sentido horario (~4°/s)
         const SKY3D_FRONT_CLIP_ZOOM = 1.8;
+        // Base ortonormal galáctica (J2000, IAU/Hipparcos) en coordenadas ecuatoriales cartesianas
+        const GAL_AXIS_X = [-0.054875, -0.873437, -0.483834]; // Centro galáctico (l=0°, b=0°)
+        const GAL_AXIS_Y = [ 0.494109, -0.444829,  0.746983]; // Dirección l=90°, b=0° (Cisne)
+        const GAL_AXIS_Z = [-0.867666, -0.198076,  0.455984]; // Polo norte galáctico (b=+90°)
 
         let skyViewMode = '2d';          // '2d' | '3d'
         let sky3DBasemapKey = 'dark';    // 'none' | 'dark' | 'streets' | 'satellite'
@@ -2482,8 +2486,14 @@
         let sky3DMapDisc = null;
         let sky3DMapMat = null;
         let sky3DObserverGroup = null;
+        let sky3DObsShadowContact = null;
+        let sky3DObsShadowPivot = null;
+        let sky3DObsShadowShaft = null;
+        let sky3DObsShadowHead = null;
         let sky3DDomeMesh = null;
         let sky3DDomeMat = null;
+        let sky3DMilkyWayMesh = null;
+        let sky3DMilkyWayMat = null;
         let sky3DCardinalsGroup = null;
         let sky3DWestSprite = null;
         let sky3DZenithSprite = null;
@@ -2792,6 +2802,276 @@
             updateSky3DObserverUI();
         }
 
+        function createObserverShadowTextures() {
+            // Textura radial suave para sombra de contacto y cabeza esférica del marcador
+            const dotCanvas = document.createElement('canvas');
+            dotCanvas.width = 64;
+            dotCanvas.height = 64;
+            const dctx = dotCanvas.getContext('2d');
+            const dGrad = dctx.createRadialGradient(32, 32, 3, 32, 32, 31);
+            dGrad.addColorStop(0.0, 'rgba(0, 2, 10, 0.92)');
+            dGrad.addColorStop(0.42, 'rgba(0, 2, 10, 0.62)');
+            dGrad.addColorStop(0.76, 'rgba(0, 2, 10, 0.18)');
+            dGrad.addColorStop(1.0, 'rgba(0, 2, 10, 0.0)');
+            dctx.fillStyle = dGrad;
+            dctx.fillRect(0, 0, 64, 64);
+            const dotTex = new THREE.CanvasTexture(dotCanvas);
+
+            // Textura suave longitudinal para la sombra del mástil vertical
+            const shaftCanvas = document.createElement('canvas');
+            shaftCanvas.width = 64;
+            shaftCanvas.height = 64;
+            const sctx = shaftCanvas.getContext('2d');
+            const hGrad = sctx.createLinearGradient(0, 0, 64, 0);
+            hGrad.addColorStop(0.0, 'rgba(0, 2, 10, 0.0)');
+            hGrad.addColorStop(0.28, 'rgba(0, 2, 10, 0.48)');
+            hGrad.addColorStop(0.5, 'rgba(0, 2, 10, 0.88)');
+            hGrad.addColorStop(0.72, 'rgba(0, 2, 10, 0.48)');
+            hGrad.addColorStop(1.0, 'rgba(0, 2, 10, 0.0)');
+            sctx.fillStyle = hGrad;
+            sctx.fillRect(0, 0, 64, 64);
+            // Desvanecer suavemente los extremos (y=0 extremo de la punta, y=64 base)
+            sctx.globalCompositeOperation = 'destination-in';
+            const vGrad = sctx.createLinearGradient(0, 0, 0, 64);
+            vGrad.addColorStop(0.0, 'rgba(255,255,255,0.6)');
+            vGrad.addColorStop(0.18, 'rgba(255,255,255,1.0)');
+            vGrad.addColorStop(0.9, 'rgba(255,255,255,0.95)');
+            vGrad.addColorStop(1.0, 'rgba(255,255,255,0.35)');
+            sctx.fillStyle = vGrad;
+            sctx.fillRect(0, 0, 64, 64);
+            const shaftTex = new THREE.CanvasTexture(shaftCanvas);
+
+            return { dotTex, shaftTex };
+        }
+
+        function updateSky3DObserverShadow(sunAltAz, moonAlt, moonAltAzGeo, moonPos) {
+            if (!sky3DObsShadowPivot || !sky3DObsShadowShaft || !sky3DObsShadowHead || !sky3DObsShadowContact) return;
+            const smoothstep = (e0, e1, x) => {
+                const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+                return u * u * (3 - 2 * u);
+            };
+            const pinHeight = 0.64;
+            const headRadius = 0.125;
+
+            let dx = -14, dz = 12; // Dirección de reserva de la luz direccional de escena
+            let shadowLen = 0.42;
+            let headMinor = headRadius * 1.45;
+            let headMajor = headRadius * 1.7;
+            let opacity = 0.42;
+            let contactOpacity = 0.56;
+            let shaftWidth = 0.115;
+
+            if (sunAltAz.alt > 0.2) {
+                // Sombra solar real proyectada como gnomon
+                const sunVec = altAzToVec3(sunAltAz.alt, sunAltAz.az, 1);
+                dx = -sunVec.x;
+                dz = -sunVec.z;
+                const hMag = Math.hypot(dx, dz) || 1;
+                dx /= hMag;
+                dz /= hMag;
+                const altRad = Math.max(sunAltAz.alt, 2.5) * RAD;
+                const rawLen = pinHeight / Math.tan(altRad);
+                shadowLen = 3.8 * Math.tanh(rawLen / 3.8);
+                const penumbra = 1.0 + shadowLen * 0.22;
+                headMinor = headRadius * 1.38 * penumbra;
+                headMajor = Math.min(headRadius * 3.4, (headRadius * 1.32) / Math.max(0.28, Math.sin(altRad))) * (1.0 + shadowLen * 0.1);
+                shaftWidth = 0.088 * (1.0 + shadowLen * 0.18);
+                opacity = 0.36 + 0.46 * smoothstep(0.2, 22, sunAltAz.alt);
+                contactOpacity = 0.55 + 0.22 * smoothstep(0.2, 22, sunAltAz.alt);
+            } else if (moonAlt > 0.5 && moonPos.illum > 10) {
+                // Sombra lunar más suave y tenue cuando la Luna está sobre el horizonte
+                const moonVec = altAzToVec3(moonAlt, moonAltAzGeo.az, 1);
+                dx = -moonVec.x;
+                dz = -moonVec.z;
+                const hMag = Math.hypot(dx, dz) || 1;
+                dx /= hMag;
+                dz /= hMag;
+                const altRad = Math.max(moonAlt, 2.5) * RAD;
+                const rawLen = pinHeight / Math.tan(altRad);
+                shadowLen = 3.1 * Math.tanh(rawLen / 3.1);
+                const penumbra = 1.15 + shadowLen * 0.28;
+                headMinor = headRadius * 1.5 * penumbra;
+                headMajor = Math.min(headRadius * 3.2, (headRadius * 1.4) / Math.max(0.32, Math.sin(altRad))) * (1.05 + shadowLen * 0.12);
+                shaftWidth = 0.105 * (1.0 + shadowLen * 0.2);
+                opacity = 0.22 + 0.34 * (moonPos.illum / 100) * smoothstep(0.5, 22, moonAlt);
+                contactOpacity = 0.52 + 0.14 * (moonPos.illum / 100);
+            } else {
+                const hMag = Math.hypot(dx, dz) || 1;
+                dx /= hMag;
+                dz /= hMag;
+            }
+
+            // En la convención local del pivote, -Z apunta hacia la sombra
+            sky3DObsShadowPivot.rotation.y = Math.atan2(-dx, -dz);
+            const shaftLen = Math.max(0.08, shadowLen);
+            sky3DObsShadowShaft.scale.set(shaftWidth, 1, shaftLen);
+            sky3DObsShadowShaft.position.set(0, 0, -shaftLen * 0.5);
+            sky3DObsShadowShaft.material.opacity = opacity * 0.88;
+
+            sky3DObsShadowHead.scale.set(headMinor * 2.0, 1, headMajor * 2.0);
+            sky3DObsShadowHead.position.set(0, 0.0002, -shadowLen);
+            sky3DObsShadowHead.material.opacity = opacity;
+
+            sky3DObsShadowContact.material.opacity = contactOpacity;
+        }
+
+        function createSky3DMilkyWayMaterial() {
+            return new THREE.ShaderMaterial({
+                uniforms: {
+                    uGalX: { value: new THREE.Vector3(1, 0, 0) },
+                    uGalY: { value: new THREE.Vector3(0, 1, 0) },
+                    uGalZ: { value: new THREE.Vector3(0, 0, 1) },
+                    uIntensity: { value: 1.0 },
+                    uHorizonFade: { value: 0.14 }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 uGalX;
+                    uniform vec3 uGalY;
+                    uniform vec3 uGalZ;
+                    uniform float uIntensity;
+                    uniform float uHorizonFade;
+                    varying vec3 vWorldPos;
+
+                    float hash31(vec3 p) {
+                        p = fract(p * 0.1031);
+                        p += dot(p, p.yzx + 33.33);
+                        return fract((p.x + p.y) * p.z);
+                    }
+
+                    float noise3(vec3 p) {
+                        vec3 i = floor(p);
+                        vec3 f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+                        float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+                        float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+                        float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+                        float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+                        float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+                        float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+                        float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+                        float nx00 = mix(n000, n100, f.x);
+                        float nx10 = mix(n010, n110, f.x);
+                        float nx01 = mix(n001, n101, f.x);
+                        float nx11 = mix(n011, n111, f.x);
+                        return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+                    }
+
+                    float fbm4(vec3 p) {
+                        float v = 0.0;
+                        float a = 0.5;
+                        for (int i = 0; i < 4; i++) {
+                            v += a * noise3(p);
+                            p = p * 2.03 + vec3(13.1, 7.7, 5.3);
+                            a *= 0.5;
+                        }
+                        return v;
+                    }
+
+                    float cloudSpot(vec3 g, vec3 dir, float sharpness) {
+                        float c = max(dot(g, normalize(dir)), 0.0);
+                        return pow(c, sharpness);
+                    }
+
+                    void main() {
+                        if (vWorldPos.y < 0.005 || uIntensity <= 0.003) discard;
+                        vec3 localDir = normalize(vWorldPos);
+                        float horizFade = smoothstep(0.0, uHorizonFade, localDir.y);
+                        if (horizFade <= 0.002) discard;
+
+                        // Coordenadas galácticas unitarias (g.x: centro l=0, g.y: l=90 Cisne, g.z: polo norte)
+                        vec3 g = normalize(vec3(dot(localDir, uGalX), dot(localDir, uGalY), dot(localDir, uGalZ)));
+                        float b = asin(clamp(g.z, -1.0, 1.0));
+                        float absB = abs(b);
+                        float l = atan(g.y, g.x);
+
+                        // Descarte rápido lejos del plano galáctico
+                        if (absB > 0.85) discard;
+
+                        // Ruido 3D continuo (sin costura en l=±180°)
+                        float nBroad = fbm4(g * 4.2 + vec3(1.7, -2.3, 0.9));
+                        float nMid   = fbm4(g * 9.8 + vec3(nBroad * 0.95 - 1.4, 2.1, -0.7));
+                        float nFine  = fbm4(g * 22.0 + vec3(nMid * 0.8, -3.2, 4.1));
+                        float warp   = (nBroad - 0.5) * 0.055;
+
+                        // Anchura de la banda: más ancha hacia el núcleo galáctico
+                        float gcFactor = smoothstep(-0.35, 1.0, g.x);
+                        float sigmaNarrow = mix(0.115, 0.175, gcFactor);
+                        float sigmaWide   = mix(0.24,  0.34,  gcFactor);
+                        float bw = b + warp;
+                        float bandCore = exp(-(bw * bw) / (2.0 * sigmaNarrow * sigmaNarrow));
+                        float bandHalo = exp(-(bw * bw) / (2.0 * sigmaWide * sigmaWide));
+
+                        // Bulbo galáctico (Sagitario / Escorpio)
+                        float bulgeLon = sin(l) * 1.95;
+                        float bulgeLat = (b + warp * 0.45) * 3.85;
+                        float bulge = exp(-(bulgeLon * bulgeLon + bulgeLat * bulgeLat) * 1.9) * smoothstep(-0.08, 0.55, g.x);
+
+                        // Nubes estelares reales: Scutum (27°), Cisne (78°), Carina (-73°), Vela/Perseo
+                        float scutumCloud = cloudSpot(g, vec3(0.89, 0.45, -0.03), 18.0) * 0.65;
+                        float cygnusCloud = cloudSpot(g, vec3(0.21, 0.97,  0.03), 14.0) * 0.52;
+                        float carinaCloud = cloudSpot(g, vec3(0.29, -0.95, -0.02), 14.0) * 0.50;
+                        float anticenterDim = 0.62 + 0.38 * smoothstep(-1.0, 0.4, g.x);
+
+                        // Estructura moteada de nubes de estrellas
+                        float mottle = smoothstep(0.22, 0.86, nBroad * 0.55 + nMid * 0.32 + nFine * 0.13);
+                        float lum = (bandHalo * 0.24 + bandCore * (0.48 + 0.68 * mottle)) * anticenterDim;
+                        lum += (bulge * 0.78 + scutumCloud * 0.55 + cygnusCloud * 0.48 + carinaCloud * 0.45) * (0.55 + 0.65 * nMid);
+
+                        // Gran Grieta (Great Rift) y bandas oscuras de polvo interestelar
+                        float riftLon = smoothstep(-0.75, 0.05, l) * (1.0 - smoothstep(1.15, 2.05, l));
+                        float riftLat = b - (0.018 + 0.045 * (nBroad - 0.5));
+                        float riftEnv = exp(-(riftLat * riftLat) / (2.0 * 0.052 * 0.052));
+                        float dustRidge = 1.0 - abs(nMid * 2.0 - 1.0);
+                        float dustF = smoothstep(0.32, 0.78, nMid * 0.62 + dustRidge * 0.38 + (nFine - 0.5) * 0.28);
+                        float greatRift = riftEnv * riftLon * smoothstep(0.28, 0.78, dustF) * 0.84;
+
+                        // Filamentos secundarios oscuros a lo largo de todo el disco
+                        float diskDustEnv = exp(-(bw * bw) / (2.0 * 0.075 * 0.075));
+                        float minorDust = diskDustEnv * smoothstep(0.56, 0.88, nFine * 0.55 + dustRidge * 0.45) * 0.42;
+                        float totalDust = clamp(greatRift + minorDust, 0.0, 0.88);
+
+                        // Paleta realista: brazos exteriores azul-plata, núcleo dorado-ámbar
+                        vec3 outerCol = mix(vec3(0.30, 0.39, 0.58), vec3(0.72, 0.80, 0.94), smoothstep(0.25, 0.85, nMid + bandCore * 0.3));
+                        vec3 coreCol  = mix(vec3(0.86, 0.69, 0.48), vec3(1.00, 0.90, 0.72), clamp(bulge * 0.9 + mottle * 0.35, 0.0, 1.0));
+                        float warmth = clamp(bulge * 1.15 + scutumCloud * 0.75 + gcFactor * bandCore * 0.28, 0.0, 1.0);
+                        vec3 col = mix(outerCol, coreCol, warmth);
+
+                        // Sutiles matices rosados H-II (Laguna l≈6°, Norteamérica/Cisne l≈85°, Carina l≈-73°)
+                        float hii = cloudSpot(g, vec3(0.99, 0.10, -0.02), 55.0) * 0.55
+                                  + cloudSpot(g, vec3(0.09, 0.99, -0.01), 48.0) * 0.42
+                                  + cloudSpot(g, vec3(0.29, -0.95, -0.01), 50.0) * 0.45;
+                        col = mix(col, vec3(0.82, 0.38, 0.46), clamp(hii * nFine * 0.65, 0.0, 0.36));
+
+                        // Polvo estelar fino no resuelto al hacer zoom dentro de la cúpula
+                        float spark = pow(hash31(floor(g * 320.0)), 14.0) * 0.45 * smoothstep(0.12, 0.65, bandCore);
+                        col += vec3(0.90, 0.93, 1.0) * spark * (1.0 - totalDust * 0.8);
+
+                        // Atenuación de la luz por las nubes de polvo y ligero oscurecimiento cálido-negro en la grieta
+                        vec3 dustCol = vec3(0.02, 0.025, 0.045);
+                        vec3 finalCol = mix(col, dustCol, totalDust * 0.76);
+                        float baseAlpha = clamp(lum * 0.68, 0.0, 0.78);
+                        float alpha = baseAlpha * (1.0 - totalDust * 0.42) + greatRift * bandCore * 0.22;
+                        alpha = clamp(alpha, 0.0, 0.82) * horizFade * uIntensity;
+
+                        if (alpha <= 0.004) discard;
+                        gl_FragColor = vec4(finalCol, alpha);
+                    }
+                `,
+                side: THREE.BackSide,
+                transparent: true,
+                depthWrite: false
+            });
+        }
+
         function pushGreatCircleArc(positions, alt1, az1, alt2, az2, R, maxStepDeg = 6, dashed = false) {
             const v1 = altAzToVec3(alt1, az1, 1);
             const v2 = altAzToVec3(alt2, az2, 1);
@@ -2948,6 +3228,53 @@
             obsPinHead.renderOrder = 5;
             sky3DObserverGroup.add(obsPinHead);
 
+            // Sombra dinámica proyectada del marcador del observador (Sol / Luna / ambiente)
+            const shadowTex = createObserverShadowTextures();
+            sky3DObsShadowContact = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.56, 0.56),
+                new THREE.MeshBasicMaterial({
+                    map: shadowTex.dotTex,
+                    transparent: true,
+                    opacity: 0.56,
+                    depthWrite: false
+                })
+            );
+            sky3DObsShadowContact.rotation.x = -Math.PI / 2;
+            sky3DObsShadowContact.position.y = SKY3D_GROUND_LINES_Y + 0.0014;
+            sky3DObsShadowContact.renderOrder = 2;
+            sky3DObserverGroup.add(sky3DObsShadowContact);
+
+            sky3DObsShadowPivot = new THREE.Group();
+            sky3DObsShadowPivot.position.y = SKY3D_GROUND_LINES_Y + 0.0018;
+
+            sky3DObsShadowShaft = new THREE.Mesh(
+                new THREE.PlaneGeometry(1, 1),
+                new THREE.MeshBasicMaterial({
+                    map: shadowTex.shaftTex,
+                    transparent: true,
+                    opacity: 0.5,
+                    depthWrite: false
+                })
+            );
+            sky3DObsShadowShaft.rotation.x = -Math.PI / 2;
+            sky3DObsShadowShaft.renderOrder = 2;
+            sky3DObsShadowPivot.add(sky3DObsShadowShaft);
+
+            sky3DObsShadowHead = new THREE.Mesh(
+                new THREE.PlaneGeometry(1, 1),
+                new THREE.MeshBasicMaterial({
+                    map: shadowTex.dotTex,
+                    transparent: true,
+                    opacity: 0.55,
+                    depthWrite: false
+                })
+            );
+            sky3DObsShadowHead.rotation.x = -Math.PI / 2;
+            sky3DObsShadowHead.renderOrder = 2;
+            sky3DObsShadowPivot.add(sky3DObsShadowHead);
+
+            sky3DObserverGroup.add(sky3DObsShadowPivot);
+
             sky3DObserverGroup.visible = sky3DObserverVisible;
             sky3DScene.add(sky3DObserverGroup);
 
@@ -2965,6 +3292,15 @@
             );
             sky3DDomeMesh.renderOrder = 0;
             sky3DScene.add(sky3DDomeMesh);
+
+            // Banda realista de la Vía Láctea (shader procedural en coordenadas galácticas J2000)
+            sky3DMilkyWayMat = createSky3DMilkyWayMaterial();
+            sky3DMilkyWayMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(DOME_RADIUS * 0.9985, 64, 32),
+                sky3DMilkyWayMat
+            );
+            sky3DMilkyWayMesh.renderOrder = 1;
+            sky3DScene.add(sky3DMilkyWayMesh);
 
             // Anillo del horizonte ligeramente por encima del disco del mapa (y = 0.01)
             const horizPts = [];
@@ -3240,6 +3576,42 @@
             if (desiredMapKey !== sky3DMapCurrentKey && desiredMapKey !== sky3DMapPendingKey) {
                 updateSky3DMapTexture();
             }
+
+            // Actualizar orientación, intensidad y atenuación atmosférica de la Vía Láctea
+            if (sky3DMilkyWayMesh && sky3DMilkyWayMat) {
+                sky3DMilkyWayMesh.visible = !!layers.stars;
+                if (layers.stars) {
+                    const e0aa = getAltAz(0, 0, jd, lat, lon);
+                    const e1aa = getAltAz(90, 0, jd, lat, lon);
+                    const e2aa = getAltAz(0, 90, jd, lat, lon);
+                    const e0 = altAzToVec3(e0aa.alt, e0aa.az, 1);
+                    const e1 = altAzToVec3(e1aa.alt, e1aa.az, 1);
+                    const e2 = altAzToVec3(e2aa.alt, e2aa.az, 1);
+                    const mwU = sky3DMilkyWayMat.uniforms;
+                    const setGalAxis = (target, g) => target.set(
+                        e0.x * g[0] + e1.x * g[1] + e2.x * g[2],
+                        e0.y * g[0] + e1.y * g[1] + e2.y * g[2],
+                        e0.z * g[0] + e1.z * g[1] + e2.z * g[2]
+                    ).normalize();
+                    setGalAxis(mwU.uGalX.value, GAL_AXIS_X);
+                    setGalAxis(mwU.uGalY.value, GAL_AXIS_Y);
+                    setGalAxis(mwU.uGalZ.value, GAL_AXIS_Z);
+                    if (layers.atmosphere) {
+                        const sT = Math.max(0, Math.min(1, (-4 - sunAltAz.alt) / 14));
+                        const sunFade = sT * sT * (3 - 2 * sT);
+                        const mT = moonAlt > 0 ? Math.max(0, Math.min(1, moonAlt / 45)) : 0;
+                        const moonDim = 1.0 - 0.34 * (moonPos.illum / 100) * (mT * mT * (3 - 2 * mT));
+                        mwU.uIntensity.value = sunFade * moonDim;
+                        mwU.uHorizonFade.value = 0.14;
+                    } else {
+                        mwU.uIntensity.value = 1.0;
+                        mwU.uHorizonFade.value = 0.025;
+                    }
+                }
+            }
+
+            // Actualizar sombra proyectada del indicador del observador
+            updateSky3DObserverShadow(sunAltAz, moonAlt, moonAltAzGeo, moonPos);
 
             const dimFactor = (layers.atmosphere && sunAltAz.alt > -4) ? 0.25 : 1.0;
 
