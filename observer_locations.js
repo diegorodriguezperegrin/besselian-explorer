@@ -474,6 +474,10 @@ function renderLocationSearchResults(dropdown, options = {}) {
         isLoading = false,
         itemClassName = 'space-3d-search-result-item',
         itemBaseStyle = '',
+        titleColor = '#f8fafc',
+        subtitleColor = '#94a3b8',
+        presetSubtitleColor = '#38bdf8',
+        presetBg = 'rgba(56, 189, 248, 0.08)',
         onSelect = null
     } = options;
 
@@ -482,10 +486,10 @@ function renderLocationSearchResults(dropdown, options = {}) {
     if ((!features || features.length === 0) && matchedPresets.length === 0) {
         if (isLoading) {
             const wrap = document.createElement('div');
-            wrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;';
+            wrap.style.cssText = `padding: 8px 12px; color: ${subtitleColor}; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;`;
             const icon = document.createElement('i');
             icon.className = 'fa-solid fa-spinner fa-spin';
-            icon.style.color = '#38bdf8';
+            icon.style.color = presetSubtitleColor;
             const span = document.createElement('span');
             span.textContent = 'Buscando localidades...';
             wrap.append(icon, span);
@@ -494,7 +498,7 @@ function renderLocationSearchResults(dropdown, options = {}) {
             return;
         }
         const emptyWrap = document.createElement('div');
-        emptyWrap.style.cssText = 'padding: 8px 12px; color: #94a3b8; font-size: 0.74rem;';
+        emptyWrap.style.cssText = `padding: 8px 12px; color: ${subtitleColor}; font-size: 0.74rem;`;
         emptyWrap.textContent = `No se encontraron localidades para "${originalQuery || ''}"`;
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
             const offlineNotice = document.createElement('div');
@@ -514,27 +518,27 @@ function renderLocationSearchResults(dropdown, options = {}) {
         item.className = itemClassName;
         if (itemBaseStyle) {
             item.style.cssText = isPreset
-                ? `${itemBaseStyle} background: rgba(56, 189, 248, 0.08);`
+                ? `${itemBaseStyle} background: ${presetBg};`
                 : itemBaseStyle;
         } else if (isPreset) {
-            item.style.background = 'rgba(56, 189, 248, 0.08)';
+            item.style.background = presetBg;
         }
 
         const icon = document.createElement('i');
         icon.className = isPreset ? 'fa-solid fa-star' : 'fa-solid fa-location-dot';
         icon.style.cssText = isPreset
-            ? 'color: #facc15; font-size: 0.80rem; flex-shrink: 0;'
-            : 'color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;';
+            ? `color: #facc15; font-size: 0.80rem; flex-shrink: 0;`
+            : `color: ${presetSubtitleColor}; font-size: 0.80rem; flex-shrink: 0;`;
 
         const textWrap = document.createElement('div');
         textWrap.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
 
         const titleEl = document.createElement('div');
-        titleEl.style.cssText = 'font-weight: 600; color: #f8fafc;';
+        titleEl.style.cssText = `font-weight: 600; color: ${titleColor};`;
         titleEl.textContent = titleText;
 
         const subEl = document.createElement('div');
-        subEl.style.cssText = isPreset ? 'font-size: 0.68rem; color: #38bdf8;' : 'font-size: 0.68rem; color: #94a3b8;';
+        subEl.style.cssText = isPreset ? `font-size: 0.68rem; color: ${presetSubtitleColor};` : `font-size: 0.68rem; color: ${subtitleColor};`;
         subEl.textContent = subtitleText;
 
         textWrap.append(titleEl, subEl);

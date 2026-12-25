@@ -985,9 +985,9 @@
             color: var(--cosmos-text-primary);
             cursor: pointer;
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
         .obs-item:hover {
             background: rgba(56, 189, 248, 0.16);
@@ -996,6 +996,7 @@
             font-family: var(--cosmos-font-mono), monospace;
             font-size: 0.62rem;
             color: var(--cosmos-text-dim);
+            margin-left: auto;
         }
         .obs-tele-footer {
             margin-top: 7px;
@@ -2407,7 +2408,8 @@
 
     <script src="vendor/three.min.js"></script>
     <script src="vendor/OrbitControls.js"></script>
-    <script src="observer_locations.js"></script>
+    <script src="observer_locations.js?v=20261225_v1"></script>
+    <script src="cosmos_ephemeris.js?v=20261225_v2"></script>
     <script src="lunar_ephemeris.js?v=20261211_v3"></script>
     <script src="lunar_catalog_poc.js?v=20261211_v2"></script>
     <script src="lunar_hd_patches.js"></script>
@@ -2420,7 +2422,8 @@
 
             const DEG2RAD = Math.PI / 180;
             const RAD2DEG = 180 / Math.PI;
-            const STORAGE_KEY_OBS = 'cosmos_lunar3d_observer_v1';
+            const STORAGE_KEY_OBS = 'skycal_location';
+            const STORAGE_KEY_OBS_LEGACY = 'cosmos_lunar3d_observer_v1';
             const STORAGE_KEY_L100 = 'cosmos_lunar100_observed_v1';
 
             function loadObservedMap() {
@@ -2434,24 +2437,33 @@
             }
 
             function getDefaultObserver() {
-                try {
-                    const raw = localStorage.getItem(STORAGE_KEY_OBS);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed && typeof parsed.lat === 'number' && typeof parsed.lon === 'number') {
-                            return parsed;
-                        }
-                    }
-                } catch (_) {}
                 const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
-                const mataro = catalog.find(x => x.name && x.name.indexOf('Mataró') === 0);
-                return mataro ? Object.assign({}, mataro) : {
+                const mataro = catalog.find(x => x.name && x.name.indexOf('Mataró') === 0) || {
                     name: 'Mataró (Cosmos Mataró, ES)',
                     lat: 41.5416,
                     lon: 2.4453,
                     elev: 28,
                     tz: 'Europe/Madrid'
                 };
+                if (window.CosmosEphemeris && typeof window.CosmosEphemeris.loadSavedObserverLocation === 'function') {
+                    const saved = window.CosmosEphemeris.loadSavedObserverLocation(STORAGE_KEY_OBS);
+                    if (saved) {
+                        const matchedPreset = catalog.find(p => p && Math.hypot(p.lat - saved.lat, p.lon - saved.lon) < 0.05);
+                        const elev = Number.isFinite(Number(saved.elev))
+                            ? Math.round(Number(saved.elev))
+                            : ((matchedPreset && matchedPreset.elev != null) ? Math.round(matchedPreset.elev) : 0);
+                        return Object.assign({}, mataro, saved, { elev });
+                    }
+                    // Migración transparente desde la clave antigua si existiera
+                    const legacy = window.CosmosEphemeris.loadSavedObserverLocation(STORAGE_KEY_OBS_LEGACY);
+                    if (legacy) {
+                        window.CosmosEphemeris.saveObserverLocation(legacy, STORAGE_KEY_OBS);
+                        return Object.assign({}, mataro, legacy, {
+                            elev: Number.isFinite(Number(legacy.elev)) ? Math.round(Number(legacy.elev)) : 0
+                        });
+                    }
+                }
+                return Object.assign({}, mataro);
             }
 
             const SPEED_STEPS = [1, 10, 60, 300, 1200];
@@ -2505,6 +2517,9 @@
             }
 
             function shortCityName(obs) {
+                if (window.CosmosEphemeris && typeof window.CosmosEphemeris.getShortCityName === 'function') {
+                    return window.CosmosEphemeris.getShortCityName(obs);
+                }
                 return (obs && obs.name ? obs.name : 'Ubicación').replace(/\s*\([^)]*\)/g, '').trim() || obs.name;
             }
 
@@ -3104,86 +3119,181 @@
                 return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             }
 
-            function parseDirectCoords(raw) {
-                const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(raw || '');
-                if (!m) return null;
-                const lat = parseFloat(m[1]);
-                const lon = parseFloat(m[2]);
-                if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
-                return { lat, lon };
-            }
+            let obsSearchSeq = 0;
+            let obsSearchTimer = null;
+            let obsSearchAbort = null;
+            let obsTzSeq = 0;
 
             function renderObserverDropdown(query) {
-                const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
                 const rawQ = (query || '').trim();
-                const q = normalizeText(rawQ);
-                const coordHit = parseDirectCoords(rawQ);
-                let matches = catalog.filter(p => !q || normalizeText(p.name).startsWith(q));
-                if (matches.length === 0 && q) {
-                    matches = catalog.filter(p => normalizeText(p.name).includes(q));
+                clearTimeout(obsSearchTimer);
+                if (obsSearchAbort) {
+                    obsSearchAbort.abort();
+                    obsSearchAbort = null;
+                }
+                const seq = ++obsSearchSeq;
+
+                const onPick = (lat, lon, titleText, elevVal, tzVal) => {
+                    const isMataro = String(titleText || '').includes('Cosmos Mataró');
+                    setObserver({
+                        name: isMataro ? 'Cosmos Mataró' : titleText,
+                        lat,
+                        lon,
+                        elev: (elevVal != null && isFinite(elevVal)) ? Math.round(elevVal) : 0,
+                        tz: tzVal || null,
+                        isDefault: isMataro
+                    }, false);
+                    collapseLocationSearch();
+                };
+
+                if (!rawQ) {
+                    const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
+                    obsDropdown.innerHTML = '';
+                    let lastCat = null;
+                    catalog.slice(0, 60).forEach((loc) => {
+                        if (loc.category && loc.category !== lastCat) {
+                            lastCat = loc.category;
+                            const catEl = document.createElement('div');
+                            catEl.className = 'obs-cat';
+                            catEl.textContent = loc.category;
+                            obsDropdown.appendChild(catEl);
+                        }
+                        const item = document.createElement('div');
+                        item.className = 'obs-item';
+                        const tzShort = window.LunarEphemeris.getTzOffsetLabel(getEffectiveDate(), loc.tz);
+                        item.innerHTML = `<span>${loc.name}</span><span class="tz">${tzShort}</span>`;
+                        item.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            const isMataro = String(loc.name || '').includes('Cosmos Mataró');
+                            setObserver(Object.assign({}, loc, { isDefault: isMataro }));
+                            collapseLocationSearch();
+                        });
+                        obsDropdown.appendChild(item);
+                    });
+                    return;
                 }
 
-                obsDropdown.innerHTML = '';
+                const coordHit = (typeof window.parseCoordinatesInput === 'function')
+                    ? window.parseCoordinatesInput(rawQ)
+                    : null;
                 if (coordHit) {
+                    obsDropdown.textContent = '';
                     const cItem = document.createElement('div');
                     cItem.className = 'obs-item';
-                    cItem.innerHTML = `<span><i class="fas fa-map-pin" style="color:#38bdf8;margin-right:6px;"></i>Usar coordenadas: ${coordHit.lat.toFixed(2)}°, ${coordHit.lon.toFixed(2)}°</span>`;
+                    cItem.innerHTML = `<span><i class="fas fa-map-pin" style="color:#38bdf8;margin-right:6px;"></i>Usar coordenadas: ${coordHit.lat.toFixed(4)}°, ${coordHit.lon.toFixed(4)}°</span>`;
                     cItem.addEventListener('mousedown', (e) => {
                         e.preventDefault();
-                        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || state.observer.tz || 'UTC';
                         setObserver({
-                            name: `Personalizado (${coordHit.lat.toFixed(2)}°, ${coordHit.lon.toFixed(2)}°)`,
+                            name: `${coordHit.lat.toFixed(2)}°, ${coordHit.lon.toFixed(2)}°`,
                             lat: coordHit.lat,
                             lon: coordHit.lon,
                             elev: 0,
-                            tz: browserTz
+                            tz: null,
+                            isDefault: false
                         }, false);
                         collapseLocationSearch();
                     });
                     obsDropdown.appendChild(cItem);
-                }
-
-                if (matches.length === 0 && !coordHit) {
-                    const empty = document.createElement('div');
-                    empty.style.cssText = 'padding:8px;font-size:0.73rem;color:#94a3b8;';
-                    empty.textContent = 'Sin coincidencias. Usa ⚙️ para fijar Lat/Lon.';
-                    obsDropdown.appendChild(empty);
                     return;
                 }
 
-                let lastCat = null;
-                matches.slice(0, 60).forEach((loc) => {
-                    if (!q && loc.category && loc.category !== lastCat) {
-                        lastCat = loc.category;
-                        const catEl = document.createElement('div');
-                        catEl.className = 'obs-cat';
-                        catEl.textContent = loc.category;
-                        obsDropdown.appendChild(catEl);
-                    }
-                    const item = document.createElement('div');
-                    item.className = 'obs-item';
-                    const tzShort = window.LunarEphemeris.getTzOffsetLabel(getEffectiveDate(), loc.tz);
-                    item.innerHTML = `<span>${loc.name}</span><span class="tz">${tzShort}</span>`;
-                    item.addEventListener('mousedown', (e) => {
-                        e.preventDefault();
-                        setObserver(Object.assign({}, loc));
-                        collapseLocationSearch();
+                const matchedPresets = (typeof window.matchObserverPresets === 'function')
+                    ? window.matchObserverPresets(rawQ, 6)
+                    : [];
+                const canSearchOnline = rawQ.length >= 2 && typeof window.searchLocationsFast === 'function' && navigator.onLine;
+                if (typeof window.renderLocationSearchResults === 'function') {
+                    window.renderLocationSearchResults(obsDropdown, {
+                        matchedPresets,
+                        features: [],
+                        originalQuery: rawQ,
+                        isLoading: canSearchOnline,
+                        itemClassName: 'obs-item',
+                        onSelect: onPick
                     });
-                    obsDropdown.appendChild(item);
-                });
+                }
+                if (!canSearchOnline) return;
+
+                obsSearchTimer = setTimeout(async () => {
+                    const ctrl = new AbortController();
+                    obsSearchAbort = ctrl;
+                    try {
+                        const center = { lat: state.observer.lat, lng: state.observer.lon };
+                        const features = await window.searchLocationsFast(rawQ, center, ctrl.signal);
+                        if (seq !== obsSearchSeq || ctrl.signal.aborted) return;
+                        const deduped = (typeof window.dedupeLocationFeatures === 'function')
+                            ? window.dedupeLocationFeatures(features, matchedPresets)
+                            : features;
+                        window.renderLocationSearchResults(obsDropdown, {
+                            matchedPresets,
+                            features: deduped.slice(0, 6),
+                            originalQuery: rawQ,
+                            isLoading: false,
+                            itemClassName: 'obs-item',
+                            onSelect: onPick
+                        });
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                        if (seq !== obsSearchSeq) return;
+                        window.renderLocationSearchResults(obsDropdown, {
+                            matchedPresets,
+                            features: [],
+                            originalQuery: rawQ,
+                            isLoading: false,
+                            itemClassName: 'obs-item',
+                            onSelect: onPick
+                        });
+                    } finally {
+                        if (obsSearchAbort === ctrl) obsSearchAbort = null;
+                    }
+                }, 150);
             }
 
             function setObserver(obs, alignView) {
-                state.observer = obs;
-                try {
-                    localStorage.setItem(STORAGE_KEY_OBS, JSON.stringify(obs));
-                } catch (_) {}
+                const explicitTz = (obs && typeof obs.tz === 'string' && obs.tz.trim()) ? obs.tz.trim() : null;
+                const resolvedTz = (typeof window.resolveObserverTimeZone === 'function')
+                    ? window.resolveObserverTimeZone(obs.lat, obs.lon, explicitTz)
+                    : (explicitTz || 'UTC');
+                const isDefault = !!(obs.isDefault || String(obs.name || '').includes('Cosmos Mataró') || Math.hypot(obs.lat - 41.5416, obs.lon - 2.4453) < 0.01);
+                const nextObs = Object.assign({}, obs, {
+                    name: isDefault ? 'Cosmos Mataró' : obs.name,
+                    tz: resolvedTz,
+                    isDefault
+                });
+                state.observer = nextObs;
+                if (window.CosmosEphemeris && typeof window.CosmosEphemeris.saveObserverLocation === 'function') {
+                    window.CosmosEphemeris.saveObserverLocation(
+                        window.CosmosEphemeris.normalizeObserverLocation(nextObs),
+                        STORAGE_KEY_OBS
+                    );
+                } else {
+                    try {
+                        localStorage.setItem(STORAGE_KEY_OBS, JSON.stringify(nextObs));
+                    } catch (_) {}
+                }
                 showPresetNotice('');
                 syncObserverUI();
                 syncTimeControls();
                 updateSimulation();
                 refreshAgenda();
                 if (alignView) alignCameraToEarth(false);
+
+                const tzSeq = ++obsTzSeq;
+                if (!explicitTz && typeof window.fetchTimeZoneForCoords === 'function') {
+                    window.fetchTimeZoneForCoords(nextObs.lat, nextObs.lon).then((ianaTz) => {
+                        if (tzSeq !== obsTzSeq || !ianaTz || ianaTz === state.observer.tz) return;
+                        state.observer.tz = ianaTz;
+                        if (window.CosmosEphemeris && typeof window.CosmosEphemeris.saveObserverLocation === 'function') {
+                            window.CosmosEphemeris.saveObserverLocation(
+                                window.CosmosEphemeris.normalizeObserverLocation(state.observer),
+                                STORAGE_KEY_OBS
+                            );
+                        }
+                        syncObserverUI();
+                        syncTimeControls();
+                        updateSimulation();
+                        refreshAgenda();
+                    }).catch(() => {});
+                }
             }
 
             function syncObserverUI() {
@@ -3194,9 +3304,9 @@
                 if (pillLabel) pillLabel.textContent = city;
                 if (pillToggle) pillToggle.title = `${obs.name} — Clic para buscar ciudad u observatorio...`;
                 obsInput.value = obs.name;
-                const latStr = `${Math.abs(obs.lat).toFixed(2)}° ${obs.lat >= 0 ? 'N' : 'S'}`;
-                const lonStr = `${Math.abs(obs.lon).toFixed(2)}° ${obs.lon >= 0 ? 'E' : 'O'}`;
-                document.getElementById('obs-coords-label').textContent = `${latStr} · ${lonStr} · ${Math.round(obs.elev || 0)} m`;
+                document.getElementById('obs-coords-label').textContent = (window.CosmosEphemeris && typeof window.CosmosEphemeris.formatObserverCoords === 'function')
+                    ? window.CosmosEphemeris.formatObserverCoords(obs.lat, obs.lon, { style: 'decimal', elev: obs.elev ?? 0 })
+                    : `${Math.abs(obs.lat).toFixed(2)}° ${obs.lat >= 0 ? 'N' : 'S'} · ${Math.abs(obs.lon).toFixed(2)}° ${obs.lon >= 0 ? 'E' : 'O'} · ${Math.round(obs.elev || 0)} m`;
                 document.getElementById('custom-lat').value = Number(obs.lat).toFixed(4);
                 document.getElementById('custom-lon').value = Number(obs.lon).toFixed(4);
                 document.getElementById('custom-elev').value = Math.round(obs.elev || 0);
@@ -3242,13 +3352,13 @@
                 const lon = parseFloat(document.getElementById('custom-lon').value);
                 const elev = parseFloat(document.getElementById('custom-elev').value) || 0;
                 if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
-                const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || state.observer.tz || 'UTC';
                 setObserver({
-                    name: `Personalizado (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`,
+                    name: `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
                     lat,
                     lon,
                     elev,
-                    tz: state.observer.tz || browserTz
+                    tz: null,
+                    isDefault: false
                 }, false);
                 customObsPanel.classList.remove('open');
             });
@@ -3261,13 +3371,13 @@
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i>';
-                        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
                         setObserver({
                             name: 'Mi ubicación (GPS)',
                             lat: pos.coords.latitude,
                             lon: pos.coords.longitude,
-                            elev: pos.coords.altitude || 0,
-                            tz
+                            elev: (pos.coords.altitude != null && isFinite(pos.coords.altitude)) ? Math.round(pos.coords.altitude) : 0,
+                            tz: null,
+                            isDefault: false
                         }, true);
                         collapseLocationSearch();
                     },

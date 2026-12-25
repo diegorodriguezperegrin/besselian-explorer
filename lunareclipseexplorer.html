@@ -100,7 +100,8 @@
     <!-- Catálogo de Eclipses Lunares de la NASA (1801 a 2200) -->
     <script src="lunar_eclipses_data.js"></script>
 
-    <script src="observer_locations.js?v=20261218_v1"></script>
+    <script src="observer_locations.js?v=20261225_v1"></script>
+    <script src="cosmos_ephemeris.js?v=20261225_v2"></script>
 
     <!-- Tokens de diseño compartidos -->
     <link rel="stylesheet" href="shared.css?v=20261210_v2">
@@ -708,7 +709,7 @@
 
     <!-- SCRIPT PRINCIPAL DE LA APLICACIÓN -->
     <script src="shared_ui_panels.js?v=20261210_v1"></script>
-    <script src="lunar_observer_manager.js?v=20261218_v1"></script>
+    <script src="lunar_observer_manager.js?v=20261225_v2"></script>
     <script src="celestial_sphere_3d.js?v=20260929_v1"></script>
     <script src="lunar_scene_3d.js?v=20261210_v1"></script>
     <script src="lunar_telescopic.js?v=20261210_v2"></script>
@@ -729,7 +730,21 @@
                 { name: "Greenwich / Londres (GB)", lat: 51.48, lon: 0.00, tz: "Europe/London", category: "Europa y Resto del Mundo" }
             ];
 
-        let currentObserver = { ...OBSERVER_PRESETS[0] };
+        const _savedLunarObs = (typeof CosmosEphemeris !== 'undefined' && typeof CosmosEphemeris.loadSavedObserverLocation === 'function')
+            ? CosmosEphemeris.loadSavedObserverLocation('skycal_location')
+            : null;
+        const _matchedLunarPreset = _savedLunarObs
+            ? OBSERVER_PRESETS.find(p => p && Math.hypot(p.lat - _savedLunarObs.lat, p.lon - _savedLunarObs.lon) < 0.05)
+            : null;
+        let currentObserver = _savedLunarObs
+            ? {
+                ...OBSERVER_PRESETS[0],
+                ..._savedLunarObs,
+                elev: Number.isFinite(Number(_savedLunarObs.elev))
+                    ? Math.round(Number(_savedLunarObs.elev))
+                    : ((_matchedLunarPreset && _matchedLunarPreset.elev != null) ? Math.round(_matchedLunarPreset.elev) : 0)
+            }
+            : { ...OBSERVER_PRESETS[0] };
 
         // Estado Global
         let scene3DNeedsRender = true;
@@ -806,6 +821,9 @@ END:VCALENDAR`;
             }
             initTelescopicCanvas();
             initThreeJS();
+            if (_savedLunarObs && typeof updateObserverPosition === 'function') {
+                updateObserverPosition(currentObserver.lat, currentObserver.lon, currentObserver.name, currentObserver.tz, false);
+            }
             if (typeof updateStarsSubordinatesState === 'function') {
                 updateStarsSubordinatesState();
             }

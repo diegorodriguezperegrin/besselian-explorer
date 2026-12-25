@@ -211,8 +211,9 @@
             color: var(--text-main);
             cursor: pointer;
             display: flex;
-            justify-content: space-between;
-            gap: 0.5rem;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 0.55rem;
             border-bottom: 1px solid var(--border-subtle);
         }
         .loc-dropdown-item:hover { background: rgba(56, 189, 248, 0.14); }
@@ -1242,8 +1243,8 @@
         </footer>
     </div>
 
-    <script src="observer_locations.js"></script>
-    <script src="cosmos_ephemeris.js"></script>
+    <script src="observer_locations.js?v=20261225_v1"></script>
+    <script src="cosmos_ephemeris.js?v=20261225_v2"></script>
     <script>
         const I18N = {
             es: {
@@ -1487,7 +1488,17 @@
 
         const RAD = Math.PI / 180, DEG = 180 / Math.PI;
         let currentLang = 'es';
-        const DEFAULT_LOC = { name: "Cosmos Mataró", lat: 41.5418, lon: 2.44482, tz: "Europe/Madrid", isDefault: true };
+        const _catalogDefaultLoc = (typeof OBSERVER_LOCATIONS_CATALOG !== 'undefined' && Array.isArray(OBSERVER_LOCATIONS_CATALOG) && OBSERVER_LOCATIONS_CATALOG[0])
+            ? OBSERVER_LOCATIONS_CATALOG[0]
+            : { name: "Mataró (Cosmos Mataró, ES)", lat: 41.5416, lon: 2.4453, elev: 28, tz: "Europe/Madrid" };
+        const DEFAULT_LOC = {
+            name: "Cosmos Mataró",
+            lat: _catalogDefaultLoc.lat,
+            lon: _catalogDefaultLoc.lon,
+            elev: _catalogDefaultLoc.elev,
+            tz: _catalogDefaultLoc.tz || "Europe/Madrid",
+            isDefault: true
+        };
         let ACTIVE_LOC = { ...DEFAULT_LOC };
 
         const SPEED_STEPS = [0.5, 1, 10, 60, 300, 1200];
@@ -5651,17 +5662,39 @@
             document.getElementById('page-heading').textContent = t('appTitle');
             document.getElementById('loc-pill-label').textContent = shortName.length > 20 ? shortName.slice(0, 18) + '…' : shortName;
             document.getElementById('btn-loc-mataro').classList.toggle('active', !!ACTIVE_LOC.isDefault);
-            document.getElementById('loc-coords-line').textContent = `${ACTIVE_LOC.name} (${formatLatLonDMS(ACTIVE_LOC.lat, ACTIVE_LOC.lon)}) · ${ACTIVE_LOC.tz} · ${getTimezoneDisplayLabel(ACTIVE_LOC.tz)}`;
+            const coordsLabel = CosmosEphemeris.formatObserverCoords(ACTIVE_LOC.lat, ACTIVE_LOC.lon, { style: 'decimal', elev: ACTIVE_LOC.elev, lang: currentLang });
+            document.getElementById('loc-coords-line').textContent = `${ACTIVE_LOC.name} (${coordsLabel}) · ${ACTIVE_LOC.tz} · ${getTimezoneDisplayLabel(ACTIVE_LOC.tz)}`;
         }
 
+        let _locTzSeq = 0;
+        let _locSearchSeq = 0;
+        let _locSearchTimer = null;
+        let _locSearchAbort = null;
+
         function applyObserverLocation(loc, persist = true) {
-            ACTIVE_LOC = CosmosEphemeris.normalizeObserverLocation(loc);
+            const explicitTz = (loc && typeof loc.tz === 'string' && loc.tz.trim()) ? loc.tz.trim() : null;
+            const resolvedTz = (typeof resolveObserverTimeZone === 'function')
+                ? resolveObserverTimeZone(loc.lat, loc.lon, explicitTz)
+                : (explicitTz || 'Europe/Madrid');
+            ACTIVE_LOC = CosmosEphemeris.normalizeObserverLocation({ ...loc, tz: resolvedTz });
             if (persist) {
                 CosmosEphemeris.saveObserverLocation(ACTIVE_LOC, 'skycal_location');
             }
             updateLocationUI();
             renderSkyDome();
             fetchWeatherSummary();
+
+            const tzSeq = ++_locTzSeq;
+            if (!explicitTz && typeof fetchTimeZoneForCoords === 'function') {
+                fetchTimeZoneForCoords(ACTIVE_LOC.lat, ACTIVE_LOC.lon).then((ianaTz) => {
+                    if (tzSeq !== _locTzSeq || !ianaTz || ianaTz === ACTIVE_LOC.tz) return;
+                    ACTIVE_LOC = { ...ACTIVE_LOC, tz: ianaTz };
+                    if (persist) CosmosEphemeris.saveObserverLocation(ACTIVE_LOC, 'skycal_location');
+                    updateLocationUI();
+                    renderSkyDome();
+                    fetchWeatherSummary();
+                }).catch(() => {});
+            }
         }
 
         function resetToCosmosMataro() {
@@ -5672,11 +5705,15 @@
         function detectUserLocationGPS() {
             if (!navigator.geolocation) return;
             navigator.geolocation.getCurrentPosition(pos => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                const elev = (pos.coords.altitude != null && isFinite(pos.coords.altitude)) ? Math.round(pos.coords.altitude) : undefined;
                 applyObserverLocation({
                     name: 'Mi ubicación (GPS)',
-                    lat: pos.coords.latitude,
-                    lon: pos.coords.longitude,
-                    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid',
+                    lat,
+                    lon,
+                    elev,
+                    tz: null,
                     isDefault: false
                 });
                 collapseLocSearch();
@@ -5692,28 +5729,118 @@
         }
 
         function collapseLocSearch() {
+            clearTimeout(_locSearchTimer);
+            if (_locSearchAbort) {
+                _locSearchAbort.abort();
+                _locSearchAbort = null;
+            }
+            _locSearchSeq++;
             document.getElementById('loc-pill-container').classList.remove('expanded');
-            document.getElementById('loc-search-dropdown').classList.remove('open');
+            const dd = document.getElementById('loc-search-dropdown');
+            if (dd) {
+                dd.classList.remove('open');
+                dd.style.display = '';
+            }
+        }
+
+        function selectPlanisferioSearchLocation(lat, lon, titleText, elevVal, tzVal) {
+            const isMataro = String(titleText || '').includes('Cosmos Mataró');
+            applyObserverLocation({
+                name: isMataro ? 'Cosmos Mataró' : titleText,
+                lat,
+                lon,
+                elev: (elevVal != null && isFinite(elevVal)) ? Math.round(elevVal) : undefined,
+                tz: tzVal || null,
+                isDefault: isMataro
+            });
+            collapseLocSearch();
         }
 
         function renderLocDropdown(q) {
             const dd = document.getElementById('loc-search-dropdown');
-            const query = (q || '').trim().toLowerCase();
-            const list = (typeof OBSERVER_LOCATIONS_CATALOG !== 'undefined' ? OBSERVER_LOCATIONS_CATALOG : [])
-                .filter(it => !query || it.name.toLowerCase().includes(query) || it.category.toLowerCase().includes(query))
-                .slice(0, 12);
-            dd.innerHTML = '';
-            list.forEach(item => {
-                const div = document.createElement('div');
-                div.className = 'loc-dropdown-item';
-                div.innerHTML = `<span>${item.name}</span><span class="loc-dropdown-cat">${item.category}</span>`;
-                div.onclick = () => {
-                    applyObserverLocation({ name: item.name, lat: item.lat, lon: item.lon, tz: item.tz, isDefault: item.name.includes('Cosmos Mataró') });
-                    collapseLocSearch();
-                };
-                dd.appendChild(div);
-            });
-            dd.classList.toggle('open', list.length > 0);
+            if (!dd) return;
+            const query = (q || '').trim();
+            clearTimeout(_locSearchTimer);
+            if (_locSearchAbort) {
+                _locSearchAbort.abort();
+                _locSearchAbort = null;
+            }
+            const seq = ++_locSearchSeq;
+
+            const themeOpts = {
+                itemClassName: 'loc-dropdown-item',
+                titleColor: 'var(--text-main)',
+                subtitleColor: 'var(--text-dim)',
+                presetSubtitleColor: 'var(--primary)',
+                presetBg: 'rgba(56, 189, 248, 0.1)',
+                onSelect: selectPlanisferioSearchLocation
+            };
+
+            if (!query) {
+                const catalog = (typeof OBSERVER_LOCATIONS_CATALOG !== 'undefined' && Array.isArray(OBSERVER_LOCATIONS_CATALOG))
+                    ? OBSERVER_LOCATIONS_CATALOG.slice(0, 12)
+                    : [];
+                if (typeof renderLocationSearchResults === 'function') {
+                    renderLocationSearchResults(dd, { ...themeOpts, matchedPresets: catalog, features: [], originalQuery: '', isLoading: false });
+                    dd.classList.toggle('open', catalog.length > 0);
+                }
+                return;
+            }
+
+            if (typeof parseCoordinatesInput === 'function') {
+                const coords = parseCoordinatesInput(query);
+                if (coords) {
+                    const label = `${coords.lat.toFixed(4)}°, ${coords.lon.toFixed(4)}°`;
+                    dd.textContent = '';
+                    const item = document.createElement('div');
+                    item.className = 'loc-dropdown-item';
+                    const left = document.createElement('span');
+                    left.style.color = 'var(--text-main)';
+                    left.textContent = `📍 ${label}`;
+                    const right = document.createElement('span');
+                    right.className = 'loc-dropdown-cat';
+                    right.textContent = 'Coords';
+                    item.append(left, right);
+                    item.onclick = () => selectPlanisferioSearchLocation(coords.lat, coords.lon, label, null, null);
+                    dd.appendChild(item);
+                    dd.style.display = 'block';
+                    dd.classList.add('open');
+                    return;
+                }
+            }
+
+            const matchedPresets = (typeof matchObserverPresets === 'function')
+                ? matchObserverPresets(query, 6)
+                : [];
+
+            const canSearchOnline = query.length >= 2 && typeof searchLocationsFast === 'function' && navigator.onLine;
+            if (typeof renderLocationSearchResults === 'function') {
+                renderLocationSearchResults(dd, { ...themeOpts, matchedPresets, features: [], originalQuery: query, isLoading: canSearchOnline });
+                dd.classList.add('open');
+            }
+            if (!canSearchOnline) return;
+
+            _locSearchTimer = setTimeout(async () => {
+                const ctrl = new AbortController();
+                _locSearchAbort = ctrl;
+                try {
+                    const center = { lat: ACTIVE_LOC.lat, lng: ACTIVE_LOC.lon };
+                    const features = await searchLocationsFast(query, center, ctrl.signal);
+                    if (seq !== _locSearchSeq || ctrl.signal.aborted) return;
+                    const deduped = (typeof dedupeLocationFeatures === 'function')
+                        ? dedupeLocationFeatures(features, matchedPresets)
+                        : features;
+                    renderLocationSearchResults(dd, { ...themeOpts, matchedPresets, features: deduped.slice(0, 6), originalQuery: query, isLoading: false });
+                    dd.classList.add('open');
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    if (seq !== _locSearchSeq) return;
+                    renderLocationSearchResults(dd, { ...themeOpts, matchedPresets, features: [], originalQuery: query, isLoading: false });
+                    dd.classList.add('open');
+                } finally {
+                    if (_locSearchAbort === ctrl) _locSearchAbort = null;
+                }
+            }, 150);
         }
 
         document.addEventListener('DOMContentLoaded', () => {

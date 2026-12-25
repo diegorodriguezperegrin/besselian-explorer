@@ -85,10 +85,65 @@
         return { alt, az: normalizeDeg(azRad * DEG) };
     }
 
+    function _resolveLang(explicitLang = null) {
+        if (explicitLang && typeof explicitLang === 'string') return explicitLang.toLowerCase();
+        if (typeof global.currentLang === 'string' && global.currentLang) return global.currentLang.toLowerCase();
+        if (global.document && global.document.documentElement && global.document.documentElement.lang) {
+            return global.document.documentElement.lang.toLowerCase();
+        }
+        return 'es';
+    }
+
+    function _getWestLetter(lang = null) {
+        return _resolveLang(lang).startsWith('en') ? 'W' : 'O';
+    }
+
+    function formatCoordDecimal(val, isLat, precision = 2, lang = null) {
+        if (val == null || !isFinite(val)) return '--';
+        const dir = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : _getWestLetter(lang));
+        return `${Math.abs(Number(val)).toFixed(precision)}° ${dir}`;
+    }
+
+    function formatCoordDms(val, isLat, lang = null) {
+        if (val == null || !isFinite(val)) return '--';
+        const dir = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : _getWestLetter(lang));
+        const totalSec = Math.round(Math.abs(Number(val)) * 3600);
+        const deg = Math.floor(totalSec / 3600);
+        const min = Math.floor((totalSec % 3600) / 60);
+        const sec = totalSec % 60;
+        return `${deg}° ${String(min).padStart(2, '0')}' ${String(sec).padStart(2, '0')}" ${dir}`;
+    }
+
+    /**
+     * Formateador unificado de coordenadas del observador:
+     * - style: 'decimal' (Opción A: planisferio, skycal, lunarterminator)
+     * - style: 'dms'     (Opción B: Solar Eclipse Explorer y Lunar Eclipse Explorer)
+     */
+    function formatObserverCoords(lat, lon, options = {}) {
+        const {
+            style = 'decimal',
+            precision = 2,
+            separator = ' · ',
+            elev = null,
+            includeElev = true,
+            lang = null
+        } = options || {};
+        const latStr = style === 'dms'
+            ? formatCoordDms(lat, true, lang)
+            : formatCoordDecimal(lat, true, precision, lang);
+        const lonStr = style === 'dms'
+            ? formatCoordDms(lon, false, lang)
+            : formatCoordDecimal(lon, false, precision, lang);
+        let out = `${latStr}${separator}${lonStr}`;
+        if (includeElev && elev != null && isFinite(Number(elev))) {
+            out += `${separator}${Math.round(Number(elev))} m`;
+        }
+        return out;
+    }
+
+    // Alias heredado (devuelve formato decimal compacto 'decimal' con separador ' · ')
     function formatLatLonDMS(lat, lon) {
-        const latDir = lat >= 0 ? 'N' : 'S';
-        const lonDir = lon >= 0 ? 'E' : 'O';
-        return `${Math.abs(lat).toFixed(2)}° ${latDir}, ${Math.abs(lon).toFixed(2)}° ${lonDir}`;
+        return formatObserverCoords(lat, lon, { style: 'decimal', precision: 2, separator: ' · ' });
     }
 
     function getTimezoneDisplayLabel(tz, date = new Date(), loc = null) {
@@ -122,13 +177,17 @@
         try {
             fallbackTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
         } catch (e) {}
-        return {
+        const normalized = {
             name: (loc && loc.name) || 'Ubicación',
             lat: Number(loc && loc.lat),
             lon: Number(loc && loc.lon),
             tz: (loc && loc.tz) || fallbackTz,
             isDefault: !!(loc && loc.isDefault)
         };
+        if (loc && loc.elev != null && Number.isFinite(Number(loc.elev))) {
+            normalized.elev = Math.round(Number(loc.elev));
+        }
+        return normalized;
     }
 
     function loadSavedObserverLocation(storageKey = 'skycal_location', fallbackLoc = null) {
@@ -165,6 +224,9 @@
         getSunPos,
         getMoonPos,
         getAltAz,
+        formatCoordDecimal,
+        formatCoordDms,
+        formatObserverCoords,
         formatLatLonDMS,
         getTimezoneDisplayLabel,
         getShortCityName,
@@ -182,6 +244,9 @@
         global.getSunPos = getSunPos;
         global.getMoonPos = getMoonPos;
         global.getAltAz = getAltAz;
+        global.formatCoordDecimal = formatCoordDecimal;
+        global.formatCoordDms = formatCoordDms;
+        global.formatObserverCoords = formatObserverCoords;
         global.formatLatLonDMS = formatLatLonDMS;
         global.getTimezoneDisplayLabel = getTimezoneDisplayLabel;
     }

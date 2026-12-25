@@ -9,17 +9,22 @@ function _getDOM(id) {
 }
 
         function formatCoordDms(val, isLat) {
+            if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.formatCoordDms) {
+                return CosmosEphemeris.formatCoordDms(val, isLat);
+            }
             if (val == null || isNaN(val)) return '--';
             const dir = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'O');
-            const abs = Math.abs(val);
-            const deg = Math.floor(abs);
-            const minFloat = (abs - deg) * 60;
-            const min = Math.floor(minFloat);
-            const sec = Math.round((minFloat - min) * 60);
+            const totalSec = Math.round(Math.abs(val) * 3600);
+            const deg = Math.floor(totalSec / 3600);
+            const min = Math.floor((totalSec % 3600) / 60);
+            const sec = totalSec % 60;
             return `${deg}° ${String(min).padStart(2, '0')}' ${String(sec).padStart(2, '0')}" ${dir}`;
         }
 
         function formatLatLonString(lat, lon, precision = 4) {
+            if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.formatObserverCoords) {
+                return CosmosEphemeris.formatObserverCoords(lat, lon, { style: 'decimal', precision });
+            }
             const latDir = lat >= 0 ? 'N' : 'S';
             const lonDir = lon >= 0 ? 'E' : 'O';
             return `${Math.abs(lat).toFixed(precision)}° ${latDir} · ${Math.abs(lon).toFixed(precision)}° ${lonDir}`;
@@ -336,19 +341,44 @@ function _getDOM(id) {
 
         let _lunarTzLookupSeq = 0;
 
-        function updateObserverPosition(lat, lon, name, tz) {
+        function persistLunarObserverLocation() {
+            if (typeof CosmosEphemeris === 'undefined' || typeof CosmosEphemeris.saveObserverLocation !== 'function') return;
+            const obsName = currentObserver.name || '';
+            if (obsName.startsWith('Punto Sublunar')) return;
+            const isDefault = obsName.includes('Cosmos Mataró') || Math.hypot(currentObserver.lat - 41.5416, currentObserver.lon - 2.4453) < 0.01;
+            const toSave = {
+                name: isDefault ? 'Cosmos Mataró' : obsName,
+                lat: currentObserver.lat,
+                lon: currentObserver.lon,
+                tz: currentObserver.tz,
+                isDefault
+            };
+            const presetMatch = (typeof window !== 'undefined' && Array.isArray(window.OBSERVER_LOCATIONS_CATALOG))
+                ? window.OBSERVER_LOCATIONS_CATALOG.find(p => p && Math.hypot(p.lat - currentObserver.lat, p.lon - currentObserver.lon) < 0.05)
+                : null;
+            if (presetMatch && presetMatch.elev != null && isFinite(presetMatch.elev)) {
+                toSave.elev = Math.round(Number(presetMatch.elev));
+            }
+            CosmosEphemeris.saveObserverLocation(toSave, 'skycal_location');
+        }
+
+        function updateObserverPosition(lat, lon, name, tz, persist = true) {
             currentObserver.lat = lat;
             currentObserver.lon = lon;
             if (name) currentObserver.name = name;
             currentObserver.tz = (typeof resolveObserverTimeZone === 'function')
                 ? resolveObserverTimeZone(lat, lon, tz)
                 : (tz || 'UTC');
+            if (persist) {
+                persistLunarObserverLocation();
+            }
 
             const tzSeq = ++_lunarTzLookupSeq;
             if (!tz && typeof fetchTimeZoneForCoords === 'function') {
                 fetchTimeZoneForCoords(lat, lon).then((resolvedTz) => {
                     if (tzSeq !== _lunarTzLookupSeq || !resolvedTz || resolvedTz === currentObserver.tz) return;
                     currentObserver.tz = resolvedTz;
+                    if (persist) persistLunarObserverLocation();
                     updateObserverHeaderTz();
                     if (currentEclipse) {
                         renderLocalLunarCircumstances();
@@ -378,7 +408,9 @@ function _getDOM(id) {
             // Actualizar etiquetas en la interfaz
             const subtitleEl = document.getElementById('observer-header-subtitle');
             if (subtitleEl) {
-                subtitleEl.textContent = `${formatCoordDms(lat, true)}  ${formatCoordDms(lon, false)}`;
+                subtitleEl.textContent = (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.formatObserverCoords)
+                    ? CosmosEphemeris.formatObserverCoords(lat, lon, { style: 'dms' })
+                    : `${formatCoordDms(lat, true)} · ${formatCoordDms(lon, false)}`;
             }
 
             const sideLocName = document.getElementById('side-panel-location-name');
@@ -796,71 +828,7 @@ function _getDOM(id) {
         // BUSCADOR SUPERIOR FLOTANTE: PÍLDORA INTELIGENTE COLAPSABLE (Estilo SEE)
         // =========================================================================
 
-        function parseCoordinatesInput(str) {
-            if (!str || typeof str !== 'string') return null;
-            const s = str.trim();
-            if (!s) return null;
-
-            // 1. Decimal simple (ej: 41.54, 2.44 o 41.54 -2.44)
-            const decSimple = s.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*$/);
-            if (decSimple) {
-                const lat = parseFloat(decSimple[1]);
-                const lon = parseFloat(decSimple[2]);
-                if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                    return { lat, lon };
-                }
-            }
-
-            // 2. Decimal con hemisferios (Lat, Lon)
-            const decHemi1 = s.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([EWewOo])\s*$/);
-            if (decHemi1) {
-                let lat = parseFloat(decHemi1[1]);
-                if (/s/i.test(decHemi1[2])) lat = -Math.abs(lat);
-                let lon = parseFloat(decHemi1[3]);
-                if (/w|o/i.test(decHemi1[4])) lon = -Math.abs(lon);
-                if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                    return { lat, lon };
-                }
-            }
-
-            // 2b. Decimal con hemisferios invertido (Lon, Lat)
-            const decHemi2 = s.match(/^\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([EWewOo])\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*$/);
-            if (decHemi2) {
-                let lon = parseFloat(decHemi2[1]);
-                if (/w|o/i.test(decHemi2[2])) lon = -Math.abs(lon);
-                let lat = parseFloat(decHemi2[3]);
-                if (/s/i.test(decHemi2[4])) lat = -Math.abs(lat);
-                if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                    return { lat, lon };
-                }
-            }
-
-            // 3. DMS estándar: 41° 29' 43" N, 2° 22' 45" E
-            const dms1 = s.match(/^\s*(\d{1,2})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([NSns])\s*[,;\s]\s*(\d{1,3})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([EWewOo])\s*$/);
-            if (dms1) {
-                let lat = parseFloat(dms1[1]) + parseFloat(dms1[2]) / 60 + (dms1[3] ? parseFloat(dms1[3]) / 3600 : 0);
-                if (/s/i.test(dms1[4])) lat = -lat;
-                let lon = parseFloat(dms1[5]) + parseFloat(dms1[6]) / 60 + (dms1[7] ? parseFloat(dms1[7]) / 3600 : 0);
-                if (/w|o/i.test(dms1[8])) lon = -lon;
-                if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                    return { lat, lon };
-                }
-            }
-
-            // 3b. DMS invertido
-            const dms2 = s.match(/^\s*(\d{1,3})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([EWewOo])\s*[,;\s]\s*(\d{1,2})[°\s]+(\d{1,2})['\s]+(?:(\d+(?:\.\d+)?)["]?\s*)?([NSns])\s*$/);
-            if (dms2) {
-                let lon = parseFloat(dms2[1]) + parseFloat(dms2[2]) / 60 + (dms2[3] ? parseFloat(dms2[3]) / 3600 : 0);
-                if (/w|o/i.test(dms2[4])) lon = -lon;
-                let lat = parseFloat(dms2[5]) + parseFloat(dms2[6]) / 60 + (dms2[7] ? parseFloat(dms2[7]) / 3600 : 0);
-                if (/s/i.test(dms2[8])) lat = -lat;
-                if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                    return { lat, lon };
-                }
-            }
-
-            return null;
-        }
+        // parseCoordinatesInput provisto globalmente por observer_locations.js
 
         function expandLocationSearch() {
             const container = document.getElementById('space-3d-search-container');
@@ -898,8 +866,12 @@ function _getDOM(id) {
                     label = 'Elegir ubicación...';
                 }
             }
-            pillLabel.textContent = label;
-            pillLabel.title = `Ubicación activa: ${label} (Clic para buscar)`;
+            const fullLabel = label;
+            const shortLabel = (typeof CosmosEphemeris !== 'undefined' && typeof CosmosEphemeris.getShortCityName === 'function' && !String(label).startsWith('Elegir') && !String(label).startsWith('Punto Sublunar'))
+                ? CosmosEphemeris.getShortCityName(label)
+                : label;
+            pillLabel.textContent = shortLabel;
+            pillLabel.title = `Ubicación activa: ${fullLabel} (Clic para buscar)`;
         }
 
         function setupSpace3DSearchListeners() {
@@ -939,7 +911,9 @@ function _getDOM(id) {
                 }
 
                 // 1. Coordenadas numéricas directas
-                const parsedCoords = parseCoordinatesInput(val);
+                const parsedCoords = (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function')
+                    ? window.parseCoordinatesInput(val)
+                    : null;
                 if (parsedCoords) {
                     dropdown.innerHTML = `
                         <div class="space-3d-search-result-item" onclick="select3DSearchCoords(${parsedCoords.lat}, ${parsedCoords.lon})">
@@ -984,17 +958,9 @@ function _getDOM(id) {
                         }
                         if (seq !== searchSeq || ctrl.signal.aborted) return;
 
-                        const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\([^)]*\)\s*/g, '').trim();
-                        const deduped = (features || []).filter(f => {
-                            const fName = norm(f.properties && f.properties.name);
-                            const fLat = f.geometry.coordinates[1];
-                            const fLon = f.geometry.coordinates[0];
-                            return !matchedPresets.some(p => {
-                                const pName = norm(p.name);
-                                return (pName === fName || pName.startsWith(fName) || fName.startsWith(pName)) &&
-                                       Math.hypot(fLat - p.lat, fLon - p.lon) < 0.25;
-                            });
-                        });
+                        const deduped = (typeof dedupeLocationFeatures === 'function')
+                            ? dedupeLocationFeatures(features, matchedPresets)
+                            : (features || []);
 
                         render3DSearchResults(deduped.slice(0, 6), val, matchedPresets, false);
                     } catch (err) {
@@ -1011,7 +977,9 @@ function _getDOM(id) {
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     const val = input.value.trim();
-                    const parsedCoords = parseCoordinatesInput(val);
+                    const parsedCoords = (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function')
+                        ? window.parseCoordinatesInput(val)
+                        : null;
                     if (parsedCoords) {
                         select3DSearchCoords(parsedCoords.lat, parsedCoords.lon);
                     } else {
@@ -1047,64 +1015,15 @@ function _getDOM(id) {
 
         function render3DSearchResults(features, originalQuery, matchedPresets = [], isLoading = false) {
             const dropdown = document.getElementById('space-3d-search-dropdown');
-            if (!dropdown) return;
-
-            if ((!features || features.length === 0) && matchedPresets.length === 0) {
-                if (isLoading) {
-                    dropdown.innerHTML = `<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.74rem; display: flex; align-items: center; gap: 7px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando localidades...</span></div>`;
-                    dropdown.style.display = 'block';
-                    return;
-                }
-                const offlineNotice = (!navigator.onLine)
-                    ? `<div style="font-size: 0.70rem; color: #f59e0b; margin-top: 4px; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-triangle-exclamation"></i> Sin conexión: escribe coordenadas (ej: 41.54, 2.44) o una ciudad del catálogo.</div>`
-                    : '';
-                dropdown.innerHTML = `<div style="padding: 8px 12px; color: #94a3b8; font-size: 0.74rem;">No se encontraron localidades para "${originalQuery}"${offlineNotice}</div>`;
-                dropdown.style.display = 'block';
-                return;
-            }
-
-            let html = '';
-
-            matchedPresets.forEach(preset => {
-                const safeName = (preset.name || '').replace(/'/g, "\\'");
-                const safeTzArg = preset.tz ? `'${String(preset.tz).replace(/'/g, "\\'")}'` : 'null';
-                html += `
-                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${preset.lat}, ${preset.lon}, '${safeName}', ${safeTzArg})" style="background: rgba(56, 189, 248, 0.08);">
-                        <i class="fa-solid fa-star" style="color: #facc15; font-size: 0.80rem; flex-shrink: 0;"></i>
-                        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            <div style="font-weight: 600; color: #f8fafc;">${preset.name}</div>
-                            <div style="font-size: 0.68rem; color: #38bdf8;">Ubicación destacada · ${preset.lat.toFixed(2)}°, ${preset.lon.toFixed(2)}°</div>
-                        </div>
-                    </div>
-                `;
+            if (!dropdown || typeof renderLocationSearchResults !== 'function') return;
+            renderLocationSearchResults(dropdown, {
+                features,
+                originalQuery,
+                matchedPresets,
+                isLoading,
+                itemClassName: 'space-3d-search-result-item',
+                onSelect: (lat, lon, name, _elevVal, tzVal) => select3DSearchResult(lat, lon, name, tzVal)
             });
-
-            (features || []).forEach(f => {
-                const props = f.properties || {};
-                const name = props.name || props.street || originalQuery;
-                const contextParts = [props.city, props.state, props.country].filter(Boolean);
-                const context = contextParts.join(', ') || props.country || '';
-                const lon = f.geometry.coordinates[0];
-                const lat = f.geometry.coordinates[1];
-                const safeName = name.replace(/'/g, "\\'");
-                const safeTzArg = props.tz ? `'${String(props.tz).replace(/'/g, "\\'")}'` : 'null';
-                html += `
-                    <div class="space-3d-search-result-item" onclick="select3DSearchResult(${lat}, ${lon}, '${safeName}', ${safeTzArg})">
-                        <i class="fa-solid fa-location-dot" style="color: #38bdf8; font-size: 0.80rem; flex-shrink: 0;"></i>
-                        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            <div style="font-weight: 600; color: #f8fafc;">${name}</div>
-                            <div style="font-size: 0.68rem; color: #94a3b8;">${context}</div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            if (isLoading) {
-                html += `<div style="padding: 5px 12px; color: #64748b; font-size: 0.68rem; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-spinner fa-spin" style="color: #38bdf8;"></i><span>Buscando más localidades...</span></div>`;
-            }
-
-            dropdown.innerHTML = html;
-            dropdown.style.display = 'block';
         }
 
         function select3DSearchResult(lat, lon, name, tz = null) {
@@ -1177,7 +1096,6 @@ if (typeof window !== 'undefined') {
     window.toggleGlobePickingMode = toggleGlobePickingMode;
     window.confirmGlobePicking = confirmGlobePicking;
     window.cancelGlobePicking = cancelGlobePicking;
-    window.parseCoordinatesInput = parseCoordinatesInput;
     window.expandLocationSearch = expandLocationSearch;
     window.collapseLocationSearch = collapseLocationSearch;
     window.updatePillLabel = updatePillLabel;

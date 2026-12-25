@@ -98,6 +98,7 @@
     <!-- Matriz Altimétrica Discreta LOLA LRO (720 puntos / 0.5°) -->
     <script src="lunar_limb_lola_data.js"></script>
     <script src="observer_locations.js?v=20261218_v1"></script>
+    <script src="cosmos_ephemeris.js?v=20261225_v2"></script>
     <script src="route_eclipse_2026_08_12.js"></script>
     <script src="route_eclipse_2027_08_02.js"></script>
     <script src="route_eclipse_2028_01_26.js?v=20261219_v1"></script>
@@ -1606,10 +1607,24 @@
                 { name: "Greenwich / Londres (GB)", lat: 51.48, lon: 0.00, elev: 47, tz: "Europe/London", category: "Europa y Resto del Mundo" }
             ];
 
+        const _savedObserver = (typeof CosmosEphemeris !== 'undefined' && typeof CosmosEphemeris.loadSavedObserverLocation === 'function')
+            ? CosmosEphemeris.loadSavedObserverLocation('skycal_location')
+            : null;
+        const _matchedSavedPreset = _savedObserver
+            ? OBSERVER_PRESETS.find(p => p && Math.hypot(p.lat - _savedObserver.lat, p.lon - _savedObserver.lon) < 0.05)
+            : null;
+        const _initialObsBase = _savedObserver || OBSERVER_PRESETS[0];
+        const _initialObsElev = (_savedObserver && Number.isFinite(Number(_savedObserver.elev)))
+            ? Math.round(Number(_savedObserver.elev))
+            : ((_matchedSavedPreset && _matchedSavedPreset.elev != null)
+                ? Math.round(_matchedSavedPreset.elev)
+                : ((OBSERVER_PRESETS[0].elev || 0) && !_savedObserver ? OBSERVER_PRESETS[0].elev : 0));
+
         let currentObserver = {
             ...OBSERVER_PRESETS[0],
-            elev: OBSERVER_PRESETS[0].elev || 0,
-            autoElev: OBSERVER_PRESETS[0].elev || 0,
+            ..._initialObsBase,
+            elev: _initialObsElev,
+            autoElev: _initialObsElev,
             manualElev: false
         };
         let _elevLookupSeq = 0;
@@ -1805,10 +1820,10 @@
             if (activeExtremeMode === type && !force) {
                 clearObserverExtremeMode();
                 if (savedObserverBeforeExtreme && !savedObserverBeforeExtreme.name?.startsWith('Mayor') && !savedObserverBeforeExtreme.name?.startsWith('Máxima')) {
-                    updateObserverPosition(savedObserverBeforeExtreme.lat, savedObserverBeforeExtreme.lon, savedObserverBeforeExtreme.name, savedObserverBeforeExtreme.tz, savedObserverBeforeExtreme.elev);
+                    updateObserverPosition(savedObserverBeforeExtreme.lat, savedObserverBeforeExtreme.lon, savedObserverBeforeExtreme.name, savedObserverBeforeExtreme.tz, savedObserverBeforeExtreme.elev, false);
                 } else {
                     const defaultPreset = OBSERVER_PRESETS[0];
-                    updateObserverPosition(defaultPreset.lat, defaultPreset.lon, defaultPreset.name, defaultPreset.tz, defaultPreset.elev);
+                    updateObserverPosition(defaultPreset.lat, defaultPreset.lon, defaultPreset.name, defaultPreset.tz, defaultPreset.elev, false);
                 }
                 return;
             }
@@ -1854,7 +1869,7 @@
                 tz = getTimeZoneFromLon(targetLon);
             }
 
-            updateObserverPosition(targetLat, targetLon, targetName, tz, null);
+            updateObserverPosition(targetLat, targetLon, targetName, tz, null, false);
 
             if (targetT !== null && !isNaN(targetT)) {
                 const slider = getDOM('time-slider');
@@ -1941,10 +1956,29 @@
             });
         }
 
-        function updateObserverPosition(lat, lon, name, tz, elev = null) {
+        function persistSolarObserverLocation() {
+            if (activeExtremeMode || typeof CosmosEphemeris === 'undefined' || typeof CosmosEphemeris.saveObserverLocation !== 'function') return;
+            const obsName = currentObserver.name || '';
+            const isDefault = obsName.includes('Cosmos Mataró') || Math.hypot(currentObserver.lat - 41.5416, currentObserver.lon - 2.4453) < 0.01;
+            const toSave = {
+                name: isDefault ? 'Cosmos Mataró' : obsName,
+                lat: currentObserver.lat,
+                lon: currentObserver.lon,
+                tz: currentObserver.tz,
+                isDefault
+            };
+            if (currentObserver.elev != null && isFinite(currentObserver.elev)) {
+                toSave.elev = Math.round(Number(currentObserver.elev));
+            }
+            CosmosEphemeris.saveObserverLocation(toSave, 'skycal_location');
+        }
+
+        function updateObserverPosition(lat, lon, name, tz, elev = null, persist = true) {
             currentObserver.lat = lat;
             currentObserver.lon = lon;
-            const dmsCoordsStr = `${formatCoordDms(lat, true)} · ${formatCoordDms(lon, false)}`;
+            const dmsCoordsStr = (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.formatObserverCoords)
+                ? CosmosEphemeris.formatObserverCoords(lat, lon, { style: 'dms' })
+                : `${formatCoordDms(lat, true)} · ${formatCoordDms(lon, false)}`;
             currentObserver.name = (name && name !== 'Personalizado') ? name : dmsCoordsStr;
             currentObserver.tz = (typeof resolveObserverTimeZone === 'function')
                 ? resolveObserverTimeZone(lat, lon, tz)
@@ -1956,6 +1990,7 @@
                     if (tzSeq !== _tzLookupSeq || activeExtremeMode || !resolvedTz || resolvedTz === currentObserver.tz) return;
                     currentObserver.tz = resolvedTz;
                     if (selectedLocation) selectedLocation.tz = resolvedTz;
+                    if (persist) persistSolarObserverLocation();
                     updateObserverHeaderTz();
                     if (currentEclipse) {
                         renderLocalSolarCircumstances();
@@ -1981,10 +2016,14 @@
                         const cleanElev = (demElev != null && isFinite(demElev)) ? Math.round(demElev) : 0;
                         currentObserver.elev = cleanElev;
                         currentObserver.autoElev = cleanElev;
+                        if (persist) persistSolarObserverLocation();
                         syncObserverElevUI();
                         refreshViewsForObserverElev();
                     }).catch(() => {});
                 }
+            }
+            if (persist && !activeExtremeMode) {
+                persistSolarObserverLocation();
             }
             syncObserverElevUI();
 
@@ -2452,7 +2491,12 @@
                     label = 'Elegir ubicación...';
                 }
             }
-            pillLabel.textContent = label;
+            const fullLabel = label;
+            const shortLabel = (typeof CosmosEphemeris !== 'undefined' && typeof CosmosEphemeris.getShortCityName === 'function' && !String(label).includes('(GE)') && !String(label).includes('(GD)') && !label.startsWith('Elegir'))
+                ? CosmosEphemeris.getShortCityName(label)
+                : label;
+            pillLabel.textContent = shortLabel;
+            pillLabel.title = `Ubicación activa: ${fullLabel} (Clic para buscar)`;
             pillLabel.title = `Ubicación activa: ${label} (Clic para buscar)`;
         }
         window.updatePillLabel = updatePillLabel;
@@ -3221,6 +3265,9 @@
         // -------------------------------------------------------------
 
         function formatCoordDms(val, isLat) {
+            if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.formatCoordDms) {
+                return CosmosEphemeris.formatCoordDms(val, isLat);
+            }
             const dir = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'O');
             const totalSec = Math.round(Math.abs(val) * 3600);
             const deg = Math.floor(totalSec / 3600);
@@ -5995,6 +6042,9 @@
             const latVal = typeof lat === 'number' ? lat : parseCoordinateStr(lat);
             const lonVal = typeof lon === 'number' ? lon : parseCoordinateStr(lon);
             if (latVal == null || lonVal == null || isNaN(latVal) || isNaN(lonVal)) return '--';
+            if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.formatObserverCoords) {
+                return CosmosEphemeris.formatObserverCoords(latVal, lonVal, { style: 'decimal', precision });
+            }
             const latDir = latVal >= 0 ? 'N' : 'S';
             const lonDir = lonVal >= 0 ? 'E' : 'O';
             return `${Math.abs(latVal).toFixed(precision)}° ${latDir} · ${Math.abs(lonVal).toFixed(precision)}° ${lonDir}`;
@@ -7397,7 +7447,12 @@
         const defaultCat = 9568;
         if (yearInput) yearInput.value = 2027;
         filterEclipsesByYear(2027, defaultCat, true);
-        switchObserverExtreme('GD', true);
+        if (_savedObserver) {
+            savedObserverBeforeExtreme = { ...currentObserver };
+            updateObserverPosition(currentObserver.lat, currentObserver.lon, currentObserver.name, currentObserver.tz, currentObserver.elev, false);
+        } else {
+            switchObserverExtreme('GD', true);
+        }
         initTelescopicCanvas();
         initFloatingTelescopeEvents();
         setupSpace3DSearchListeners();
