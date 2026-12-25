@@ -2561,6 +2561,7 @@
         let sky3DCloudShadowsGroup = null;
         let sky3DCloudTextures = null;
         let sky3DCloudItems = [];
+        let sky3DCloudDecks = [];
         let sky3DCloudSignature = '';
         let liveWeatherClouds = null; // { low, mid, high, windSpeedKmh, windDirDeg, windByLevel }
         let lastSunAlt3D = 0;
@@ -3279,8 +3280,39 @@
                 ctx.restore();
             });
 
-            sky3DCloudTextures = { low, mid, high };
+            // Manto continuo texturizado para coberturas altas (70–100%), con borde difuminado
+            const overcast = makeTex(512, 512, (ctx) => {
+                const rng = seededRand(4057);
+                const cx = 256, cy = 256;
+                const baseGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 248);
+                baseGrad.addColorStop(0, 'rgba(255,255,255,0.88)');
+                baseGrad.addColorStop(0.76, 'rgba(255,255,255,0.82)');
+                baseGrad.addColorStop(0.92, 'rgba(255,255,255,0.34)');
+                baseGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = baseGrad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 250, 0, Math.PI * 2);
+                ctx.fill();
+                // Modulación suave de textura para evitar aspecto de disco plano
+                ctx.globalCompositeOperation = 'source-atop';
+                for (let i = 0; i < 65; i++) {
+                    const a = rng() * Math.PI * 2;
+                    const r = Math.sqrt(rng()) * 210;
+                    const bx = cx + Math.cos(a) * r;
+                    const by = cy + Math.sin(a) * r;
+                    drawBlob(ctx, bx, by, 28 + rng() * 48, 0.14 + rng() * 0.16);
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            });
+
+            sky3DCloudTextures = { low, mid, high, overcast };
             return sky3DCloudTextures;
+        }
+
+        function getOvercastFactor(pct) {
+            if (pct <= 70) return 0;
+            const t = Math.min(1, (pct - 70) / 30);
+            return t * t * (3 - 2 * t);
         }
 
         function getCloudLighting(sunAltDeg, moonAltDeg) {
@@ -3301,15 +3333,21 @@
             return {
                 low: {
                     color: mixColor(0x465c7a, 0x9b8ca0, 0xe8eef5),
-                    baseOpacity: 0.36 + 0.22 * dayT + 0.10 * twiT
+                    baseOpacity: 0.36 + 0.22 * dayT + 0.10 * twiT,
+                    // Opacidad del manto cerrado al 100% (estrato/nimbostrato muy denso)
+                    deckOpacity: 0.76 + 0.14 * dayT + 0.06 * twiT
                 },
                 mid: {
                     color: mixColor(0x557094, 0xefb588, 0xf1f5f9),
-                    baseOpacity: 0.32 + 0.20 * dayT + 0.10 * twiT
+                    baseOpacity: 0.32 + 0.20 * dayT + 0.10 * twiT,
+                    // Altoestrato continuo semitranslúcido
+                    deckOpacity: 0.56 + 0.14 * dayT + 0.08 * twiT
                 },
                 high: {
                     color: mixColor(0x6d89ad, 0xffc8ae, 0xf8fafc),
-                    baseOpacity: 0.28 + 0.16 * dayT + 0.10 * twiT
+                    baseOpacity: 0.28 + 0.16 * dayT + 0.10 * twiT,
+                    // Cirroestrato fino translúcido (cubre el cielo pero deja intuir luz/estrellas brillantes)
+                    deckOpacity: 0.34 + 0.10 * dayT + 0.06 * twiT
                 }
             };
         }
@@ -3383,6 +3421,21 @@
                 }
                 updateSingleCloudShadow(item, sp);
             }
+            for (let i = 0; i < sky3DCloudDecks.length; i++) {
+                const deck = sky3DCloudDecks[i];
+                const lCfg = lighting[deck.level];
+                deck.mat.color.copy(lCfg.color).multiplyScalar(0.96);
+                deck.mat.opacity = lCfg.deckOpacity * deck.overcastT;
+                if (deck.shadowMesh) {
+                    if (sp) {
+                        const baseOp = deck.level === 'low' ? sp.lowOp * 0.85 : sp.midOp * 0.75;
+                        deck.shadowMesh.material.opacity = baseOp * deck.overcastT;
+                        deck.shadowMesh.visible = true;
+                    } else {
+                        deck.shadowMesh.visible = false;
+                    }
+                }
+            }
         }
 
         function rebuildSky3DClouds() {
@@ -3394,6 +3447,7 @@
                     sky3DCloudShadowsGroup.visible = false;
                 }
                 sky3DCloudItems = [];
+                sky3DCloudDecks = [];
                 sky3DCloudSignature = '';
                 sky3DCloudsGroup.visible = false;
                 return;
@@ -3412,6 +3466,7 @@
             disposeGroup(sky3DCloudsGroup);
             if (sky3DCloudShadowsGroup) disposeGroup(sky3DCloudShadowsGroup);
             sky3DCloudItems = [];
+            sky3DCloudDecks = [];
             sky3DCloudSignature = sig;
 
             const textures = createCloudTextures3D();
@@ -3420,6 +3475,45 @@
             const spawnLayer = (level, pct, seed) => {
                 if (pct <= 0) return;
                 const m = metrics[level];
+                const overcastT = getOvercastFactor(pct);
+                if (overcastT > 0.005) {
+                    const diam = m.rMax * 2.02;
+                    const deckMat = new THREE.MeshBasicMaterial({
+                        map: textures.overcast,
+                        transparent: true,
+                        opacity: 0.3,
+                        depthWrite: false,
+                        side: THREE.DoubleSide
+                    });
+                    const deckMesh = new THREE.Mesh(new THREE.PlaneGeometry(diam, diam), deckMat);
+                    deckMesh.rotation.x = -Math.PI / 2;
+                    deckMesh.rotation.z = level === 'low' ? 0.3 : (level === 'mid' ? 1.7 : 2.8);
+                    deckMesh.position.set(0, m.y - (level === 'low' ? 0.14 : (level === 'mid' ? 0.08 : 0.03)), 0);
+                    deckMesh.renderOrder = level === 'low' ? 6 : (level === 'mid' ? 9 : 11);
+                    sky3DCloudsGroup.add(deckMesh);
+
+                    let deckShadow = null;
+                    if ((level === 'low' || level === 'mid') && sky3DCloudShadowsGroup) {
+                        const sDiam = PLATFORM_RADIUS * 1.94;
+                        deckShadow = new THREE.Mesh(
+                            new THREE.PlaneGeometry(sDiam, sDiam),
+                            new THREE.MeshBasicMaterial({
+                                map: textures.overcast,
+                                color: 0x0b1220,
+                                transparent: true,
+                                opacity: 0,
+                                depthWrite: false
+                            })
+                        );
+                        deckShadow.rotation.x = -Math.PI / 2;
+                        deckShadow.position.set(0, SKY3D_GROUND_LINES_Y + 0.0016, 0);
+                        deckShadow.renderOrder = 1;
+                        deckShadow.visible = false;
+                        sky3DCloudShadowsGroup.add(deckShadow);
+                    }
+
+                    sky3DCloudDecks.push({ level, mesh: deckMesh, mat: deckMat, overcastT, shadowMesh: deckShadow });
+                }
                 const rng = seededRand(seed);
                 const count = Math.max(1, Math.round((pct / 100) * m.maxCount));
                 const densityBoost = 0.72 + (pct / 100) * 0.42;
