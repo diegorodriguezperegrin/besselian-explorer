@@ -648,6 +648,34 @@
             color: #38bdf8;
         }
 
+        .sky-tooltip.has-preview {
+            max-width: 248px;
+            padding: 0.5rem 0.6rem;
+        }
+
+        .sky-tooltip-preview {
+            margin-top: 0.4rem;
+            padding-top: 0.35rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.22);
+        }
+
+        .sky-tooltip-preview canvas {
+            display: block;
+            width: 216px;
+            height: 86px;
+            border-radius: 6px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: #03050c;
+        }
+
+        .sky-tooltip-summary {
+            margin-top: 0.28rem;
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            color: #cbd5e1;
+            line-height: 1.25;
+        }
+
         .zoom-controls {
             position: absolute;
             top: 10px;
@@ -1001,6 +1029,9 @@
         }
 
         .focus-banner-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
             padding: 0.22rem 0.55rem;
             border-radius: 6px;
             border: 1px solid rgba(56, 189, 248, 0.35);
@@ -1009,6 +1040,7 @@
             font-family: var(--font-heading);
             font-size: 0.71rem;
             font-weight: 600;
+            text-decoration: none;
             cursor: pointer;
             transition: all 0.15s ease;
         }
@@ -1187,6 +1219,7 @@
                     <span class="focus-banner-status" id="focus-banner-status"></span>
                 </div>
                 <div class="focus-banner-actions">
+                    <a class="focus-banner-btn" id="btn-focus-planetary" href="jupitersaturnexplorer.html" target="_blank" rel="noopener" style="display: none;" data-i18n="focusPlanetary">🔭 Vista telescópica</a>
                     <button type="button" class="focus-banner-btn" id="btn-focus-center" onclick="centerOnFocusTargets(true)" data-i18n="focusCenter">Centrar</button>
                     <button type="button" class="focus-banner-btn focus-clear" id="btn-focus-clear" onclick="clearFocusTargets()" data-i18n-title="focusClearTitle" title="Quitar resaltado" aria-label="Quitar resaltado">✕</button>
                 </div>
@@ -1246,6 +1279,7 @@
     <script src="observer_locations.js?v=20261225_v1"></script>
     <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
     <script src="cosmos_weather.js?v=20261225_v1"></script>
+    <script src="cosmos_planetary.js?v=20261225_v2"></script>
     <script>
         const I18N = {
             es: {
@@ -1316,6 +1350,7 @@
                 illumLbl: "Ilum.",
                 planets: { Mercury: "Mercurio", Venus: "Venus", Mars: "Marte", Jupiter: "Júpiter", Saturn: "Saturno", Uranus: "Urano", Neptune: "Neptuno" },
                 focusCenter: "Centrar",
+                focusPlanetary: "🔭 Vista telescópica",
                 focusClearTitle: "Quitar resaltado",
                 focusVisible: "Visible",
                 focusAboveHorizon: "Sobre el horizonte",
@@ -1395,6 +1430,7 @@
                 illumLbl: "Il·lum.",
                 planets: { Mercury: "Mercuri", Venus: "Venus", Mars: "Mart", Jupiter: "Júpiter", Saturn: "Saturn", Uranus: "Urà", Neptune: "Neptú" },
                 focusCenter: "Centrar",
+                focusPlanetary: "🔭 Vista telescòpica",
                 focusClearTitle: "Treure ressaltat",
                 focusVisible: "Visible",
                 focusAboveHorizon: "Sobre l'horitzó",
@@ -1474,6 +1510,7 @@
                 illumLbl: "Illum.",
                 planets: { Mercury: "Mercury", Venus: "Venus", Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus", Neptune: "Neptune" },
                 focusCenter: "Center",
+                focusPlanetary: "🔭 Telescopic view",
                 focusClearTitle: "Clear highlight",
                 focusVisible: "Visible",
                 focusAboveHorizon: "Above horizon",
@@ -2197,7 +2234,7 @@
                         ctx.textBaseline = "middle";
                         ctx.fillText(`${el.sym} ${label}`, p.x + 6, p.y);
                     }
-                    renderedObjects.push({ x: p.x, y: p.y, r: 11, name: `${el.sym} ${label}`, info: `mag ~${el.mag.toFixed(1)}`, alt: aa.alt, az: aa.az, ra: pos.ra, dec: pos.dec });
+                    renderedObjects.push({ x: p.x, y: p.y, r: 11, name: `${el.sym} ${label}`, info: `mag ~${el.mag.toFixed(1)}`, alt: aa.alt, az: aa.az, ra: pos.ra, dec: pos.dec, planetKey: key });
                 });
             }
 
@@ -2342,6 +2379,57 @@
         // =========================================================================
         // INTERACCIÓN RATÓN / TÁCTIL (ROTACIÓN Y TOOLTIP)
         // =========================================================================
+        function renderSkyTooltip(tooltip, best, x, y, rect) {
+            if (!tooltip || !best) {
+                if (tooltip) {
+                    tooltip.style.display = 'none';
+                    tooltip.classList.remove('has-preview');
+                }
+                return;
+            }
+            const isPlanetary = (best.planetKey === 'Jupiter' || best.planetKey === 'Saturn') && Boolean(window.CosmosPlanetary);
+            const minuteKey = isPlanetary ? `${best.planetKey}_${Math.floor(simDate.getTime() / 60000)}_${currentLang}` : '';
+            const samePreview = isPlanetary && tooltip.dataset.previewKey === minuteKey && tooltip.querySelector('canvas');
+
+            if (!samePreview) {
+                let html = `<strong>${best.name}</strong> · ${best.info}<br>Alt: ${best.alt.toFixed(1)}° · Az: ${best.az.toFixed(1)}°<br>AR: ${formatRaHms(best.ra)} · Dec: ${formatDecDms(best.dec)}`;
+                if (isPlanetary) {
+                    html += `<div class="sky-tooltip-preview"><canvas width="216" height="86"></canvas><div class="sky-tooltip-summary"></div></div>`;
+                }
+                tooltip.innerHTML = html;
+                tooltip.dataset.previewKey = minuteKey;
+                if (isPlanetary) {
+                    const thumbCanvas = tooltip.querySelector('canvas');
+                    const summaryEl = tooltip.querySelector('.sky-tooltip-summary');
+                    const res = CosmosPlanetary.renderThumbnail(thumbCanvas, best.planetKey, simDate, ACTIVE_LOC, {
+                        width: 216,
+                        height: 86,
+                        lang: currentLang
+                    });
+                    if (summaryEl && res) summaryEl.textContent = res.summary;
+                }
+            } else {
+                const headerHtml = `<strong>${best.name}</strong> · ${best.info}<br>Alt: ${best.alt.toFixed(1)}° · Az: ${best.az.toFixed(1)}°<br>AR: ${formatRaHms(best.ra)} · Dec: ${formatDecDms(best.dec)}`;
+                const previewEl = tooltip.querySelector('.sky-tooltip-preview');
+                if (previewEl) {
+                    const temp = document.createElement('div');
+                    temp.innerHTML = headerHtml;
+                    tooltip.replaceChildren(...temp.childNodes, previewEl);
+                }
+            }
+
+            tooltip.classList.toggle('has-preview', isPlanetary);
+            tooltip.style.display = 'block';
+
+            const tipW = tooltip.offsetWidth || (isPlanetary ? 238 : 185);
+            const tipH = tooltip.offsetHeight || (isPlanetary ? 170 : 54);
+            const left = Math.min(rect.width - tipW - 8, Math.max(8, x + 12));
+            let top = y - tipH - 10;
+            if (top < 8) top = Math.min(rect.height - tipH - 8, y + 14);
+            tooltip.style.left = `${Math.max(8, left)}px`;
+            tooltip.style.top = `${Math.max(8, top)}px`;
+        }
+
         function setupDomeInteraction() {
             const canvas = document.getElementById('sky-dome-canvas');
             const tooltip = document.getElementById('sky-tooltip');
@@ -2373,12 +2461,9 @@
                     }
                 }
                 if (best) {
-                    tooltip.style.display = 'block';
-                    tooltip.style.left = `${Math.min(rect.width - 170, Math.max(8, x + 12))}px`;
-                    tooltip.style.top = `${Math.max(8, y - 48)}px`;
-                    tooltip.innerHTML = `<strong>${best.name}</strong> · ${best.info}<br>Alt: ${best.alt.toFixed(1)}° · Az: ${best.az.toFixed(1)}°<br>AR: ${formatRaHms(best.ra)} · Dec: ${formatDecDms(best.dec)}`;
+                    renderSkyTooltip(tooltip, best, x, y, rect);
                 } else {
-                    tooltip.style.display = 'none';
+                    renderSkyTooltip(tooltip, null);
                 }
             }
 
@@ -4616,7 +4701,8 @@
                         alt: aa.alt,
                         az: aa.az,
                         ra: pos.ra,
-                        dec: pos.dec
+                        dec: pos.dec,
+                        planetKey: key
                     });
                 });
             }
@@ -4869,12 +4955,9 @@
             }
 
             if (best) {
-                tooltip.style.display = 'block';
-                tooltip.style.left = `${Math.min(rect.width - 190, Math.max(8, x + 12))}px`;
-                tooltip.style.top = `${Math.max(8, y - 52)}px`;
-                tooltip.innerHTML = `<strong>${best.name}</strong> · ${best.info}<br>Alt: ${best.alt.toFixed(1)}° · Az: ${best.az.toFixed(1)}°<br>AR: ${formatRaHms(best.ra)} · Dec: ${formatDecDms(best.dec)}`;
+                renderSkyTooltip(tooltip, best, x, y, rect);
             } else {
-                tooltip.style.display = 'none';
+                renderSkyTooltip(tooltip, null);
             }
         }
 
@@ -5111,11 +5194,22 @@
             const titleEl = document.getElementById('focus-banner-title');
             const statusEl = document.getElementById('focus-banner-status');
             const centerBtn = document.getElementById('btn-focus-center');
+            const planetaryBtn = document.getElementById('btn-focus-planetary');
             if (!bannerEl || !titleEl || !statusEl) return;
 
             if (activeFocusTokens.length === 0 && !activeFocusLabel) {
                 bannerEl.style.display = 'none';
+                if (planetaryBtn) planetaryBtn.style.display = 'none';
                 return;
+            }
+            if (planetaryBtn) {
+                const planetaryFocus = activeFocusTokens.find(tok => tok === 'Jupiter' || tok === 'Saturn');
+                if (planetaryFocus) {
+                    planetaryBtn.href = `jupitersaturnexplorer.html?planet=${planetaryFocus}&t=${encodeURIComponent(simDate.toISOString())}`;
+                    planetaryBtn.style.display = '';
+                } else {
+                    planetaryBtn.style.display = 'none';
+                }
             }
             bannerEl.style.display = 'flex';
             titleEl.textContent = activeFocusLabel || resolved.map(r => r.label).join(' · ');
