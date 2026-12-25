@@ -1244,7 +1244,8 @@
     </div>
 
     <script src="observer_locations.js?v=20261225_v1"></script>
-    <script src="cosmos_ephemeris.js?v=20261225_v2"></script>
+    <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
+    <script src="cosmos_weather.js?v=20261225_v1"></script>
     <script>
         const I18N = {
             es: {
@@ -5266,6 +5267,10 @@
         }
 
         function persistSharedSimDate(dateObj, clear = false) {
+            if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.saveSharedSimDate) {
+                CosmosEphemeris.saveSharedSimDate(dateObj, clear);
+                return;
+            }
             try {
                 if (clear || !dateObj || isNaN(dateObj.getTime())) {
                     localStorage.removeItem('cosmos_sim_date');
@@ -5457,7 +5462,6 @@
         }
 
         let weatherCache = null; // { key, ts, hourMs, data }
-        const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
         let weatherFetchSeq = 0;
         let selectedForecastHourMs = null; // null = En vivo actual | timestamp UTC ms de fila futura
         let lastLiveWeatherHourMs = null;  // última hora UTC en que se refrescó la previsión en modo En vivo
@@ -5504,14 +5508,13 @@
         }
 
         function extractWindByLevel(hourly, i, fallbackSpd, fallbackDir) {
-            const pick = (spdKey, dirKey, mul) => ({
-                speedKmh: typeof hourly?.[spdKey]?.[i] === 'number' ? hourly[spdKey][i] : fallbackSpd * mul,
-                dirDeg: typeof hourly?.[dirKey]?.[i] === 'number' ? hourly[dirKey][i] : fallbackDir
-            });
+            if (typeof CosmosWeather !== 'undefined' && CosmosWeather.extractWindByLevel) {
+                return CosmosWeather.extractWindByLevel(hourly, i, fallbackSpd, fallbackDir);
+            }
             return {
-                low:  pick('wind_speed_850hPa', 'wind_direction_850hPa', 1.0),
-                mid:  pick('wind_speed_500hPa', 'wind_direction_500hPa', 1.45),
-                high: pick('wind_speed_250hPa', 'wind_direction_250hPa', 2.0)
+                low:  { speedKmh: fallbackSpd, dirDeg: fallbackDir },
+                mid:  { speedKmh: fallbackSpd * 1.45, dirDeg: fallbackDir },
+                high: { speedKmh: fallbackSpd * 2.0, dirDeg: fallbackDir }
             };
         }
 
@@ -5611,41 +5614,40 @@
             updateWeatherVisibility();
             if (!isWeatherForecastActive()) return;
             const nowHourMs = Math.floor(Date.now() / 3600000) * 3600000;
-            const locKey = `${ACTIVE_LOC.lat.toFixed(4)},${ACTIVE_LOC.lon.toFixed(4)}`;
-            const cacheValid = weatherCache
-                && weatherCache.key === locKey
-                && weatherCache.hourMs === nowHourMs
-                && (Date.now() - weatherCache.ts) < WEATHER_CACHE_TTL_MS;
-            if (!force && cacheValid) {
-                lastLiveWeatherHourMs = nowHourMs;
-                renderWeatherData(el, weatherCache.data);
-                return;
+            const locKey = `${ACTIVE_LOC.lat.toFixed(3)},${ACTIVE_LOC.lon.toFixed(3)}`;
+            if (!force && typeof CosmosWeather !== 'undefined' && CosmosWeather.getCachedForecast) {
+                const cached = CosmosWeather.getCachedForecast(ACTIVE_LOC.lat, ACTIVE_LOC.lon, { forecastDays: 2 });
+                if (cached) {
+                    weatherCache = { key: locKey, ts: Date.now(), hourMs: nowHourMs, data: cached };
+                    lastLiveWeatherHourMs = nowHourMs;
+                    renderWeatherData(el, cached);
+                    return;
+                }
             }
             const mySeq = ++weatherFetchSeq;
             lastLiveWeatherHourMs = nowHourMs;
             if (!weatherCache || weatherCache.key !== locKey) {
                 el.innerHTML = `<div class="sky-meta-line">${t('weatherLoading')}</div>`;
             }
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${ACTIVE_LOC.lat.toFixed(4)}&longitude=${ACTIVE_LOC.lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,visibility&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_250hPa,wind_direction_250hPa&forecast_days=2&timezone=UTC`;
-            fetch(url)
-                .then(r => r.ok ? r.json() : null)
-                .then(data => {
-                    if (mySeq !== weatherFetchSeq) return;
-                    if (!data || !data.current) {
-                        if (!weatherCache || weatherCache.key !== locKey) {
-                            el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
-                        }
-                        return;
-                    }
-                    weatherCache = { key: locKey, ts: Date.now(), hourMs: nowHourMs, data };
-                    if (isWeatherForecastActive()) renderWeatherData(el, data);
-                })
-                .catch(() => {
-                    if (mySeq !== weatherFetchSeq) return;
+            const req = (typeof CosmosWeather !== 'undefined' && CosmosWeather.fetchForecast)
+                ? CosmosWeather.fetchForecast(ACTIVE_LOC.lat, ACTIVE_LOC.lon, { forecastDays: 2, force })
+                : Promise.resolve(null);
+            req.then(data => {
+                if (mySeq !== weatherFetchSeq) return;
+                if (!data || !data.current) {
                     if (!weatherCache || weatherCache.key !== locKey) {
                         el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
                     }
-                });
+                    return;
+                }
+                weatherCache = { key: locKey, ts: Date.now(), hourMs: nowHourMs, data };
+                if (isWeatherForecastActive()) renderWeatherData(el, data);
+            }).catch(() => {
+                if (mySeq !== weatherFetchSeq) return;
+                if (!weatherCache || weatherCache.key !== locKey) {
+                    el.innerHTML = `<div class="sky-meta-line">${t('weatherUnavailable')}</div>`;
+                }
+            });
         }
 
         // =========================================================================
@@ -5862,17 +5864,12 @@
             const focusParam = urlParams.get('focus');
             const eventParam = urlParams.get('event');
 
-            let urlSimDate = null;
-            if (tParam) {
-                const d = new Date(tParam);
-                if (!isNaN(d.getTime())) urlSimDate = d;
-            } else if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
-                const [yy, mm, dd] = dateParam.split('-').map(Number);
-                const d = new Date(Date.UTC(yy, mm - 1, dd, 21, 0, 0));
-                if (!isNaN(d.getTime())) urlSimDate = d;
+            let initialSimDate = null;
+            if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.loadSharedSimDate) {
+                initialSimDate = CosmosEphemeris.loadSharedSimDate(window.location.search);
             }
-            if (urlSimDate) {
-                simDate = urlSimDate;
+            if (initialSimDate) {
+                simDate = initialSimDate;
                 isLiveMode = false;
                 isPlaying = false;
                 stopPlaybackLoop();

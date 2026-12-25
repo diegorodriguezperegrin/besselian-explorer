@@ -9,6 +9,8 @@
     const exact = {
         ca: {
             'Portal': 'Portal',
+            '⚠ Rocío': '⚠ Rosada',
+            'Condiciones actuales (Open-Meteo, solo en modo En vivo)': 'Condicions actuals (Open-Meteo, només en mode En viu)',
             'Terminador Lunar 3D': 'Terminador Lunar 3D',
             'Observador topocéntrico · Sombras reales en GPU': 'Observador topocèntric · Ombres reals en GPU',
             'Observador': 'Observador',
@@ -315,6 +317,8 @@
         },
         en: {
             'Portal': 'Portal',
+            '⚠ Rocío': '⚠ Dew',
+            'Condiciones actuales (Open-Meteo, solo en modo En vivo)': 'Current conditions (Open-Meteo, Live mode only)',
             'Terminador Lunar 3D': '3D Lunar Terminator',
             'Observador topocéntrico · Sombras reales en GPU': 'Topocentric observer · Real GPU shadows',
             'Observador': 'Observer',
@@ -648,7 +652,8 @@
             [/^(.+) — Clic para buscar ciudad u observatorio\.\.\.$/, '$1 — Clic per cercar ciutat o observatori...'],
             [/^Rotación Δ (.+)$/, 'Rotació Δ $1'],
             [/^Luna (-?\d+)° (.+)$/, 'Lluna $1° $2'],
-            [/^Ver próximas (\d+) fechas de (.+)$/, 'Veure properes $1 dates de $2']
+            [/^Ver próximas (\d+) fechas de (.+)$/, 'Veure properes $1 dates de $2'],
+            [/^(.+?) · Nubes (\d+%) \(B(\d+)\/M(\d+)\/A(\d+)\)(\s*·\s*)?$/, '$1 · Núvols $2 (B$3/M$4/A$5)$6']
         ],
         en: [
             [/^Solo visibles de noche desde (.+)$/, 'Nighttime visible only from $1'],
@@ -675,7 +680,8 @@
             [/^Rotación Δ (.+)$/, 'Rotation Δ $1'],
             [/^Geoc\. (.+)$/, 'Geo. $1'],
             [/^Luna (-?\d+)° (.+)$/, 'Moon $1° $2'],
-            [/^Ver próximas (\d+) fechas de (.+)$/, 'View next $1 dates for $2']
+            [/^Ver próximas (\d+) fechas de (.+)$/, 'View next $1 dates for $2'],
+            [/^(.+?) · Nubes (\d+%) \(B(\d+)\/M(\d+)\/A(\d+)\)(\s*·\s*)?$/, '$1 · Clouds $2 (L$3/M$4/H$5)$6']
         ]
     };
 

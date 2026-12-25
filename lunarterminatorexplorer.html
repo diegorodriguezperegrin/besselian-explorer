@@ -2243,6 +2243,7 @@
                 </div>
                 <span id="obs-tz-badge">UTC+1</span>
             </div>
+            <div id="lte-live-weather" class="viz-obs-coords-row" style="margin-top:4px; font-size:0.68rem; color: var(--cosmos-text-secondary, #94a3b8);" title="Condiciones actuales (Open-Meteo, solo en modo En vivo)" hidden></div>
 
             <!-- Orientación del cielo, óptica y shader -->
             <div class="card">
@@ -2409,13 +2410,14 @@
     <script src="vendor/three.min.js"></script>
     <script src="vendor/OrbitControls.js"></script>
     <script src="observer_locations.js?v=20261225_v1"></script>
-    <script src="cosmos_ephemeris.js?v=20261225_v2"></script>
+    <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
+    <script src="cosmos_weather.js?v=20261225_v1"></script>
     <script src="lunar_ephemeris.js?v=20261211_v3"></script>
     <script src="lunar_catalog_poc.js?v=20261211_v2"></script>
     <script src="lunar_hd_patches.js"></script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js"></script>
-    <script src="i18n_lunar_terminator.js?v=20261211_v4"></script>
+    <script src="i18n_lunar_terminator.js?v=20261225_v1"></script>
     <script>
         (function () {
             'use strict';
@@ -2468,15 +2470,19 @@
 
             const SPEED_STEPS = [1, 10, 60, 300, 1200];
 
+            const _sharedSimDate = (window.CosmosEphemeris && typeof window.CosmosEphemeris.loadSharedSimDate === 'function')
+                ? window.CosmosEphemeris.loadSharedSimDate(window.location.search)
+                : null;
+
             const state = {
                 observer: getDefaultObserver(),
-                baseDate: new Date(),
+                baseDate: _sharedSimDate || new Date(),
                 hoursOffset: 0,
                 daysOffset: 0,
                 speedMultiplier: 1,
                 playDirection: 1,
                 isPlaying: false,
-                isLive: true,
+                isLive: !_sharedSimDate,
                 lastFrameMs: performance.now(),
                 lunarState: null,
                 riseSet: null,
@@ -3275,6 +3281,7 @@
                 syncTimeControls();
                 updateSimulation();
                 refreshAgenda();
+                updateLteLiveWeather(false);
                 if (alignView) alignCameraToEarth(false);
 
                 const tzSeq = ++obsTzSeq;
@@ -4376,11 +4383,62 @@
                 updateCatalogList();
             }
 
+            let _lteWeatherHourMs = null;
+            let _lteWeatherSeq = 0;
+
+            function persistSharedSimDateLte(clear = false) {
+                if (window.CosmosEphemeris && typeof window.CosmosEphemeris.saveSharedSimDate === 'function') {
+                    window.CosmosEphemeris.saveSharedSimDate(clear ? null : getEffectiveDate(), clear);
+                }
+            }
+
+            function updateLteLiveWeather(force = false) {
+                const el = document.getElementById('lte-live-weather');
+                if (!el) return;
+                if (!state.isLive || !window.CosmosWeather || typeof window.CosmosWeather.fetchForecast !== 'function') {
+                    el.hidden = true;
+                    return;
+                }
+                const nowHourMs = window.CosmosWeather.getCurrentHourMs();
+                const seq = ++_lteWeatherSeq;
+                _lteWeatherHourMs = nowHourMs;
+                const obs = state.observer;
+                const renderSnap = (data) => {
+                    const snap = window.CosmosWeather.extractCurrentSnapshot(data);
+                    if (!snap || !state.isLive) {
+                        el.hidden = true;
+                        return;
+                    }
+                    const tempStr = snap.temp != null ? `${snap.temp.toFixed(1)}°C` : '--';
+                    const dewFlag = (snap.dewDiff != null && snap.dewDiff < 2.0) ? ' · <span style="color:#fb7185;">⚠ Rocío</span>' : '';
+                    el.innerHTML = `<span><i class="fa-solid fa-cloud" style="color: var(--cosmos-accent-blue, #38bdf8); margin-right:5px;" aria-hidden="true"></i>${tempStr} · Nubes ${snap.total}% (B${snap.low}/M${snap.mid}/A${snap.high})${dewFlag}</span><span>${Math.round(snap.windSpeedKmh)} km/h</span>`;
+                    el.hidden = false;
+                };
+                if (!force) {
+                    const cached = window.CosmosWeather.getCachedForecast(obs.lat, obs.lon, { forecastDays: 2 });
+                    if (cached) {
+                        renderSnap(cached);
+                        return;
+                    }
+                }
+                window.CosmosWeather.fetchForecast(obs.lat, obs.lon, { forecastDays: 2, force }).then((data) => {
+                    if (seq !== _lteWeatherSeq || !state.isLive) return;
+                    if (!data) {
+                        el.hidden = true;
+                        return;
+                    }
+                    renderSnap(data);
+                }).catch(() => {
+                    if (seq === _lteWeatherSeq) el.hidden = true;
+                });
+            }
+
             function updateLiveBadge() {
                 const badge = document.getElementById('live-indicator-badge');
                 const chk = document.getElementById('chk-live-mode');
                 if (badge) badge.classList.toggle('active', !!state.isLive);
                 if (chk) chk.checked = !!state.isLive;
+                updateLteLiveWeather(false);
             }
 
             function setLiveMode(enabled, opts = {}) {
@@ -4394,10 +4452,12 @@
                     state.hoursOffset = 0;
                     state.daysOffset = 0;
                     lastLiveTickMs = performance.now();
+                    persistSharedSimDateLte(true);
                     syncTimeControls();
                     updateSimulation();
                     if (opts.alignCamera) alignCameraToEarth(false);
                 } else {
+                    persistSharedSimDateLte(false);
                     updatePlayButton();
                 }
                 updateLiveBadge();
@@ -4443,6 +4503,7 @@
                 state.daysOffset = 0;
                 setActivePresetBtn('');
                 showPresetNotice('');
+                persistSharedSimDateLte(false);
                 updatePlayButton();
                 syncTimeControls();
                 updateSimulation();
@@ -4463,6 +4524,7 @@
                 state.baseDate = window.LunarEphemeris.parseDateTimeLocalInTz(e.target.value, tz);
                 state.hoursOffset = 0;
                 state.daysOffset = 0;
+                persistSharedSimDateLte(false);
                 setActivePresetBtn('');
                 showPresetNotice('');
                 syncTimeControls();
@@ -5084,6 +5146,9 @@
                     state.baseDate = new Date();
                     state.hoursOffset = 0;
                     state.daysOffset = 0;
+                    if (window.CosmosWeather && _lteWeatherHourMs !== null && window.CosmosWeather.getCurrentHourMs() !== _lteWeatherHourMs) {
+                        updateLteLiveWeather(true);
+                    }
                     syncTimeControls();
                     updateSimulation();
                 }
@@ -5172,6 +5237,7 @@
             syncObserverUI();
             updateLunar100Progress();
             syncTimeControls();
+            updateLiveBadge();
             updateSimulation();
             refreshAgenda();
             requestAnimationFrame(animate);

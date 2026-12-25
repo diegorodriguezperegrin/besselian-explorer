@@ -213,10 +213,57 @@
         } catch (e) {}
     }
 
+    const SIM_DATE_STORAGE_KEY = 'cosmos_sim_date';
+
+    function loadSharedSimDate(search = null) {
+        try {
+            const qs = (typeof search === 'string')
+                ? search
+                : (global.location && typeof global.location.search === 'string' ? global.location.search : '');
+            if (qs) {
+                const params = new URLSearchParams(qs);
+                const tParam = params.get('t');
+                if (tParam) {
+                    const d = new Date(tParam);
+                    if (!isNaN(d.getTime())) return d;
+                }
+                const dateParam = params.get('date');
+                if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+                    const [yy, mm, dd] = dateParam.split('-').map(Number);
+                    const d = new Date(Date.UTC(yy, mm - 1, dd, 21, 0, 0));
+                    if (!isNaN(d.getTime())) return d;
+                }
+            }
+        } catch (e) {}
+        try {
+            if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+                const raw = global.localStorage.getItem(SIM_DATE_STORAGE_KEY);
+                if (raw) {
+                    const d = new Date(raw);
+                    if (!isNaN(d.getTime())) return d;
+                }
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function saveSharedSimDate(dateObj, clear = false) {
+        try {
+            if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+                if (clear || !dateObj || !(dateObj instanceof Date) || isNaN(dateObj.getTime())) {
+                    global.localStorage.removeItem(SIM_DATE_STORAGE_KEY);
+                } else {
+                    global.localStorage.setItem(SIM_DATE_STORAGE_KEY, dateObj.toISOString());
+                }
+            }
+        } catch (e) {}
+    }
+
     const api = {
         RAD,
         DEG,
         DEFAULT_LOCATION,
+        SIM_DATE_STORAGE_KEY,
         normalizeDeg,
         dateToJd,
         jdToDate,
@@ -232,7 +279,9 @@
         getShortCityName,
         normalizeObserverLocation,
         loadSavedObserverLocation,
-        saveObserverLocation
+        saveObserverLocation,
+        loadSharedSimDate,
+        saveSharedSimDate
     };
 
     if (global) {
