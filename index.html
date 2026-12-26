@@ -104,6 +104,69 @@
             cursor: pointer;
             transition: all 0.2s ease;
         }
+        .theme-toggle-btn:hover {
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+        .open-all-banner {
+            display: none;
+            flex-direction: column;
+            gap: 0.6rem;
+            padding: 0.8rem 1rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-left: 3px solid var(--primary);
+            border-radius: var(--radius-md);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        .open-all-banner.is-visible {
+            display: flex;
+        }
+        .open-all-banner-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .open-all-banner-msg {
+            color: var(--text-main);
+            font-weight: 500;
+            flex: 1 1 260px;
+        }
+        .open-all-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-shrink: 0;
+        }
+        .open-all-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .open-all-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.55rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(56, 189, 248, 0.08);
+            color: var(--primary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .open-all-chip:hover {
+            border-color: var(--primary);
+            background: rgba(56, 189, 248, 0.16);
+        }
+        html[data-theme="light"] .open-all-chip {
+            background: #ede9fe;
+        }
         .section-heading {
             font-family: var(--font-heading);
             font-size: 0.88rem;
@@ -189,6 +252,10 @@
                 <p>COSMOS MATARÓ</p>
             </div>
             <div class="header-nav-links">
+                <button type="button" class="theme-toggle-btn" id="btn-open-all" onclick="openAllPages()" aria-label="Abrir todas las páginas en pestañas nuevas">
+                    <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+                    <span data-i18n="openAllBtn">Obrir totes</span>
+                </button>
                 <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Tema">
                     <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
                     <span id="theme-toggle-label">Oscuro</span>
@@ -201,6 +268,19 @@
                 </div>
             </div>
         </header>
+
+        <div class="open-all-banner" id="open-all-banner" role="status" aria-live="polite">
+            <div class="open-all-banner-row">
+                <span class="open-all-banner-msg" id="open-all-banner-msg"></span>
+                <div class="open-all-banner-actions">
+                    <button type="button" class="theme-toggle-btn" id="btn-open-remaining" onclick="openRemainingPages()" style="display: none;"></button>
+                    <button type="button" class="theme-toggle-btn" id="btn-open-all-dismiss" onclick="dismissOpenAllBanner()" aria-label="Cerrar">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="open-all-links" id="open-all-links" style="display: none;"></div>
+        </div>
 
         <section>
             <h2 class="section-heading" data-i18n="secEclipses">Exploradores de Eclipses</h2>
@@ -298,6 +378,13 @@
                 descCal: "Idoneidad de cámara y telescopio según muestreo, seeing y campo visual.",
                 titleEnl: "Enlaces Astronómicos",
                 descEnl: "Directorio de herramientas astronómicas externas con verificación periódica de estado.",
+                openAllBtn: "Abrir todas",
+                openAllTitle: "Abrir las {n} páginas en pestañas nuevas",
+                openAllDone: "Se han abierto las {n} páginas en pestañas nuevas.",
+                openAllBlocked: "El navegador abrió {opened} de {total} pestañas y bloqueó {blocked}. Permite las ventanas emergentes para esta página y pulsa de nuevo, o abre las restantes aquí:",
+                openAllZeroConfirmed: "No se pudo confirmar la apertura de {total} pestañas. Si el navegador bloqueó alguna ventana emergente, permítelas y pulsa de nuevo, o ábrelas aquí:",
+                openAllRetry: "Abrir restantes ({n})",
+                openAllDismiss: "Cerrar aviso",
                 footerText: "Cosmos, Grup d'Astronomia de Mataró"
             },
             ca: {
@@ -326,6 +413,13 @@
                 descCal: "Idoneïtat de càmera i telescopi segons mostreig, seeing i camp visual.",
                 titleEnl: "Enllaços Astronòmics",
                 descEnl: "Directori d'eines astronòmiques externes amb verificació periòdica d'estat.",
+                openAllBtn: "Obrir totes",
+                openAllTitle: "Obrir les {n} pàgines en pestanyes noves",
+                openAllDone: "S'han obert les {n} pàgines en pestanyes noves.",
+                openAllBlocked: "El navegador ha obert {opened} de {total} pestanyes i n'ha bloquejat {blocked}. Permet les finestres emergents per a aquesta pàgina i torna a prémer, o obre les restants aquí:",
+                openAllZeroConfirmed: "No s'ha pogut confirmar l'obertura de {total} pestanyes. Si el navegador ha bloqueat alguna finestra emergent, permet-les i torna a prémer, o obre-les aquí:",
+                openAllRetry: "Obrir restants ({n})",
+                openAllDismiss: "Tancar avís",
                 footerText: "Cosmos, Grup d'Astronomia de Mataró"
             },
             en: {
@@ -354,9 +448,133 @@
                 descCal: "Camera and telescope suitability by sampling, seeing, and field of view.",
                 titleEnl: "Astronomy Links",
                 descEnl: "Directory of external astronomy tools with automated periodic status checks.",
+                openAllBtn: "Open all",
+                openAllTitle: "Open all {n} pages in new tabs",
+                openAllDone: "Opened all {n} pages in new tabs.",
+                openAllBlocked: "Your browser opened {opened} of {total} tabs and blocked {blocked}. Allow pop-ups for this page and try again, or open the remaining ones here:",
+                openAllZeroConfirmed: "Could not confirm all {total} tabs opened. If your browser blocked pop-ups, allow them and try again, or open them here:",
+                openAllRetry: "Open remaining ({n})",
+                openAllDismiss: "Dismiss",
                 footerText: "Cosmos, Grup d'Astronomia de Mataró"
             }
         };
+
+        let _currentLang = 'ca';
+        let _pendingPages = [];
+
+        function getPortalPages() {
+            return Array.from(document.querySelectorAll('a.tool-card[href]')).map(card => {
+                const titleEl = card.querySelector('h2');
+                return {
+                    url: card.getAttribute('href'),
+                    title: titleEl ? titleEl.textContent.trim() : card.getAttribute('href')
+                };
+            });
+        }
+
+        function getDict() {
+            return I18N[_currentLang] || I18N.ca;
+        }
+
+        function updateOpenAllTooltips() {
+            const d = getDict();
+            const count = getPortalPages().length;
+            const btn = document.getElementById('btn-open-all');
+            if (btn) {
+                const label = d.openAllTitle.replace('{n}', count);
+                btn.title = label;
+                btn.setAttribute('aria-label', label);
+            }
+            const dismissBtn = document.getElementById('btn-open-all-dismiss');
+            if (dismissBtn) {
+                dismissBtn.title = d.openAllDismiss;
+                dismissBtn.setAttribute('aria-label', d.openAllDismiss);
+            }
+            const retryBtn = document.getElementById('btn-open-remaining');
+            if (retryBtn && _pendingPages.length > 0) {
+                retryBtn.textContent = d.openAllRetry.replace('{n}', _pendingPages.length);
+            }
+        }
+
+        function dismissOpenAllBanner() {
+            const banner = document.getElementById('open-all-banner');
+            if (banner) banner.classList.remove('is-visible');
+            _pendingPages = [];
+        }
+
+        function renderOpenAllResult(totalCount, openedCount, blockedPages) {
+            const d = getDict();
+            const banner = document.getElementById('open-all-banner');
+            const msgEl = document.getElementById('open-all-banner-msg');
+            const retryBtn = document.getElementById('btn-open-remaining');
+            const linksEl = document.getElementById('open-all-links');
+            if (!banner || !msgEl || !retryBtn || !linksEl) return;
+
+            _pendingPages = blockedPages;
+            banner.classList.add('is-visible');
+
+            if (blockedPages.length === 0) {
+                msgEl.textContent = d.openAllDone.replace('{n}', totalCount);
+                retryBtn.style.display = 'none';
+                linksEl.style.display = 'none';
+                linksEl.innerHTML = '';
+                return;
+            }
+
+            msgEl.textContent = openedCount === 0
+                ? d.openAllZeroConfirmed.replace('{total}', totalCount)
+                : d.openAllBlocked
+                    .replace('{opened}', openedCount)
+                    .replace('{total}', totalCount)
+                    .replace('{blocked}', blockedPages.length);
+            retryBtn.textContent = d.openAllRetry.replace('{n}', blockedPages.length);
+            retryBtn.style.display = 'inline-flex';
+            linksEl.innerHTML = '';
+            blockedPages.forEach(p => {
+                const a = document.createElement('a');
+                a.className = 'open-all-chip';
+                a.href = p.url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = p.title;
+                a.addEventListener('click', () => {
+                    _pendingPages = _pendingPages.filter(item => item.url !== p.url);
+                    a.remove();
+                    if (_pendingPages.length === 0) {
+                        dismissOpenAllBanner();
+                    } else {
+                        retryBtn.textContent = getDict().openAllRetry.replace('{n}', _pendingPages.length);
+                    }
+                });
+                linksEl.appendChild(a);
+            });
+            linksEl.style.display = 'flex';
+        }
+
+        function openPageList(pages) {
+            let opened = 0;
+            const blocked = [];
+            pages.forEach(p => {
+                // Evitar 'noopener' en features para poder detectar bloqueos reales (siempre devuelve null con noopener)
+                const win = window.open(p.url, '_blank');
+                if (win) {
+                    try { win.opener = null; } catch (_) {}
+                    opened++;
+                } else {
+                    blocked.push(p);
+                }
+            });
+            renderOpenAllResult(pages.length, opened, blocked);
+        }
+
+        function openAllPages() {
+            openPageList(getPortalPages());
+        }
+
+        function openRemainingPages() {
+            if (_pendingPages.length === 0) return;
+            openPageList(_pendingPages.slice());
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             if (window.CosmosTheme) CosmosTheme.init();
@@ -364,10 +582,14 @@
                 CosmosI18n.initDataI18n({
                     dictionaries: I18N,
                     defaultLang: 'ca',
-                    onApply: () => {
+                    onApply: (lang) => {
+                        _currentLang = lang || 'ca';
                         if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
+                        updateOpenAllTooltips();
                     }
                 });
+            } else {
+                updateOpenAllTooltips();
             }
         });
     </script>

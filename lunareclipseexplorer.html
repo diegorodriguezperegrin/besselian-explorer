@@ -90,6 +90,10 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome (CDN con Fallback local offline) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
+    <!-- Tokens de diseño compartidos (cargados antes que los scripts para evitar parpadeos en F5) -->
+    <link rel="stylesheet" href="cosmos_theme.css">
+    <link rel="stylesheet" href="shared.css?v=20261226_v1">
+    <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     
     <!-- Three.js y OrbitControls (CDN con Fallback local offline) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
@@ -103,9 +107,6 @@
     <script src="observer_locations.js?v=20261225_v1"></script>
     <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
 
-    <!-- Tokens de diseño compartidos -->
-    <link rel="stylesheet" href="shared.css?v=20261210_v2">
-    <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_eclipses.js" defer></script>

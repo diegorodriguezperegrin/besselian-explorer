@@ -1,9 +1,9 @@
-@import url('cosmos_theme.css');
-
 /* =========================================================================
    COSMOS MATARO - SHARED DESIGN TOKENS & STYLES (shared.css)
    Tokens de diseno comunes y componentes compartidos para Solar Eclipse
    Explorer, Lunar Eclipse Explorer y Simulador 3D.
+   Nota: cada pagina debe enlazar cosmos_theme.css directamente antes de
+   shared.css para evitar @import encadenados que retrasan el primer pintado.
    ========================================================================= */
 
 :root {

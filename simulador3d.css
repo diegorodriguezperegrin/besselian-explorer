@@ -418,10 +418,11 @@ html, body {
         /* Container for right side panels */
         .right-panels-container {
             position: absolute;
-            top: 15px;
-            right: 15px;
-            width: 320px;
+            top: var(--cosmos-sidebar-offset, 15px);
+            right: var(--cosmos-sidebar-offset, 15px);
+            width: var(--cosmos-sidebar-width, 350px);
             max-height: calc(100vh - 30px);
+            max-height: calc(100dvh - 30px);
             display: flex;
             flex-direction: column;
             gap: 14px;
@@ -831,7 +832,7 @@ html, body {
                 width: min(290px, calc(100vw - 30px));
             }
             .right-panels-container {
-                width: 260px;
+                width: 290px;
             }
             .dashboard-panel {
                 padding: 1rem;

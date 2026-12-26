@@ -87,6 +87,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome icons (CDN con Fallback local offline) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
+    <!-- Tokens de diseño compartidos (cargados antes que los scripts para evitar parpadeos en F5) -->
+    <link rel="stylesheet" href="cosmos_theme.css">
+    <link rel="stylesheet" href="shared.css?v=20261226_v1">
+    <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     
     <!-- Three.js y OrbitControls (CDN con Fallback local offline) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
@@ -102,11 +108,6 @@
     <script src="route_eclipse_2026_08_12.js"></script>
     <script src="route_eclipse_2027_08_02.js"></script>
     <script src="route_eclipse_2028_01_26.js?v=20261219_v1"></script>
-    <!-- FontAwesome icons (CDN con Fallback local offline) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
-    <!-- Tokens de diseño compartidos -->
-    <link rel="stylesheet" href="shared.css?v=20261210_v2">
-    <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_eclipses.js?v=20261218_v1" defer></script>
@@ -5287,7 +5288,7 @@
                 badge.style.color = 'var(--accent-green)';
                 badge.title = 'Catálogo siglo XXI cargado (error al descargar los 5 milenios)';
             } else {
-                badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${eclipseData.length.toLocaleString()} eclipses (S.XXI · cargando 5 milenios...)`;
+                badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${eclipseData.length.toLocaleString()} eclipses (S.XXI…)`;
                 badge.style.color = 'var(--accent-blue)';
                 badge.title = 'Cargando el catálogo completo de 5 milenios (-1999 a +3000) en segundo plano...';
             }
