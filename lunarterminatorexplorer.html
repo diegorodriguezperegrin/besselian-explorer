@@ -223,6 +223,16 @@
             padding: 8px 14px 12px;
             gap: 8px;
         }
+        .viz-location-name {
+            font-weight: 700;
+            color: #38bdf8;
+            font-size: 0.84rem;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: var(--cosmos-font-body, system-ui);
+        }
         .viz-obs-coords-row {
             font-family: var(--cosmos-font-mono), monospace;
             font-size: 0.74rem;
@@ -2233,6 +2243,7 @@
                     <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
                 </div>
             </div>
+            <div id="viz-location-name" class="viz-location-name" title="Cosmos Mataró">Cosmos Mataró</div>
             <div class="viz-obs-coords-row" title="Coordenadas y zona horaria del observador">
                 <div class="viz-obs-coords-left">
                     <i class="fa-solid fa-location-crosshairs" style="color: var(--cosmos-accent-blue, #38bdf8); font-size: 0.70rem; width: 13px; text-align: center; flex-shrink: 0;" aria-hidden="true"></i>
@@ -2240,7 +2251,6 @@
                 </div>
                 <span id="obs-tz-badge">UTC+1</span>
             </div>
-            <div id="lte-live-weather" class="viz-obs-coords-row" style="margin-top:4px; font-size:0.68rem; color: var(--cosmos-text-secondary, #94a3b8);" title="Condiciones actuales (Open-Meteo, solo en modo En vivo)" hidden></div>
 
             <!-- Orientación del cielo, óptica y shader -->
             <div class="card">
@@ -2408,7 +2418,6 @@
     <script src="vendor/OrbitControls.js"></script>
     <script src="observer_locations.js?v=20261225_v1"></script>
     <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
-    <script src="cosmos_weather.js?v=20261225_v1"></script>
     <script src="lunar_ephemeris.js?v=20261211_v3"></script>
     <script src="lunar_catalog_poc.js?v=20261211_v2"></script>
     <script src="lunar_hd_patches.js"></script>
@@ -3278,7 +3287,6 @@
                 syncTimeControls();
                 updateSimulation();
                 refreshAgenda();
-                updateLteLiveWeather(false);
                 if (alignView) alignCameraToEarth(false);
 
                 const tzSeq = ++obsTzSeq;
@@ -3307,6 +3315,11 @@
                 const pillToggle = document.getElementById('search-pill-toggle');
                 if (pillLabel) pillLabel.textContent = city;
                 if (pillToggle) pillToggle.title = `${obs.name} — Clic para buscar ciudad u observatorio...`;
+                const vizLocName = document.getElementById('viz-location-name');
+                if (vizLocName) {
+                    vizLocName.textContent = obs.name;
+                    vizLocName.title = obs.name;
+                }
                 obsInput.value = obs.name;
                 document.getElementById('obs-coords-label').textContent = (window.CosmosEphemeris && typeof window.CosmosEphemeris.formatObserverCoords === 'function')
                     ? window.CosmosEphemeris.formatObserverCoords(obs.lat, obs.lon, { style: 'decimal', elev: obs.elev ?? 0 })
@@ -4380,54 +4393,10 @@
                 updateCatalogList();
             }
 
-            let _lteWeatherHourMs = null;
-            let _lteWeatherSeq = 0;
-
             function persistSharedSimDateLte(clear = false) {
                 if (window.CosmosEphemeris && typeof window.CosmosEphemeris.saveSharedSimDate === 'function') {
                     window.CosmosEphemeris.saveSharedSimDate(clear ? null : getEffectiveDate(), clear);
                 }
-            }
-
-            function updateLteLiveWeather(force = false) {
-                const el = document.getElementById('lte-live-weather');
-                if (!el) return;
-                if (!state.isLive || !window.CosmosWeather || typeof window.CosmosWeather.fetchForecast !== 'function') {
-                    el.hidden = true;
-                    return;
-                }
-                const nowHourMs = window.CosmosWeather.getCurrentHourMs();
-                const seq = ++_lteWeatherSeq;
-                _lteWeatherHourMs = nowHourMs;
-                const obs = state.observer;
-                const renderSnap = (data) => {
-                    const snap = window.CosmosWeather.extractCurrentSnapshot(data);
-                    if (!snap || !state.isLive) {
-                        el.hidden = true;
-                        return;
-                    }
-                    const tempStr = snap.temp != null ? `${snap.temp.toFixed(1)}°C` : '--';
-                    const dewFlag = (snap.dewDiff != null && snap.dewDiff < 2.0) ? ' · <span style="color:#fb7185;">⚠ Rocío</span>' : '';
-                    el.innerHTML = `<span><i class="fa-solid fa-cloud" style="color: var(--cosmos-accent-blue, #38bdf8); margin-right:5px;" aria-hidden="true"></i>${tempStr} · Nubes ${snap.total}% (B${snap.low}/M${snap.mid}/A${snap.high})${dewFlag}</span><span>${Math.round(snap.windSpeedKmh)} km/h</span>`;
-                    el.hidden = false;
-                };
-                if (!force) {
-                    const cached = window.CosmosWeather.getCachedForecast(obs.lat, obs.lon, { forecastDays: 2 });
-                    if (cached) {
-                        renderSnap(cached);
-                        return;
-                    }
-                }
-                window.CosmosWeather.fetchForecast(obs.lat, obs.lon, { forecastDays: 2, force }).then((data) => {
-                    if (seq !== _lteWeatherSeq || !state.isLive) return;
-                    if (!data) {
-                        el.hidden = true;
-                        return;
-                    }
-                    renderSnap(data);
-                }).catch(() => {
-                    if (seq === _lteWeatherSeq) el.hidden = true;
-                });
             }
 
             function updateLiveBadge() {
@@ -4435,7 +4404,6 @@
                 const chk = document.getElementById('chk-live-mode');
                 if (badge) badge.classList.toggle('active', !!state.isLive);
                 if (chk) chk.checked = !!state.isLive;
-                updateLteLiveWeather(false);
             }
 
             function setLiveMode(enabled, opts = {}) {
@@ -5143,9 +5111,6 @@
                     state.baseDate = new Date();
                     state.hoursOffset = 0;
                     state.daysOffset = 0;
-                    if (window.CosmosWeather && _lteWeatherHourMs !== null && window.CosmosWeather.getCurrentHourMs() !== _lteWeatherHourMs) {
-                        updateLteLiveWeather(true);
-                    }
                     syncTimeControls();
                     updateSimulation();
                 }
