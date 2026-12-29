@@ -379,6 +379,7 @@
             cursor: grabbing;
         }
         @media (max-width: 900px) {
+            .top-nav-bar { z-index: 1350; }
             #sidebar .panel-header,
             #viz-panel .panel-header,
             #lunar100-floating-panel .panel-header {
@@ -1927,6 +1928,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         @media (max-width: 900px) {
+            .top-nav-bar { z-index: 1350; }
             .floating-top-search-container {
                 top: 56px;
                 left: 50%;
@@ -1951,23 +1953,20 @@
             #sidebar,
             #viz-panel,
             #lunar100-floating-panel {
-                width: calc(100vw - 24px);
-                max-width: calc(100vw - 24px);
-                left: 12px !important;
-                right: 12px;
-                top: auto !important;
-                bottom: 12px;
-                height: 52vh;
-                height: 52dvh;
-                max-height: calc(100dvh - 76px) !important;
-            }
-            #viz-panel {
+                width: min(calc(100vw - 30px), 350px) !important;
+                max-width: 350px !important;
+                left: 15px !important;
+                right: auto !important;
+                top: 15px !important;
+                bottom: auto !important;
                 height: auto;
+                max-height: calc(100vh - 110px) !important;
+                max-height: calc(100dvh - 110px) !important;
             }
             #sidebar.collapsed,
             #viz-panel.collapsed,
             #lunar100-floating-panel.collapsed {
-                transform: translateY(calc(100% + 24px));
+                transform: translateX(calc(-100% - 30px));
             }
             .top-nav-bar {
                 flex-direction: row;
@@ -4845,10 +4844,10 @@
                         } else if ((rightOpen && vizPanel) || (l100FloatOpen && l100Float)) {
                             const activePanel = (rightOpen && vizPanel) ? vizPanel : l100Float;
                             if (reopenLeft) {
-                                reopenLeft.style.position = 'fixed';
-                                reopenLeft.style.top = '15px';
-                                reopenLeft.style.left = '15px';
-                                reopenLeft.style.zIndex = '1350';
+                                reopenLeft.style.position = '';
+                                reopenLeft.style.top = '';
+                                reopenLeft.style.left = '';
+                                reopenLeft.style.zIndex = '';
                             }
                             const panelBottom = activePanel.offsetTop + activePanel.offsetHeight;
                             navBar.style.top = `${panelBottom + 8}px`;
