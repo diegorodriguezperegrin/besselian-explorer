@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Alertas astronómicas ALeRCE</title>
+  <style>
+    :root {
+      --bg-color: #EFEDE4;
+      --surface-color: #EFEDE4;
+      --text-color: #222222;
+      --text-muted: #5e5b53;
+      --accent-color: #5b289c;
+      --border-color: #cfcabc;
+      --header-bg: #dfdbce;
+      --hover-bg: #d7d2c3;
+      --btn-bg: #5b289c;
+      --btn-hover: #471e7d;
+      --input-bg: #fcfbf9;
+      --input-border: #bcb7aa;
+      --title-color: #151515;
+      --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+    }
+
+    body.theme-dark {
+      --bg-color: #121212;
+      --surface-color: #1e1e1e;
+      --text-color: #e0e0e0;
+      --text-muted: #888888;
+      --accent-color: #bb86fc;
+      --border-color: #333333;
+      --header-bg: #2d2d2d;
+      --hover-bg: #2a2a2a;
+      --btn-bg: #3700b3;
+      --btn-hover: #6200ee;
+      --input-bg: #1a1a1a;
+      --input-border: #555555;
+      --title-color: #ffffff;
+      --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .widget-container {
+      max-width: 100%;
+      padding: 1rem;
+      box-sizing: border-box;
+      background-color: var(--surface-color);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .widget-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      gap: 1rem;
+    }
+
+    .widget-title h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: normal;
+      color: #ffffff;
+    }
+
+    .status-indicator {
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #03dac6;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-dot.loading {
+      background-color: #cf6679;
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from {
+        opacity: 0.4;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-group label {
+      font-size: 0.75rem;
+      color: #aaa;
+      text-transform: uppercase;
+    }
+
+    select,
+    input[type="number"] {
+      background-color: var(--input-bg);
+      color: var(--text-color);
+      border: 1px solid var(--input-border);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    button {
+      background-color: var(--header-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-tool,
+    button.btn-export {
+      box-sizing: border-box !important;
+      height: 28px !important;
+      min-height: 28px !important;
+      max-height: 28px !important;
+      padding: 0 10px !important;
+      margin: 0 !important;
+      font-size: 0.8rem !important;
+      font-family: inherit !important;
+      line-height: 26px !important;
+      border-radius: 4px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      align-self: center !important;
+      gap: 6px;
+      transition: all 0.2s ease;
+      user-select: none;
+      vertical-align: middle !important;
+      cursor: pointer;
+    }
+
+    .btn-tool {
+      background-color: var(--header-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color) !important;
+    }
+
+    .btn-tool:hover {
+      background-color: var(--hover-bg);
+      border-color: var(--accent-color) !important;
+      color: var(--accent-color);
+    }
+
+    .btn-tool.active {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border-color: var(--accent-color) !important;
+    }
+
+    .btn-tool svg {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    select:focus,
+    input[type="number"]:focus,
+    button:focus {
+      outline: 1px solid var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    button.btn-export {
+      background-color: var(--btn-bg);
+      color: #ffffff;
+      font-weight: 600;
+      border: 1px solid var(--btn-bg) !important;
+      padding: 0 12px !important;
+    }
+
+    button.btn-export:hover {
+      background-color: var(--btn-hover);
+      border-color: var(--btn-hover) !important;
+    }
+
+    .table-container {
+      overflow-y: auto;
+      overflow-x: auto;
+      max-height: 500px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.8rem;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+      /* overflow: hidden y text-overflow eliminados para no tapar iconos */
+      text-align: left;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    th {
+      background-color: var(--header-bg);
+      font-weight: 600;
+      color: var(--title-color);
+      user-select: none;
+      vertical-align: top;
+      position: relative;
+    }
+
+    .sort-icon {
+      margin-left: 4px;
+      font-size: 0.8rem;
+      opacity: 0.3;
+    }
+
+    .sort-icon.active {
+      opacity: 1;
+      color: var(--accent-color);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: var(--hover-bg);
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      display: inline-block;
+    }
+
+    .badge-ztf {
+      background-color: #3700b3;
+      color: white;
+    }
+
+    .badge-lsst {
+      background-color: #018786;
+      color: white;
+    }
+
+    .badge-sn {
+      background-color: #b00020;
+      color: white;
+    }
+
+    .badge-ast {
+      background-color: #6200ee;
+      color: white;
+    }
+
+    .badge-agn {
+      background-color: #e65100;
+      color: white;
+    }
+
+    .badge-vs {
+      background-color: #0288d1;
+      color: white;
+    }
+
+    .badge-bogus {
+      background-color: #4e4e4e;
+      color: #ddd;
+    }
+
+    .badge-sat {
+      background-color: #00796b;
+      color: white;
+    }
+
+    /* Interactive Toolbar and Filter Chips */
+    .widget-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--header-bg);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      margin-bottom: 0.75rem;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toolbar-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-right: 2px;
+      user-select: none;
+    }
+
+    .chips-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip {
+      background-color: var(--input-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease-in-out;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    .chip:hover {
+      background-color: var(--hover-bg);
+      color: var(--text-color);
+      border-color: var(--accent-color);
+    }
+
+    .chip.active {
+      font-weight: 600;
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .chip[data-class="SN"].active {
+      background-color: #b00020;
+      box-shadow: 0 0 6px rgba(176, 0, 32, 0.4);
+    }
+
+    .chip[data-class="asteroid"].active {
+      background-color: #6200ee;
+      box-shadow: 0 0 6px rgba(98, 0, 238, 0.4);
+    }
+
+    .chip[data-class="AGN"].active {
+      background-color: #e65100;
+      box-shadow: 0 0 6px rgba(230, 81, 0, 0.4);
+    }
+
+    .chip[data-class="VS"].active {
+      background-color: #0288d1;
+      box-shadow: 0 0 6px rgba(2, 136, 209, 0.4);
+    }
+
+    .chip[data-class="bogus"].active {
+      background-color: #4e4e4e;
+    }
+
+    .chip[data-class="satellite"].active {
+      background-color: #00796b;
+      box-shadow: 0 0 6px rgba(0, 121, 107, 0.4);
+    }
+
+    .toolbar-controls-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .coord-switch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .segmented-switch {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--input-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 2px;
+      box-sizing: border-box;
+      height: 28px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-family: inherit;
+      padding: 0 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      user-select: none;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-color);
+    }
+
+    .seg-btn.active {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Language Selector (ES / CA / EN) */
+    .cosmos-lang-group {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--input-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      height: 28px;
+      padding: 2px 4px;
+      box-sizing: border-box;
+      gap: 2px;
+      vertical-align: middle;
+      align-self: center;
+    }
+
+    .cosmos-lang-icon {
+      color: var(--text-muted);
+      width: 14px;
+      height: 14px;
+      margin-right: 2px;
+      margin-left: 2px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .cosmos-lang-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0 5px;
+      height: 22px;
+      line-height: 20px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      user-select: none;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    .cosmos-lang-btn:hover:not(.active) {
+      color: var(--text-color);
+      background-color: var(--hover-bg);
+    }
+
+    .cosmos-lang-btn.active {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border-color: var(--accent-color);
+    }
+
+    @media (max-width: 680px) {
+      .widget-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .header-right {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-start;
+      }
+      .status-indicator {
+        font-size: 0.82rem;
+        margin-top: 6px;
+      }
+      .widget-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .toolbar-controls-right {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: space-between;
+      }
+      .no-data {
+        padding: 2rem 20px;
+      }
+      .no-data-text {
+        left: 20px;
+      }
+    }
+
+    .no-data {
+      text-align: left;
+      padding: 2.2rem 28px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .no-data-text {
+      display: inline-block;
+      position: sticky;
+      left: 28px;
+    }
+
+    .mag-loading {
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      display: inline-block;
+      animation: pulse 1s infinite alternate;
+    }
+
+    a {
+      color: var(--accent-color);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Floating Info Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(30, 25, 20, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      box-sizing: border-box;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    body.theme-dark .modal-overlay {
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      background-color: var(--surface-color);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.2s ease;
+      overflow: hidden;
+    }
+
+    body.theme-dark .modal-card {
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-overlay.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--header-bg);
+    }
+
+    .modal-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--title-color);
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-copy-info {
+      background-color: var(--input-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-copy-info:hover {
+      background-color: var(--hover-bg);
+      border-color: var(--accent-color);
+      color: var(--accent-color);
+    }
+
+    .btn-close-modal {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+    }
+
+    .btn-close-modal:hover {
+      color: var(--title-color);
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+
+    .modal-body p {
+      margin: 0 0 10px 0;
+    }
+
+    .modal-body p:last-child {
+      margin: 0;
+    }
+
+    .modal-body strong {
+      color: var(--title-color);
+    }
+
+    code {
+      background-color: var(--input-bg);
+      color: var(--accent-color);
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85em;
+    }
+
+    /* Fixed Input Height Reset */
+    #limitMag,
+    #btnExport,
+    .btn-tool {
+      box-sizing: border-box !important;
+      height: 28px !important;
+      margin: 0 !important;
+    }
+  </style>
+  <!-- Motor compartido de internacionalización Cosmos Mataró -->
+  <script src="cosmos_i18n.js" defer></script>
+  <script src="i18n_verarubin.js" defer></script>
+</head>
+
+<body>
+  <div class="widget-container">
+
+    <!-- Header superior: Título, estado y acciones -->
+    <div class="widget-header">
+      <div class="header-left">
+        <h2 style="margin: 0; font-size: 1.15rem; color: var(--title-color); font-weight: normal;">
+          <strong>Cosmos Mataró</strong> &bull; <span>Descubrimientos</span> <span id="dateHeaderInfo" style="font-size: 0.95rem; color: var(--accent-color);">recientes</span>
+        </h2>
+        <div class="status-indicator">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Cargando datos iniciales...</span>
+          <span id="recordCounts" style="color: var(--text-muted); font-size: 0.75rem; margin-left: 6px;"></span>
+        </div>
+      </div>
+      <div class="header-right">
+        <!-- Enlace de retorno al portal Cosmos Mataró -->
+        <a href="index.html" class="btn-tool" style="text-decoration: none;" title="Portal Cosmos Mataró" data-no-i18n>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+          </svg>
+          <span>Portal</span>
+        </a>
+
+        <!-- Selector de Idioma (CA / ES / EN) -->
+        <div class="cosmos-lang-group" id="langSelector" role="group" aria-label="Idioma" data-no-i18n>
+          <svg class="cosmos-lang-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
+          <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')" title="Castellano">ES</button>
+          <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
+        </div>
+
+        <!-- Conmutador de Tema (#EFEDE4 / Negro) -->
+        <button id="btnThemeToggle" class="btn-tool" type="button" title="Cambiar a fondo negro">
+          ☀️ <span id="themeLabel">Claro</span>
+        </button>
+
+        <!-- Botón de Información Estándar -->
+        <button id="btnInfoToggle" class="btn-tool" type="button" title="Información y guía de uso">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>Info</span>
+        </button>
+
+        <!-- Botón de exportación -->
+        <button class="btn-export" id="btnExport" title="Exportar vista actual a CSV">Exportar CSV</button>
+      </div>
+    </div>
+
+    <!-- Barra de filtros interactivos con Chips y formato de coordenadas -->
+    <div class="widget-toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Clase:</span>
+        <div class="chips-group" id="classChips">
+          <button type="button" class="chip active" data-class="SN" title="Supernovas">SN</button>
+          <button type="button" class="chip active" data-class="asteroid" title="Asteroides / Cuerpos menores">Asteroide</button>
+          <button type="button" class="chip" data-class="AGN" title="Núcleos Galácticos Activos">AGN</button>
+          <button type="button" class="chip" data-class="VS" title="Estrellas Variables">VS</button>
+          <button type="button" class="chip" data-class="bogus" title="Falsa alarma o artefacto">Bogus</button>
+          <button type="button" class="chip" data-class="satellite" title="Satélites artificiales">Satélite</button>
+        </div>
+      </div>
+      <div class="toolbar-controls-right">
+        <div class="coord-switch-group">
+          <span class="toolbar-label">Coord:</span>
+          <div class="segmented-switch" id="coordSwitch" title="Alternar formato de coordenadas (Decimal º / Sexagesimal)">
+            <button type="button" class="seg-btn active" data-format="deg">Decimal (º)</button>
+            <button type="button" class="seg-btn" data-format="sex">Sexagesimal</button>
+          </div>
+        </div>
+        <div class="toolbar-group mag-group" style="display: flex; align-items: center; gap: 6px;">
+          <label for="limitMag" class="toolbar-label">&le; Mag:</label>
+          <input type="number" id="limitMag" value="21" step="0.5" style="width: 58px;" title="&le; Límite de magnitud">
+        </div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table id="alertsTable">
+        <colgroup>
+          <col style="width: 10%;"> <!-- Telescopio -->
+          <col style="width: 18%;"> <!-- ID Objeto -->
+          <col style="width: 15%;"> <!-- Clasificación -->
+          <col style="width: 9%;"> <!-- Magnitud -->
+          <col style="width: 9%;"> <!-- Filtro -->
+          <col style="width: 11%;"> <!-- AR -->
+          <col style="width: 11%;"> <!-- Dec -->
+          <col style="width: 17%;"> <!-- Fecha Obs -->
+        </colgroup>
+        <thead>
+          <tr>
+            <th style="padding-top: 6px; cursor: pointer;" onclick="handleSort('telescope')">Telescopio <span
+                class="sort-icon" id="sort-icon-telescope">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer;" onclick="handleSort('oid')">ID Objeto <span class="sort-icon"
+                id="sort-icon-oid">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer;" onclick="handleSort('classification')">Clasificación <span
+                class="sort-icon" id="sort-icon-classification">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer;" onclick="handleSort('magnitude')">Magnitud <span
+                class="sort-icon" id="sort-icon-magnitude">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer;" onclick="handleSort('filter')">Filtro <span class="sort-icon"
+                id="sort-icon-filter">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer; text-align: right;" onclick="handleSort('ra')">AR <span
+                class="sort-icon" id="sort-icon-ra">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer; text-align: right;" onclick="handleSort('dec')">Dec <span
+                class="sort-icon" id="sort-icon-dec">&uarr;&darr;</span></th>
+            <th style="padding-top: 6px; cursor: pointer;" onclick="handleSort('mjd')">Fecha UTC <span
+                class="sort-icon active" id="sort-icon-mjd">&darr;</span></th>
+          </tr>
+        </thead>
+        <tbody id="alertsTableBody">
+          <tr>
+            <td colspan="8" class="no-data"><span class="no-data-text">Cargando alertas desde ALeRCE...</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Modal Flotante de Información y Glosario (copiable) -->
+    <div id="infoModalOverlay" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Guía técnica y alertas astronómicas ALeRCE</span>
+          </div>
+          <div class="modal-actions">
+            <button id="btnCopyInfo" type="button" class="btn-copy-info" title="Copiar todo el texto de la guía al portapapeles">
+              📋 Copiar texto
+            </button>
+            <button id="btnCloseModal" type="button" class="btn-close-modal" title="Cerrar ventana (Esc)">&times;</button>
+          </div>
+        </div>
+        <div class="modal-body" id="infoContent" data-i18n-block="info-content">
+          <p><strong>Origen de los datos y filtrado del sistema
+              <a href="https://alerce.science/" target="_blank">ALeRCE Broker</a> de los telescopios Vera Rubin/LSST y Zwicky Transient Facility (ZTF):</strong>
+          </p>
+          <p>Este widget evalúa hasta 500 descubrimientos en ZTF y 100 en LSST por categoría. Para garantizar el rendimiento y evitar colapsar los servidores, <strong>el filtrado estricto se aplica de forma local en el navegador</strong>, seleccionando los 15 descubrimientos más probables para cada una de las 6 categorías en ambos telescopios (máximo de 180 alertas simultáneas). Los filtros dinámicos (límite de magnitud o clase) actúan al instante sobre esta muestra en memoria. Toda referenciación astrométrica posicional es <strong>ICRS (J2000)</strong>.</p>
+          <p><strong>Estado operativo de LSST:</strong> El telescopio Vera Rubin se encuentra en fase de pruebas y comisionamiento previo al inicio del sondeo rutinario. Entre campañas de observación pública, el widget muestra las detecciones más recientes registradas por el broker para permitir su exploración astrométrica.</p>
+          <p><strong>Sobre los cometas:</strong> El clasificador visual (<em>Stamp Classifier</em>) agrupa por defecto cualquier roca interplanetaria móvil bajo la clase <code>asteroid</code> hasta su confirmación o cruce con el catálogo del MPC (Minor Planet Center).</p>
+          <p><strong>Glosario de clasificación:</strong></p>
+          <ul style="margin: 0 0 10px 20px; padding: 0;">
+            <li><code>SN</code>: Supernova (explosión estelar).</li>
+            <li><code>AGN</code>: Núcleo Galáctico Activo (agujero negro supermasivo devorando materia).</li>
+            <li><code>VS</code>: Estrella Variable (cambio intrínseco de brillo).</li>
+            <li><code>asteroid</code>: Asteroide / Cuerpo menor del Sistema Solar.</li>
+            <li><code>satellite</code>: Traza de satélite artificial.</li>
+            <li><code>bogus</code>: Falsa alarma o artefacto instrumental.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- Configuration ---
+    const APP_VERSION = 'v1.3.0';
+    console.log(`%c[Cosmos Mataró] Widget ${APP_VERSION} cargado con éxito (Carga progresiva activa: Vera Rubin LSST + ZTF)`, 'background: #1e1e1e; color: #03dac6; font-weight: bold; padding: 4px 8px; border-radius: 4px; border: 1px solid #03dac6;');
+
+    const API_BASE_ZTF = 'https://api.alerce.online/ztf/v1/objects/';
+    const API_BASE_LSST = 'https://api-lsst.alerce.online';
+
+    // Lista de proxies CORS públicos para esquivar el bloqueo de Google Sites
+    const CORS_PROXIES = [
+      '', // Intentar llamada directa primero
+      'https://corsproxy.io/?url=',
+      'https://api.allorigins.win/raw?url='
+    ];
+    let activeProxyIndex = 0;
+
+    const REFRESH_RATE = 3 * 60 * 1000; // 3 minutes
+    const MAX_ALERT_AGE_DAYS = 30; // Descartar alertas detectadas hace más de este tiempo
+    const classMapping = {
+      'SN': { label: 'SN', badge: 'badge-sn' },
+      'asteroid': { label: 'asteroid', badge: 'badge-ast' },
+      'AGN': { label: 'AGN', badge: 'badge-agn' },
+      'VS': { label: 'VS', badge: 'badge-vs' },
+      'bogus': { label: 'bogus', badge: 'badge-bogus' },
+      'satellite': { label: 'satellite', badge: 'badge-sat' }
+    };
+
+    const filterMapping = { 1: 'g', 2: 'r', 3: 'i', 4: 'z', 5: 'y', 6: 'u' };
+
+    // --- State Management ---
+    // Mantenemos los datos "en crudo" en memoria para poder ordenar y filtrar sin re-consultar la API
+    let rawAlertsData = [];
+    let currentLoadSession = 0;
+    let totalMagCount = 0;
+    let completedMagCount = 0;
+
+    // --- UI Elements ---
+    const tbody = document.getElementById('alertsTableBody');
+    const classChips = document.getElementById('classChips');
+    const limitMagInput = document.getElementById('limitMag');
+    const btnExport = document.getElementById('btnExport');
+
+    // --- Coordinate Format State (Persistent) ---
+    let currentCoordFormat = 'deg';
+    try {
+      if (localStorage.getItem('cosmos_coord_format') === 'sex') {
+        currentCoordFormat = 'sex';
+      }
+    } catch (e) {}
+
+    const coordSwitch = document.getElementById('coordSwitch');
+
+    function updateCoordSwitchUI() {
+      if (!coordSwitch) return;
+      coordSwitch.querySelectorAll('.seg-btn').forEach(btn => {
+        if (btn.dataset.format === currentCoordFormat) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    if (coordSwitch) {
+      coordSwitch.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        const fmt = btn.dataset.format;
+        if (fmt && fmt !== currentCoordFormat) {
+          currentCoordFormat = fmt;
+          try { localStorage.setItem('cosmos_coord_format', currentCoordFormat); } catch (e) {}
+          updateCoordSwitchUI();
+          renderTable();
+        }
+      });
+    }
+    updateCoordSwitchUI();
+
+    function getSelectedClasses() {
+      const activeChips = document.querySelectorAll('#classChips .chip.active');
+      return Array.from(activeChips).map(chip => chip.dataset.class);
+    }
+
+    // --- Sorting State ---
+    let sortCol = 'mjd';
+    let sortAsc = false;
+
+    // --- Utility: MJD to Local Date ---
+    function formatMJD(mjd) {
+      if (!mjd) return (window.CosmosI18n && window.CosmosI18n.getLang() === 'ca') ? 'Desconeguda' : ((window.CosmosI18n && window.CosmosI18n.getLang() === 'en') ? 'Unknown' : 'Desconocida');
+      // Fórmula de MJD a Unix Timestamp: (MJD - 40587) * 86400000
+      const unixTimeMs = (mjd - 40587.0) * 86400000;
+      const date = new Date(unixTimeMs);
+
+      // Formatear a estilo europeo limpio: DD/MM/YYYY HH:MM
+      const reqOptsDate = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' };
+      const reqOptsTime = { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' };
+
+      const locale = window.CosmosI18n ? window.CosmosI18n.getLocale() : 'es-ES';
+      const strDate = date.toLocaleDateString(locale, reqOptsDate);
+      const strTime = date.toLocaleTimeString(locale, reqOptsTime);
+
+      // Usar fecha absoluta siempre en formato UTC (el sufijo va en la cabecera)
+      return `${strDate} ${strTime}`;
+    }
+
+    // --- Utility: Coordinate Formatting ---
+    function formatRA(raDeg) {
+      if (currentCoordFormat === 'deg') return raDeg.toFixed(5) + '&deg;';
+
+      // Pasar a horas: 15 grados = 1 hora
+      let raH = raDeg / 15.0;
+      let h = Math.floor(raH);
+      let mStr = (raH - h) * 60.0;
+      let m = Math.floor(mStr);
+      let s = (mStr - m) * 60.0;
+
+      return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${s.toFixed(2)}s`;
+    }
+
+    function formatDec(decDeg) {
+      if (currentCoordFormat === 'deg') return decDeg.toFixed(5) + '&deg;';
+
+      let sign = decDeg < 0 ? '-' : '+';
+      let posDec = Math.abs(decDeg);
+      let d = Math.floor(posDec);
+      let mStr = (posDec - d) * 60.0;
+      let m = Math.floor(mStr);
+      let s = (mStr - m) * 60.0;
+
+      return `${sign}${String(d).padStart(2, '0')}&deg; ${String(m).padStart(2, '0')}' ${s.toFixed(2)}"`;
+    }
+
+    // --- Event Listeners ---
+    classChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      chip.classList.toggle('active');
+      renderTable();
+    });
+    limitMagInput.addEventListener('input', renderTable); // Instant filter logic
+    btnExport.addEventListener('click', exportToCSV);
+
+    // --- Theme Switcher Logic (#EFEDE4 <-> Negro) ---
+    const btnThemeToggle = document.getElementById('btnThemeToggle');
+    const themeLabel = document.getElementById('themeLabel');
+
+    function applyTheme(isDark) {
+      const lang = window.CosmosI18n ? window.CosmosI18n.getLang() : 'ca';
+      if (isDark) {
+        document.body.classList.add('theme-dark');
+        const label = lang === 'ca' ? 'Fosc' : (lang === 'en' ? 'Dark' : 'Oscuro');
+        const title = lang === 'ca' ? 'Canviar a fons clar (#EFEDE4)' : (lang === 'en' ? 'Switch to light background (#EFEDE4)' : 'Cambiar a fondo claro (#EFEDE4)');
+        btnThemeToggle.innerHTML = `🌙 <span id="themeLabel" style="font-size: 0.78rem;">${label}</span>`;
+        btnThemeToggle.title = title;
+        try { localStorage.setItem('skycal_theme', 'dark'); } catch (e) {}
+      } else {
+        document.body.classList.remove('theme-dark');
+        const label = lang === 'ca' ? 'Clar' : (lang === 'en' ? 'Light' : 'Claro');
+        const title = lang === 'ca' ? 'Canviar a fons negre' : (lang === 'en' ? 'Switch to black background' : 'Cambiar a fondo negro');
+        btnThemeToggle.innerHTML = `☀️ <span id="themeLabel" style="font-size: 0.78rem;">${label}</span>`;
+        btnThemeToggle.title = title;
+        try { localStorage.setItem('skycal_theme', 'light'); } catch (e) {}
+      }
+    }
+
+    btnThemeToggle.addEventListener('click', () => {
+      const isDark = !document.body.classList.contains('theme-dark');
+      applyTheme(isDark);
+    });
+
+    try {
+      if (localStorage.getItem('skycal_theme') === 'dark') {
+        applyTheme(true);
+      }
+    } catch (e) {}
+
+    // --- Info Modal Floating & Copyable Logic ---
+    const btnInfoToggle = document.getElementById('btnInfoToggle');
+    const infoModalOverlay = document.getElementById('infoModalOverlay');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const btnCopyInfo = document.getElementById('btnCopyInfo');
+
+    function openInfoModal() {
+      infoModalOverlay.classList.add('open');
+      btnInfoToggle.classList.add('active');
+    }
+
+    function closeInfoModal() {
+      infoModalOverlay.classList.remove('open');
+      btnInfoToggle.classList.remove('active');
+    }
+
+    btnInfoToggle.addEventListener('click', () => {
+      if (infoModalOverlay.classList.contains('open')) {
+        closeInfoModal();
+      } else {
+        openInfoModal();
+      }
+    });
+
+    if (btnCloseModal) {
+      btnCloseModal.addEventListener('click', closeInfoModal);
+    }
+
+    // Cerrar al hacer clic en el fondo exterior (backdrop)
+    infoModalOverlay.addEventListener('click', (e) => {
+      if (e.target === infoModalOverlay) {
+        closeInfoModal();
+      }
+    });
+
+    // Cerrar con la tecla Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && infoModalOverlay.classList.contains('open')) {
+        closeInfoModal();
+      }
+    });
+
+    // Copiar todo el contenido de la guía al portapapeles
+    if (btnCopyInfo) {
+      btnCopyInfo.addEventListener('click', () => {
+        const textToCopy = `COSMOS MATARÓ - INFORMACIÓN Y GLOSARIO DE ALERTAS (ALeRCE / Vera Rubin & ZTF)
+
+Origen de los datos:
+Sistema ALeRCE Broker para los telescopios Vera C. Rubin Observatory (LSST) y Zwicky Transient Facility (ZTF).
+
+Filtrado del sistema:
+Este widget evalúa hasta 500 descubrimientos en ZTF y 100 en LSST por categoría. Para garantizar el rendimiento, el filtrado estricto se aplica de forma local en el navegador, seleccionando los 15 descubrimientos más probables para cada una de las 6 categorías en ambos telescopios (máximo de 180 alertas simultáneas). Los filtros dinámicos (límite de magnitud o clase) actúan al instante sobre esta muestra en memoria. Toda referenciación astrométrica posicional es ICRS (J2000).
+
+Estado operativo de LSST:
+El telescopio Vera Rubin se encuentra en fase de pruebas y comisionamiento previo al inicio del sondeo rutinario. Entre campañas de observación pública, el widget muestra las detecciones más recientes registradas por el broker para permitir su exploración astrométrica.
+
+Sobre los cometas:
+El clasificador visual (Stamp Classifier) agrupa por defecto cualquier roca interplanetaria móvil bajo la clase 'asteroid' hasta su confirmación o cruce con el catálogo del MPC (Minor Planet Center).
+
+Glosario de clasificación:
+- SN: Supernova (explosión estelar).
+- AGN: Núcleo Galáctico Activo (agujero negro supermasivo devorando materia).
+- VS: Estrella Variable (cambio intrínseco de brillo).
+- asteroid: Asteroide / Cuerpo menor del Sistema Solar.
+- satellite: Traza de satélite artificial.
+- bogus: Falsa alarma o artefacto instrumental.`;
+
+        const onCopySuccess = () => {
+          const originalHtml = btnCopyInfo.innerHTML;
+          btnCopyInfo.innerHTML = '✓ ¡Copiado!';
+          btnCopyInfo.style.borderColor = '#00e676';
+          btnCopyInfo.style.color = '#00e676';
+          setTimeout(() => {
+            btnCopyInfo.innerHTML = originalHtml;
+            btnCopyInfo.style.borderColor = '';
+            btnCopyInfo.style.color = '';
+          }, 2000);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(textToCopy).then(onCopySuccess).catch(() => {
+            fallbackCopyTextToClipboard(textToCopy, onCopySuccess);
+          });
+        } else {
+          fallbackCopyTextToClipboard(textToCopy, onCopySuccess);
+        }
+      });
+    }
+
+    // --- Actions ---
+    function handleSort(col) {
+      if (sortCol === col) {
+        // Change direction if clicking on the same column
+        sortAsc = !sortAsc;
+      } else {
+        // Change to new column, default descending
+        sortCol = col;
+        sortAsc = false;
+      }
+
+      // Reset all arrow visuals
+      document.querySelectorAll('.sort-icon').forEach(icon => {
+        icon.innerHTML = '&uarr;&darr;';
+        icon.classList.remove('active');
+      });
+
+      // Set active arrow
+      const activeIcon = document.getElementById(`sort-icon-${col}`);
+      if (activeIcon) {
+        activeIcon.innerHTML = sortAsc ? '&uarr;' : '&darr;';
+        activeIcon.classList.add('active');
+      }
+
+      renderTable();
+    }
+    window.handleSort = handleSort;
+
+    window.copyCoordsForStellarium = function (raDeg, decDeg, el) {
+      // Stellarium acepta perfectamente el formato compacto con letras exactas (sin espacios intermedios)
+      let raH = raDeg / 15.0;
+      let rH = Math.floor(raH);
+      let rMStr = (raH - rH) * 60.0;
+      let rM = Math.floor(rMStr);
+      let rS = (rMStr - rM) * 60.0;
+      let raStr = `${rH}h${rM}m${rS.toFixed(2)}s`;
+
+      let sign = decDeg < 0 ? '-' : '+';
+      let posDec = Math.abs(decDeg);
+      let dD = Math.floor(posDec);
+      let dMStr = (posDec - dD) * 60.0;
+      let dM = Math.floor(dMStr);
+      let dS = (dMStr - dM) * 60.0;
+      let decStr = `${sign}${dD}d${dM}m${dS.toFixed(2)}s`;
+
+      // Generar comando directo para la consola de scripts de Stellarium (F12)
+      let textToCopy = `core.moveToRaDec("${raStr}", "${decStr}");`;
+
+      const onSuccess = () => {
+        const originalHtml = el.innerHTML;
+        el.innerHTML = '&#10003;'; // Check
+        el.style.color = '#00e676';
+        el.style.opacity = '1';
+        setTimeout(() => {
+          el.innerHTML = originalHtml;
+          el.style.color = '';
+          el.style.opacity = '0.7';
+        }, 1500);
+      };
+
+      // Intentar API moderna de portapapeles
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(textToCopy).then(onSuccess).catch(err => {
+          console.warn("Clipboard API bloqueada, intentando fallback...", err);
+          fallbackCopyTextToClipboard(textToCopy, onSuccess);
+        });
+      } else {
+        fallbackCopyTextToClipboard(textToCopy, onSuccess);
+      }
+    };
+
+    function fallbackCopyTextToClipboard(text, onSuccess) {
+      let textArea = document.createElement("textarea");
+      textArea.value = text;
+      // Ocultar text area
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        let successful = document.execCommand('copy');
+        if (successful) onSuccess();
+      } catch (err) {
+        console.error('Fallback de copiado falló', err);
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function updateStatus(isUpdating, text = '') {
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      if (isUpdating) {
+        dot.classList.add('loading');
+        statusText.textContent = text || 'Descargando y evaluando objetos...';
+      } else {
+        dot.classList.remove('loading');
+        statusText.textContent = text || 'Actualizado hace un momento';
+      }
+    }
+
+    // Función auxiliar para esquivar restricciones CORS y saturación de red con reintentos automáticos
+    async function fetchWithCorsProxy(url, retries = 2, delayMs = 300) {
+      // 1. Intentar llamadas directas a ALeRCE con reintentos para soportar caídas temporales o rate limits del navegador
+      if (url.includes('api.alerce.online') || url.includes('api-lsst.alerce.online')) {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              return { ok: true, res: res };
+            }
+            if (attempt < retries) {
+              await new Promise(r => setTimeout(r, delayMs * (attempt + 1)));
+            }
+          } catch (err) {
+            console.warn(`[ALeRCE Direct Fetch Error, intento ${attempt + 1}]: ${err.message}`);
+            if (attempt < retries) {
+              await new Promise(r => setTimeout(r, delayMs * (attempt + 1)));
+            }
+          }
+        }
+      }
+
+      // 2. Si falla ALeRCE directo tras reintentos o es llamada externa, probar proxies CORS
+      for (let i = activeProxyIndex; i < CORS_PROXIES.length; i++) {
+        const proxyPrefix = CORS_PROXIES[i];
+        if (!proxyPrefix) continue; // Ya probamos direct fetch arriba
+        const targetUrl = proxyPrefix + encodeURIComponent(url);
+
+        try {
+          const res = await fetch(targetUrl);
+          if (res.ok) {
+            if (activeProxyIndex !== i) {
+              console.log(`[Proxy] Cambiando a proxy funcional: index ${i}`);
+              activeProxyIndex = i;
+            }
+            return { ok: true, res: res };
+          }
+        } catch (err) {
+          console.warn(`[Proxy] Fallo fetch con proxy index ${i} (${proxyPrefix}): ${err.message}`);
+        }
+      }
+      return { ok: false, res: null };
+    }
+
+    // Función auxiliar para procesar JSON sin perder precisión en números muy grandes (OIDs de LSST)
+    async function fetchWithBigIntOid(url) {
+      try {
+        const { ok, res } = await fetchWithCorsProxy(url);
+        if (!ok || !res) return { ok: false, data: null };
+
+        const text = await res.text();
+        const fixedText = text.replace(/"oid"\s*:\s*(\d+)/g, '"oid":"$1"');
+        return { ok: true, data: JSON.parse(fixedText) };
+      } catch (err) {
+        console.warn(`[fetchWithBigIntOid Error]: ${url}`, err);
+        return { ok: false, data: null };
+      }
+    }
+
+    async function fetchLatestMagnitude(baseUrl, surveyName, oid) {
+      // Convertir oid a string explícitamente para evitar pérdida de precisión en números tan grandes (especialmente LSST)
+      const oidStr = String(oid);
+      if (surveyName === 'ZTF') {
+        // 1. Intentar magstats extrayendo magmin (prioritario en la web oficial de ALeRCE), maglast, magmean, etc.
+        try {
+          const { ok, data: magstats } = await fetchWithBigIntOid(`${baseUrl}${oidStr}/magstats`);
+          if (ok && Array.isArray(magstats) && magstats.length > 0) {
+            let latestMagstat = null;
+            let maxMjd = -1;
+
+            magstats.forEach(ms => {
+              const msMjd = ms.lastmjd || ms.firstmjd || 0;
+              // Prioridad a magmin (el campo oficial usado por ALeRCE en sus vistas para ZTF Asteroids), maglast, magmean, etc.
+              const mag = ms.magmin ?? ms.maglast ?? ms.magmean ?? ms.magmedian ?? ms.magfirst;
+              if (msMjd >= maxMjd && mag != null) {
+                maxMjd = msMjd;
+                latestMagstat = { fid: ms.fid, mag: mag };
+              }
+            });
+
+            if (latestMagstat && latestMagstat.mag != null) {
+              return {
+                magnitude: latestMagstat.mag,
+                filter: latestMagstat.fid
+              };
+            }
+          }
+        } catch (e1) {
+          console.warn(`[ZTF magstats fail]: ${oidStr}`, e1);
+        }
+
+        // 2. Fallback a /detections si magstats falló o no devolvió ningún campo de magnitud
+        try {
+          const { ok: detOk, data: detections } = await fetchWithBigIntOid(`${baseUrl}${oidStr}/detections`);
+          if (detOk && Array.isArray(detections) && detections.length > 0) {
+            let latestMjd = -1;
+            let latestDet = null;
+
+            detections.forEach(det => {
+              const mag = det.magpsf ?? det.magap ?? det.mag;
+              if (det.mjd >= latestMjd && mag != null) {
+                latestMjd = det.mjd;
+                latestDet = det;
+              }
+            });
+
+            if (latestDet) {
+              const finalMag = latestDet.magpsf ?? latestDet.magap ?? latestDet.mag ?? null;
+              return {
+                magnitude: finalMag,
+                filter: latestDet.fid ?? null
+              };
+            }
+          }
+        } catch (e2) {
+          console.warn(`[ZTF detections fail]: ${oidStr}`, e2);
+        }
+
+        return null;
+      } else if (surveyName === 'LSST') {
+        try {
+          // LSST no tiene magstats. Buscamos en detections con oid como string puro.
+          const { ok, data: detections } = await fetchWithBigIntOid(`${baseUrl}/lightcurve_api/detections?oid=${oidStr}&survey_id=lsst`);
+          if (!ok) return null;
+          if (!detections || detections.length === 0) return null;
+
+          let latestMjd = -1;
+          let latestDet = null;
+          detections.forEach(det => {
+            // LSST utiliza psfFlux en lugar de mag en ciertas fases de preview de ALeRCE
+            const hasMag = det.mag !== undefined && det.mag !== null;
+            const hasFlux = det.psfFlux !== undefined && det.psfFlux !== null;
+
+            if (det.mjd > latestMjd && (hasMag || hasFlux)) {
+              latestMjd = det.mjd;
+              latestDet = det;
+            }
+          });
+
+          // Conversión simplificada de flujo a aprox magnitud si no hay mag real
+          let finalMag = null;
+          let finalFilter = null;
+
+          if (latestDet) {
+            // Resolver Mag
+            if (latestDet.mag !== undefined && latestDet.mag !== null) {
+              finalMag = latestDet.mag;
+            } else if (latestDet.psfFlux > 0) {
+              finalMag = -2.5 * Math.log10(latestDet.psfFlux) + 27.5;
+            }
+
+            // Resolver Filtro (LSST provee 'band' como int y un 'band_map' diccionario, o 'fid' en ZTF)
+            if (latestDet.fid) {
+              finalFilter = latestDet.fid;
+            } else if (latestDet.band_map && latestDet.band !== undefined) {
+              finalFilter = latestDet.band_map[String(latestDet.band)] || latestDet.band;
+            } else if (latestDet.band !== undefined) {
+              finalFilter = latestDet.band;
+            }
+          }
+
+          return {
+            magnitude: finalMag,
+            filter: finalFilter
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+      return null;
+    }
+
+    // Formato de solo fecha
+    function formatDateOnly() {
+      const date = new Date(Date.now() - (MAX_ALERT_AGE_DAYS * 86400000));
+      const locale = window.CosmosI18n ? window.CosmosI18n.getLocale() : 'es-ES';
+      return date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    async function fetchAlertsForSurvey(baseUrl, surveyName, classifier, className) {
+      try {
+        let url;
+        const nowMJD = (Date.now() / 86400000) + 40587.0;
+        const cutoffMJD = nowMJD - MAX_ALERT_AGE_DAYS;
+
+        if (surveyName === 'LSST') {
+          // Para LSST: page_size debe ser <= 200 (límite estricto de validación en FastAPI de ALeRCE). Usamos 100.
+          // Se omite firstmjd de la URL para evitar saturar la base de datos de ALeRCE con escaneos pesados.
+          url = `${baseUrl}/object_api/list_objects?survey=lsst&classifier=${classifier}&class=${className}&page_size=100&order_by=probability&order_mode=DESC`;
+        } else {
+          url = `${baseUrl}?classifier=${classifier}&class=${className}&page_size=500&order_by=probability&order_mode=DESC&firstmjd=${cutoffMJD}&firstmjd=${nowMJD}`;
+        }
+
+        let { ok, data } = await fetchWithBigIntOid(url);
+
+        // Fallback para LSST: si el clasificador beta deja de responder (ej. migración a producción con stamp_classifier)
+        if (surveyName === 'LSST' && (!ok || !data || !data.items || data.items.length === 0)) {
+          if (classifier === 'stamp_classifier_rubin_beta') {
+            const fallbackUrl = `${baseUrl}/object_api/list_objects?survey=lsst&classifier=stamp_classifier&class=${className}&page_size=100&order_by=probability&order_mode=DESC`;
+            const fallbackRes = await fetchWithBigIntOid(fallbackUrl);
+            if (fallbackRes.ok && fallbackRes.data && fallbackRes.data.items && fallbackRes.data.items.length > 0) {
+              ok = true;
+              data = fallbackRes.data;
+            }
+          }
+        }
+
+        if (!ok) return [];
+
+        const items = data.items || [];
+        let validAlerts = [];
+
+        // Filtro local basado en la última actividad (lastmjd) o descubrimiento (firstmjd)
+        let recentItems = items.filter(item => {
+          const itemMjd = item.lastmjd || item.firstmjd || 0;
+          return itemMjd >= cutoffMJD;
+        });
+
+        // Transición durante la fase de comisionamiento de LSST:
+        // Si no hay alertas en los últimos 30 días para esta categoría (por pausas entre campañas de pruebas),
+        // tomamos las más recientes disponibles del comisionamiento para que el usuario pueda visualizarlas.
+        if (surveyName === 'LSST' && recentItems.length === 0 && items.length > 0) {
+          recentItems = items.slice(0, 15);
+        } else {
+          recentItems = recentItems.slice(0, 15);
+        }
+
+        // Construir datos básicos inmediatamente (sin bloquear esperando a peticiones de magnitud)
+        return recentItems.map(item => {
+          let mjdItem = -1;
+          if (item.lastmjd) {
+            mjdItem = item.lastmjd;
+          } else if (item.firstmjd) {
+            mjdItem = item.firstmjd;
+          }
+
+          return {
+            telescope: surveyName,
+            oid: String(item.oid),
+            classification: item.class || item.class_name || className, // Fallbacks por variaciones en response
+            magnitude: null,
+            filter: null,
+            magLoading: true,
+            ra: item.meanra,
+            dec: item.meandec,
+            mjd: mjdItem,
+            baseUrl: baseUrl
+          };
+        });
+      } catch (e) {
+        console.warn(`[${surveyName}] Fallo al cargar ${className}.`, e);
+        return [];
+      }
+    }
+
+    // --- Background Magnitude Hydration Queue ---
+    let magQueue = [];
+    let isHydrating = false;
+
+    function enqueueAlertsForMagnitudes(alerts, sessionId) {
+      magQueue.push(...alerts);
+      totalMagCount += alerts.length;
+      if (!isHydrating) {
+        processMagQueue(sessionId);
+      }
+    }
+
+    async function processMagQueue(sessionId) {
+      if (isHydrating) return;
+      isHydrating = true;
+
+      const chunkSize = 4; // Procesar en bloques de 4 para no saturar ALeRCE ni los proxies
+      while (magQueue.length > 0) {
+        if (sessionId !== currentLoadSession) {
+          magQueue = [];
+          isHydrating = false;
+          return;
+        }
+
+        const chunk = magQueue.splice(0, chunkSize);
+        await Promise.all(chunk.map(async alert => {
+          try {
+            const magData = await fetchLatestMagnitude(alert.baseUrl, alert.telescope, alert.oid);
+            if (sessionId !== currentLoadSession) return;
+
+            alert.magLoading = false;
+            if (magData && magData.magnitude !== null && magData.magnitude !== undefined) {
+              alert.magnitude = magData.magnitude;
+              alert.filter = magData.filter;
+            } else {
+              alert.magnitude = NaN;
+              alert.filter = 'N/A';
+            }
+
+            // Actualizar celda individual en el DOM en vivo
+            updateCellInDOM(alert);
+          } catch (err) {
+            console.warn(`[Hydrate Mag Error] ${alert.oid}:`, err);
+            alert.magLoading = false;
+            alert.magnitude = NaN;
+            alert.filter = 'N/A';
+            updateCellInDOM(alert);
+          }
+        }));
+
+        completedMagCount += chunk.length;
+        if (sessionId === currentLoadSession) {
+          updateMagProgressStatus();
+        }
+
+        // Pequeño retardo entre bloques para cortesía de red
+        if (magQueue.length > 0) {
+          await new Promise(r => setTimeout(r, 60));
+        }
+      }
+
+      isHydrating = false;
+      if (sessionId === currentLoadSession && completedMagCount >= totalMagCount) {
+        const now = new Date();
+        updateStatus(false, `Actualizado a las ${now.toLocaleTimeString()} (${APP_VERSION})`);
+      }
+    }
+
+    function updateMagProgressStatus() {
+      const statusText = document.getElementById('statusText');
+      if (completedMagCount < totalMagCount) {
+        statusText.textContent = `Descargando magnitudes (${completedMagCount}/${totalMagCount})...`;
+      }
+    }
+
+    function updateCellInDOM(alert) {
+      const cellMag = document.getElementById(`mag-${alert.telescope}-${alert.oid}`);
+      const cellFilter = document.getElementById(`filter-${alert.telescope}-${alert.oid}`);
+      const row = document.getElementById(`row-${alert.telescope}-${alert.oid}`);
+
+      const currentMagLimit = parseFloat(limitMagInput.value) || 21.0;
+      if (!isNaN(alert.magnitude) && alert.magnitude !== null && alert.magnitude > currentMagLimit) {
+        if (row) {
+          row.style.display = 'none';
+        }
+        return;
+      }
+
+      if (cellMag) {
+        cellMag.innerHTML = `<strong>${isNaN(alert.magnitude) || alert.magnitude === null ? 'N/A' : alert.magnitude.toFixed(2)}</strong>`;
+      }
+      if (cellFilter) {
+        const filterName = filterMapping[alert.filter] || alert.filter || 'N/A';
+        cellFilter.textContent = filterName;
+      }
+    }
+
+    async function loadData() {
+      currentLoadSession++;
+      const session = currentLoadSession;
+      totalMagCount = 0;
+      completedMagCount = 0;
+      magQueue = [];
+      isHydrating = false;
+      rawAlertsData = [];
+
+      updateStatus(true, 'Descubriendo alertas recientes...');
+      document.getElementById('dateHeaderInfo').textContent = `desde el ${formatDateOnly()}`;
+
+      try {
+        const classesToFetch = ['SN', 'asteroid', 'AGN', 'VS', 'bogus', 'satellite'];
+        const seen = new Set();
+
+        for (const cls of classesToFetch) {
+          if (session !== currentLoadSession) return;
+
+          updateStatus(true, `Consultando ${cls} (ZTF y LSST)...`);
+
+          // Consultar ZTF y LSST en paralelo para esta categoría
+          const [ztfAlerts, lsstAlerts] = await Promise.all([
+            fetchAlertsForSurvey(API_BASE_ZTF, 'ZTF', 'stamp_classifier', cls),
+            fetchAlertsForSurvey(API_BASE_LSST, 'LSST', 'stamp_classifier_rubin_beta', cls)
+          ]);
+
+          if (session !== currentLoadSession) return;
+
+          const newAlerts = [...ztfAlerts, ...lsstAlerts].filter(alert => {
+            const key = `${alert.telescope}-${alert.oid}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+
+          if (newAlerts.length > 0) {
+            rawAlertsData.push(...newAlerts);
+
+            const ztfCount = rawAlertsData.filter(alert => alert.telescope === 'ZTF').length;
+            const lsstCount = rawAlertsData.filter(alert => alert.telescope === 'LSST').length;
+            document.getElementById('recordCounts').innerHTML = `Registros descargados: <strong>${ztfCount}</strong> ZTF | <strong>${lsstCount}</strong> LSST`;
+
+            // RENDER INMEDIATO: El usuario ve los datos básicos enseguida
+            renderTable();
+
+            // Encolar hidratación de magnitudes en segundo plano
+            enqueueAlertsForMagnitudes(newAlerts, session);
+          }
+        }
+
+        if (session === currentLoadSession) {
+          if (rawAlertsData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="no-data"><span class="no-data-text">No se encontraron alertas recientes en ALeRCE.</span></td></tr>';
+            updateStatus(false, 'Sin alertas recientes');
+          } else if (completedMagCount >= totalMagCount) {
+            const now = new Date();
+            updateStatus(false, `Actualizado a las ${now.toLocaleTimeString()} (${APP_VERSION})`);
+          } else {
+            updateMagProgressStatus();
+          }
+        }
+
+      } catch (err) {
+        console.error('Error general de actualización:', err);
+        tbody.innerHTML = '<tr><td colspan="8" class="no-data"><span class="no-data-text">Error al cargar datos remotos. Reintentando en el próximo ciclo...</span></td></tr>';
+        updateStatus(false, 'Error de conexión');
+      }
+    }
+
+    // --- Render Logic ---
+    function renderTable() {
+      // 1. Obtener valores de los chips activos
+      const selectedClasses = getSelectedClasses();
+      const currentMagLimit = parseFloat(limitMagInput.value) || 21.0;
+
+      // 2. Filtrado (los que aún están cargando su magnitud se muestran para no perder visibilidad)
+      let displayData = rawAlertsData.filter(item => {
+        if (!selectedClasses.includes(item.classification)) return false;
+        if (!item.magLoading && !isNaN(item.magnitude) && item.magnitude !== null && item.magnitude > currentMagLimit) return false;
+        return true;
+      });
+
+      // 3. Ordenación
+      const orderModifier = sortAsc ? 1 : -1;
+
+      displayData.sort((a, b) => {
+        let valA = a[sortCol];
+        let valB = b[sortCol];
+
+        if (sortCol === 'magnitude') {
+          valA = (valA === null || isNaN(valA)) ? 999 : valA;
+          valB = (valB === null || isNaN(valB)) ? 999 : valB;
+        }
+
+        if (valA < valB) return -1 * orderModifier;
+        if (valA > valB) return 1 * orderModifier;
+        return 0;
+      });
+
+      // 4. Dibujo HTML
+      tbody.innerHTML = '';
+      if (displayData.length === 0) {
+        const currentMagLimit = limitMagInput.value || 21;
+        tbody.innerHTML = `<tr><td colspan="8" class="no-data"><span class="no-data-text">No hay alertas visibles con los filtros actuales (Mag &le; ${currentMagLimit}).</span></td></tr>`;
+        return;
+      }
+
+      displayData.forEach(alert => {
+        const tr = document.createElement('tr');
+        tr.id = `row-${alert.telescope}-${alert.oid}`;
+
+        const teleBadge = alert.telescope === 'ZTF' ? 'badge-ztf' : 'badge-lsst';
+        const classInfo = classMapping[alert.classification] || { label: alert.classification, badge: 'badge-ast' };
+        const filterName = filterMapping[alert.filter] || alert.filter || '-';
+
+        const oidCellContent = alert.telescope === 'ZTF'
+          ? `<a href="https://alerce.online/object/${alert.oid}" target="_blank" rel="noopener noreferrer">${alert.oid}</a>`
+          : `<span title="El explorador visual de ALeRCE aún no está disponible públicamente para objetos LSST">${alert.oid}</span>`;
+
+        let magDisplay;
+        let filterDisplay;
+        if (alert.magLoading) {
+          magDisplay = `<span class="mag-loading" title="Obteniendo magnitud...">...</span>`;
+          filterDisplay = `<span class="mag-loading" title="Obteniendo filtro...">-</span>`;
+        } else {
+          magDisplay = `<strong>${isNaN(alert.magnitude) || alert.magnitude === null ? 'N/A' : alert.magnitude.toFixed(2)}</strong>`;
+          filterDisplay = filterName;
+        }
+
+        tr.innerHTML = `
+          <td><span class="badge ${teleBadge}">${alert.telescope}</span></td>
+          <td>${oidCellContent}</td>
+          <td><span class="badge ${classInfo.badge}">${classInfo.label}</span></td>
+          <td id="mag-${alert.telescope}-${alert.oid}">${magDisplay}</td>
+          <td id="filter-${alert.telescope}-${alert.oid}">${filterDisplay}</td>
+          <td style="text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;">
+            <a href="https://aladin.cds.unistra.fr/AladinLite/?target=${alert.ra}%20${alert.dec}&fov=0.1" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color); text-decoration: none;" title="Abrir simulador del cielo (Aladin)">${formatRA(alert.ra)}</a>
+          </td>
+          <td style="text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;">
+            <a href="https://aladin.cds.unistra.fr/AladinLite/?target=${alert.ra}%20${alert.dec}&fov=0.1" target="_blank" rel="noopener noreferrer" style="color: var(--accent-color); text-decoration: none;" title="Abrir simulador del cielo (Aladin)">${formatDec(alert.dec)}</a>
+            <span style="cursor:pointer; margin-left:6px; font-size:0.9rem; opacity:0.7; vertical-align: middle;" onclick="copyCoordsForStellarium(${alert.ra}, ${alert.dec}, this)" title="Copiar coordenadas juntas para pegar en buscador de Stellarium">&#128203;</span>
+          </td>
+          <td style="font-size: 0.85rem; color: var(--text-color);">${formatMJD(alert.mjd)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // --- CSV Export Logic ---
+    function exportToCSV() {
+      const lang = window.CosmosI18n ? window.CosmosI18n.getLang() : 'ca';
+      if (rawAlertsData.length === 0) {
+        const msg = lang === 'ca' ? "No hi ha dades carregades per exportar." : (lang === 'en' ? "No data loaded to export." : "No hay datos cargados para exportar.");
+        alert(msg);
+        return;
+      }
+
+      // 1. Aplicamos el MISMO filtro y orden que el usuario está viendo actualmente
+      const selectedClasses = getSelectedClasses();
+      const currentMagLimit = parseFloat(limitMagInput.value) || 21.0;
+      const orderModifier = sortAsc ? 1 : -1;
+
+      let exportData = rawAlertsData.filter(item => {
+        if (!selectedClasses.includes(item.classification)) return false;
+        if (!item.magLoading && !isNaN(item.magnitude) && item.magnitude !== null && item.magnitude > currentMagLimit) return false;
+        return true;
+      });
+
+      exportData.sort((a, b) => {
+        let valA = a[sortCol];
+        let valB = b[sortCol];
+        if (sortCol === 'magnitude') {
+          valA = (valA === null || isNaN(valA)) ? 999 : valA;
+          valB = (valB === null || isNaN(valB)) ? 999 : valB;
+        }
+        if (valA < valB) return -1 * orderModifier;
+        if (valA > valB) return 1 * orderModifier;
+        return 0;
+      });
+
+      // 2. Generamos Cabeceras según idioma
+      let csvContent = "";
+      if (lang === 'ca') {
+        csvContent = "Telescopi,ID_Objecte,Classificacio,Magnitud,Filtre,Ascensio_Recta,Declinacio,Data_UTC,MJD_Brut\n";
+      } else if (lang === 'en') {
+        csvContent = "Telescope,Object_ID,Classification,Magnitude,Filter,Right_Ascension,Declination,UTC_Date,Raw_MJD\n";
+      } else {
+        csvContent = "Telescopio,ID_Objeto,Clasificacion,Magnitud,Filtro,Ascension_Recta,Declinacion,Fecha_UTC,MJD_Bruto\n";
+      }
+
+      // 3. Poblamos las filas
+      exportData.forEach(item => {
+        const filterStr = filterMapping[item.filter] || item.filter || '';
+        const classStr = classMapping[item.classification] ? classMapping[item.classification].label : item.classification;
+        const magStr = (item.magnitude !== null && !isNaN(item.magnitude)) ? item.magnitude.toFixed(2) : (item.magLoading ? '...' : 'N/A');
+
+        let row = [
+          item.telescope,
+          item.oid,
+          classStr,
+          magStr,
+          filterStr,
+          item.ra.toFixed(6),
+          item.dec.toFixed(6),
+          formatMJD(item.mjd),
+          item.mjd.toFixed(4)
+        ];
+        csvContent += row.join(",") + "\n";
+      });
+
+      // 4. Descargamos usando un Blob
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      link.setAttribute("download", `Alerce_Alertas_${dateStr}.csv`);
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Exportaciones globales para el motor i18n
+    window.renderTable = renderTable;
+    Object.defineProperty(window, 'rawAlertsData', {
+      get: () => rawAlertsData,
+      configurable: true
+    });
+
+    // START
+    loadData();
+  </script>
+</body>
+
+</html>
