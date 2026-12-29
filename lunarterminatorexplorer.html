@@ -4687,9 +4687,6 @@
                     panelEl.style.bottom = 'auto';
                     panelEl.style.transform = 'none';
                     panelEl.style.margin = '0';
-                    if (panelEl.id === 'sidebar' || panelEl.id === 'viz-panel') {
-                        syncPanelLayout();
-                    }
                     e.preventDefault();
                 });
 
@@ -4762,26 +4759,22 @@
                 if (w > 900) {
                     const sidebarDragged = sidebar && sidebar.classList.contains('is-user-dragged');
                     const vizDragged = vizPanel && vizPanel.classList.contains('is-user-dragged');
-                    const leftInset = (leftOpen && !sidebarDragged) ? ((sidebar.offsetWidth || 350) + 30) : 15;
-                    const rightInset = (rightOpen && !vizDragged) ? ((vizPanel.offsetWidth || 350) + 30) : 15;
-                    if (vizPanel) {
-                        if (vizDragged) {
-                            vizPanel.style.maxHeight = `${Math.max(240, h - 30)}px`;
-                            if (bottomStack) bottomStack.style.right = '';
+                    const anySideDragged = Boolean(sidebarDragged || vizDragged);
+                    const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 30) : 15;
+                    const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 30) : 15;
+                    if (vizPanel && !vizDragged) {
+                        const stackH = bottomStack ? bottomStack.offsetHeight : 307;
+                        const prevMaxH = vizPanel.style.maxHeight;
+                        vizPanel.style.maxHeight = 'none';
+                        const naturalH = (vizPanel.offsetHeight || 424) + 8;
+                        vizPanel.style.maxHeight = prevMaxH;
+                        const availableAboveStack = h - stackH - 36;
+                        if (availableAboveStack >= naturalH || !rightOpen) {
+                            vizPanel.style.maxHeight = `${Math.max(240, availableAboveStack)}px`;
+                            if (bottomStack && !anySideDragged) bottomStack.style.right = '';
                         } else {
-                            const stackH = bottomStack ? bottomStack.offsetHeight : 307;
-                            const prevMaxH = vizPanel.style.maxHeight;
-                            vizPanel.style.maxHeight = 'none';
-                            const naturalH = (vizPanel.offsetHeight || 424) + 8;
-                            vizPanel.style.maxHeight = prevMaxH;
-                            const availableAboveStack = h - stackH - 36;
-                            if (availableAboveStack >= naturalH || !rightOpen) {
-                                vizPanel.style.maxHeight = `${Math.max(240, availableAboveStack)}px`;
-                                if (bottomStack) bottomStack.style.right = '';
-                            } else {
-                                vizPanel.style.maxHeight = `${Math.max(240, h - 30)}px`;
-                                if (bottomStack) bottomStack.style.right = `${rightInset}px`;
-                            }
+                            vizPanel.style.maxHeight = `${Math.max(240, h - 30)}px`;
+                            if (bottomStack && !anySideDragged) bottomStack.style.right = `${rightInset}px`;
                         }
                     }
 
@@ -4815,18 +4808,20 @@
                             if (sidebar && !sidebarDragged && sidebar.style.maxHeight) sidebar.style.maxHeight = '';
                             navBar.style.left = '15px';
                             navBar.style.top = '15px';
-                            if ((!leftOpen || sidebarDragged) && anyLeftNavVisible) {
+                            if (!leftOpen && anyLeftNavVisible) {
                                 effectiveLeft = Math.max(165, (navBar.offsetWidth || 0) + 30);
                             }
                         }
                     }
 
-                    const dockMaxW = Math.max(240, Math.min(350, w - leftInset - bottomRightInset - 10));
-                    rootStyle.setProperty('--top-bar-left', `${effectiveLeft}px`);
-                    rootStyle.setProperty('--top-bar-right', `${rightInset}px`);
-                    rootStyle.setProperty('--center-x', `${Math.round(effectiveLeft + (w - effectiveLeft - rightInset) / 2)}px`);
-                    rootStyle.setProperty('--dock-center-x', `${Math.round(leftInset + (w - leftInset - bottomRightInset) / 2)}px`);
-                    rootStyle.setProperty('--dock-max-width', `${dockMaxW}px`);
+                    if (!anySideDragged) {
+                        const dockMaxW = Math.max(240, Math.min(350, w - leftInset - bottomRightInset - 10));
+                        rootStyle.setProperty('--top-bar-left', `${effectiveLeft}px`);
+                        rootStyle.setProperty('--top-bar-right', `${rightInset}px`);
+                        rootStyle.setProperty('--center-x', `${Math.round(effectiveLeft + (w - effectiveLeft - rightInset) / 2)}px`);
+                        rootStyle.setProperty('--dock-center-x', `${Math.round(leftInset + (w - leftInset - bottomRightInset) / 2)}px`);
+                        rootStyle.setProperty('--dock-max-width', `${dockMaxW}px`);
+                    }
 
                     clampFloatingPanel(sidebar);
                     clampFloatingPanel(vizPanel);
