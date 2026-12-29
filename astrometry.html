@@ -456,8 +456,16 @@
 
                 <div class="form-stack">
                     <div class="field-row">
-                        <label for="fov-input" data-i18n="lblFov">Campo visual aproximado (° opcional)</label>
-                        <input type="number" id="fov-input" class="text-input" min="0.1" max="120" step="0.1" placeholder="Ej. 2.5">
+                        <label for="fov-input" data-i18n="lblFov">Altura FOV aproximada (° opcional)</label>
+                        <input type="number" id="fov-input" class="text-input" min="0.05" max="180" step="0.1" placeholder="Ej. 1.2">
+                    </div>
+                    <div class="field-row">
+                        <label data-i18n="lblHintPos">Pista de posición (AR / Dec / Radio, opcional)</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 0.75fr; gap: 0.4rem;">
+                            <input type="text" id="ra-input" class="text-input" placeholder="22:36 o 339°" aria-label="AR aproximada">
+                            <input type="text" id="dec-input" class="text-input" placeholder="+40:47" aria-label="Dec aproximada">
+                            <input type="number" id="radius-input" class="text-input" min="0.5" max="180" step="1" placeholder="25°" aria-label="Radio de búsqueda">
+                        </div>
                     </div>
                     <div class="field-row">
                         <label for="engine-select" data-i18n="lblEngine">Motor de resolución</label>
@@ -573,7 +581,8 @@
                 secUpload: "Subir imagen",
                 dropTitle: "Arrastra una astrofoto o pulsa para elegir",
                 dropSub: "JPEG, PNG o FITS · máx. 15 MB",
-                lblFov: "Campo visual aproximado (° opcional)",
+                lblFov: "Altura FOV aproximada (° opcional)",
+                lblHintPos: "Pista de posición (AR / Dec / Radio, opcional)",
                 lblEngine: "Motor de resolución",
                 engAuto: "Automático (ASTAP → astrometry.net)",
                 engAstap: "ASTAP D50 (rápido)",
@@ -624,7 +633,8 @@
                 secUpload: "Pujar imatge",
                 dropTitle: "Arrossega una astrofoto o prem per triar",
                 dropSub: "JPEG, PNG o FITS · màx. 15 MB",
-                lblFov: "Camp visual aproximat (° opcional)",
+                lblFov: "Alçada FOV aproximada (° opcional)",
+                lblHintPos: "Pista de posició (AR / Dec / Radi, opcional)",
                 lblEngine: "Motor de resolució",
                 engAuto: "Automàtic (ASTAP → astrometry.net)",
                 engAstap: "ASTAP D50 (ràpid)",
@@ -675,7 +685,8 @@
                 secUpload: "Upload Image",
                 dropTitle: "Drag an astrophoto here or click to choose",
                 dropSub: "JPEG, PNG or FITS · max 15 MB",
-                lblFov: "Approximate FOV (° optional)",
+                lblFov: "Approximate FOV height (° optional)",
+                lblHintPos: "Position hint (RA / Dec / Radius, optional)",
                 lblEngine: "Solver engine",
                 engAuto: "Automatic (ASTAP → astrometry.net)",
                 engAstap: "ASTAP D50 (fast)",
@@ -1146,6 +1157,33 @@
             }
         }
 
+        function parseRaDeg(raw) {
+            const s = (raw || '').trim();
+            if (!s) return null;
+            if (/[h:]/i.test(s)) {
+                const m = s.replace(/[hms°'"]/gi, ' ').trim().split(/\s+/).map(Number);
+                if (!m.length || m.some(isNaN)) return null;
+                const hours = (m[0] || 0) + (m[1] || 0) / 60 + (m[2] || 0) / 3600;
+                return ((hours * 15) % 360 + 360) % 360;
+            }
+            const deg = parseFloat(s.replace(',', '.').replace(/[°]/g, ''));
+            return isFinite(deg) ? ((deg % 360) + 360) % 360 : null;
+        }
+
+        function parseDecDeg(raw) {
+            const s = (raw || '').trim();
+            if (!s) return null;
+            if (/[d:°']/i.test(s) && /[\s:°']/.test(s)) {
+                const sign = s.startsWith('-') ? -1 : 1;
+                const clean = s.replace(/^[+-]/, '').replace(/[d°'"]/gi, ' ').trim().split(/\s+/).map(Number);
+                if (!clean.length || clean.some(isNaN)) return null;
+                const val = sign * (Math.abs(clean[0] || 0) + (clean[1] || 0) / 60 + (clean[2] || 0) / 3600);
+                return (val >= -90 && val <= 90) ? val : null;
+            }
+            const deg = parseFloat(s.replace(',', '.').replace(/[°]/g, ''));
+            return (isFinite(deg) && deg >= -90 && deg <= 90) ? deg : null;
+        }
+
         async function submitSolve() {
             if (!selectedFile) {
                 setStatus(t('msgNoFile'), 'error');
@@ -1156,6 +1194,14 @@
             fd.append('file', selectedFile);
             const fovVal = parseFloat(document.getElementById('fov-input').value);
             if (isFinite(fovVal) && fovVal > 0) fd.append('fov_deg', String(fovVal));
+            const raDeg = parseRaDeg(document.getElementById('ra-input').value);
+            const decDeg = parseDecDeg(document.getElementById('dec-input').value);
+            const radVal = parseFloat(document.getElementById('radius-input').value);
+            if (raDeg !== null && decDeg !== null) {
+                fd.append('ra_deg', String(raDeg));
+                fd.append('dec_deg', String(decDeg));
+                if (isFinite(radVal) && radVal >= 0.5) fd.append('radius_deg', String(radVal));
+            }
             fd.append('engine', document.getElementById('engine-select').value);
 
             const btn = document.getElementById('btn-solve');
