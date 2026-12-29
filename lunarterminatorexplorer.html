@@ -364,13 +364,27 @@
         #lunar100-floating-panel.is-detached {
             display: flex;
         }
+        #sidebar .panel-header,
+        #viz-panel .panel-header,
         #lunar100-floating-panel .panel-header {
             cursor: grab;
             touch-action: none;
         }
+        #sidebar .panel-header:active,
+        #sidebar .panel-header.is-dragging,
+        #viz-panel .panel-header:active,
+        #viz-panel .panel-header.is-dragging,
         #lunar100-floating-panel .panel-header:active,
         #lunar100-floating-panel .panel-header.is-dragging {
             cursor: grabbing;
+        }
+        @media (max-width: 900px) {
+            #sidebar .panel-header,
+            #viz-panel .panel-header,
+            #lunar100-floating-panel .panel-header {
+                cursor: default;
+                touch-action: auto;
+            }
         }
         #lunar100-floating-panel .sidebar-body {
             flex: 1 1 auto;
@@ -629,6 +643,8 @@
             user-select: none !important;
             cursor: grabbing !important;
         }
+        body.is-dragging-panel #sidebar,
+        body.is-dragging-panel #viz-panel,
         body.is-dragging-panel .playback-dock,
         body.is-dragging-panel #lunar100-floating-panel {
             transition: none !important;
@@ -4634,6 +4650,7 @@
                 panelEl.style.bottom = '';
                 panelEl.style.transform = '';
                 panelEl.style.margin = '';
+                panelEl.style.zIndex = '';
             }
 
             function makePanelDraggable(panelEl, handleEl, allowMobile) {
@@ -4643,6 +4660,7 @@
                     if (window.innerWidth <= 900 && !allowMobile) return;
                     if (e.target.closest('button, .panel-toggle, input, select, a')) return;
                     resetFloatingPosition(panelEl);
+                    syncPanelLayout();
                 });
 
                 let isDragging = false;
@@ -4669,6 +4687,9 @@
                     panelEl.style.bottom = 'auto';
                     panelEl.style.transform = 'none';
                     panelEl.style.margin = '0';
+                    if (panelEl.id === 'sidebar' || panelEl.id === 'viz-panel') {
+                        syncPanelLayout();
+                    }
                     e.preventDefault();
                 });
 
@@ -4739,21 +4760,28 @@
                 document.body.classList.toggle('mobile-panel-open', w <= 900 && (leftOpen || rightOpen || l100FloatOpen));
 
                 if (w > 900) {
-                    const leftInset = leftOpen ? ((sidebar.offsetWidth || 350) + 30) : 15;
-                    const rightInset = rightOpen ? ((vizPanel.offsetWidth || 350) + 30) : 15;
+                    const sidebarDragged = sidebar && sidebar.classList.contains('is-user-dragged');
+                    const vizDragged = vizPanel && vizPanel.classList.contains('is-user-dragged');
+                    const leftInset = (leftOpen && !sidebarDragged) ? ((sidebar.offsetWidth || 350) + 30) : 15;
+                    const rightInset = (rightOpen && !vizDragged) ? ((vizPanel.offsetWidth || 350) + 30) : 15;
                     if (vizPanel) {
-                        const stackH = bottomStack ? bottomStack.offsetHeight : 307;
-                        const prevMaxH = vizPanel.style.maxHeight;
-                        vizPanel.style.maxHeight = 'none';
-                        const naturalH = (vizPanel.offsetHeight || 424) + 8;
-                        vizPanel.style.maxHeight = prevMaxH;
-                        const availableAboveStack = h - stackH - 36;
-                        if (availableAboveStack >= naturalH || !rightOpen) {
-                            vizPanel.style.maxHeight = `${Math.max(240, availableAboveStack)}px`;
+                        if (vizDragged) {
+                            vizPanel.style.maxHeight = `${Math.max(240, h - 30)}px`;
                             if (bottomStack) bottomStack.style.right = '';
                         } else {
-                            vizPanel.style.maxHeight = `${Math.max(240, h - 30)}px`;
-                            if (bottomStack) bottomStack.style.right = `${rightInset}px`;
+                            const stackH = bottomStack ? bottomStack.offsetHeight : 307;
+                            const prevMaxH = vizPanel.style.maxHeight;
+                            vizPanel.style.maxHeight = 'none';
+                            const naturalH = (vizPanel.offsetHeight || 424) + 8;
+                            vizPanel.style.maxHeight = prevMaxH;
+                            const availableAboveStack = h - stackH - 36;
+                            if (availableAboveStack >= naturalH || !rightOpen) {
+                                vizPanel.style.maxHeight = `${Math.max(240, availableAboveStack)}px`;
+                                if (bottomStack) bottomStack.style.right = '';
+                            } else {
+                                vizPanel.style.maxHeight = `${Math.max(240, h - 30)}px`;
+                                if (bottomStack) bottomStack.style.right = `${rightInset}px`;
+                            }
                         }
                     }
 
@@ -4773,7 +4801,7 @@
                     }
 
                     if (navBar) {
-                        if (leftOpen && sidebar) {
+                        if (leftOpen && sidebar && !sidebarDragged) {
                             if (anyOtherNavVisible) {
                                 const targetMaxH = `${Math.max(240, h - 30 - (navBar.offsetHeight || 40) - 8)}px`;
                                 if (sidebar.style.maxHeight !== targetMaxH) sidebar.style.maxHeight = targetMaxH;
@@ -4784,10 +4812,10 @@
                             const sideBottom = sidebar.offsetTop + sidebar.offsetHeight;
                             navBar.style.top = `${sideBottom + 8}px`;
                         } else {
-                            if (sidebar && sidebar.style.maxHeight) sidebar.style.maxHeight = '';
+                            if (sidebar && !sidebarDragged && sidebar.style.maxHeight) sidebar.style.maxHeight = '';
                             navBar.style.left = '15px';
                             navBar.style.top = '15px';
-                            if (!leftOpen && anyLeftNavVisible) {
+                            if ((!leftOpen || sidebarDragged) && anyLeftNavVisible) {
                                 effectiveLeft = Math.max(165, (navBar.offsetWidth || 0) + 30);
                             }
                         }
@@ -4800,6 +4828,8 @@
                     rootStyle.setProperty('--dock-center-x', `${Math.round(leftInset + (w - leftInset - bottomRightInset) / 2)}px`);
                     rootStyle.setProperty('--dock-max-width', `${dockMaxW}px`);
 
+                    clampFloatingPanel(sidebar);
+                    clampFloatingPanel(vizPanel);
                     clampFloatingPanel(playbackDock);
                     clampFloatingPanel(l100Float);
                     clampFloatingPanel(document.getElementById('feature-hud'));
@@ -4856,9 +4886,14 @@
                 const l100Float = document.getElementById('lunar100-floating-panel');
                 if (!sidebar) return;
                 sidebar.classList.toggle('collapsed', !open);
-                if (open && window.innerWidth <= 900) {
-                    if (vizPanel) vizPanel.classList.add('collapsed');
-                    if (l100Float) l100Float.classList.add('collapsed');
+                if (!open) {
+                    resetFloatingPosition(sidebar);
+                } else {
+                    bringFloatingToFront(sidebar);
+                    if (window.innerWidth <= 900) {
+                        if (vizPanel) vizPanel.classList.add('collapsed');
+                        if (l100Float) l100Float.classList.add('collapsed');
+                    }
                 }
                 syncPanelLayout();
             }
@@ -4869,9 +4904,14 @@
                 const l100Float = document.getElementById('lunar100-floating-panel');
                 if (!vizPanel) return;
                 vizPanel.classList.toggle('collapsed', !open);
-                if (open && window.innerWidth <= 900) {
-                    if (sidebar) sidebar.classList.add('collapsed');
-                    if (l100Float) l100Float.classList.add('collapsed');
+                if (!open) {
+                    resetFloatingPosition(vizPanel);
+                } else {
+                    bringFloatingToFront(vizPanel);
+                    if (window.innerWidth <= 900) {
+                        if (sidebar) sidebar.classList.add('collapsed');
+                        if (l100Float) l100Float.classList.add('collapsed');
+                    }
                 }
                 syncPanelLayout();
             }
@@ -4936,6 +4976,16 @@
             }
 
             makePanelDraggable(
+                document.getElementById('sidebar'),
+                document.querySelector('#sidebar .panel-header'),
+                false
+            );
+            makePanelDraggable(
+                document.getElementById('viz-panel'),
+                document.querySelector('#viz-panel .panel-header'),
+                false
+            );
+            makePanelDraggable(
                 document.getElementById('playback-dock'),
                 document.querySelector('#playback-dock .playback-dock-top'),
                 true
@@ -4974,6 +5024,7 @@
                     const sidebar = document.getElementById('sidebar');
                     const vizPanel = document.getElementById('viz-panel');
                     const l100Float = document.getElementById('lunar100-floating-panel');
+                    [sidebar, vizPanel, l100Float].forEach(resetFloatingPosition);
                     const openList = [sidebar, vizPanel, state.l100Detached ? l100Float : null]
                         .filter(el => el && !el.classList.contains('collapsed'));
                     openList.slice(1).forEach(el => el.classList.add('collapsed'));
