@@ -226,6 +226,50 @@
             color: var(--text-muted);
             line-height: 1.45;
         }
+        .tool-card--offline {
+            background: rgba(245, 158, 11, 0.08);
+            border-style: dashed;
+            border-color: rgba(245, 158, 11, 0.45);
+        }
+        .tool-card--offline:hover {
+            border-color: rgba(245, 158, 11, 0.85);
+        }
+        .tool-card--offline .tool-icon {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+        }
+        html[data-theme="light"] .tool-card--offline {
+            background: #fdf3dc;
+            border-color: #d97706;
+        }
+        html[data-theme="light"] .tool-card--offline:hover {
+            border-color: #b45309;
+        }
+        html[data-theme="light"] .tool-card--offline .tool-icon {
+            background: #fde68a;
+            color: #b45309;
+        }
+        .card-status-badge {
+            display: inline-flex;
+            align-items: center;
+            align-self: flex-start;
+            gap: 0.3rem;
+            margin-top: auto;
+            padding: 0.18rem 0.52rem;
+            border-radius: 999px;
+            font-family: var(--font-heading);
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        html[data-theme="light"] .card-status-badge {
+            background: #fde68a;
+            color: #92400e;
+            border-color: #f59e0b;
+        }
         .portal-footer {
             text-align: center;
             font-size: 0.78rem;
@@ -334,9 +378,10 @@
                     <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-calculator"></i></span><h2 data-i18n="titleCal">Calculadora de sensor</h2></div>
                     <p data-i18n="descCal">Idoneidad de cámara y telescopio según muestreo, seeing y campo visual.</p>
                 </a>
-                <a class="tool-card" href="astrometry.html">
+                <a class="tool-card tool-card--offline" href="astrometry.html">
                     <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-crosshairs"></i></span><h2 data-i18n="titleAst">Astrometría (plate-solving)</h2></div>
-                    <p data-i18n="descAst">Resolución astrométrica abierta (ASTAP + astrometry.net), rejilla AR/Dec y modo educativo.</p>
+                    <p data-i18n="descAst">Aún no disponible en línea (pendiente de servidor propio). Incluye modo educativo.</p>
+                    <span class="card-status-badge"><i class="fa-solid fa-clock" aria-hidden="true"></i> <span data-i18n="badgeAstOffline">No en línea aún</span></span>
                 </a>
                 <a class="tool-card" href="verarubin.html">
                     <div class="tool-card-top"><span class="tool-icon"><i class="fa-solid fa-bolt"></i></span><h2 data-i18n="titleRubin">Alertas Vera Rubin / ZTF</h2></div>
@@ -382,7 +427,8 @@
                 titleCal: "Calculadora de sensor",
                 descCal: "Idoneidad de cámara y telescopio según muestreo, seeing y campo visual.",
                 titleAst: "Astrometría (plate-solving)",
-                descAst: "Resolución astrométrica abierta (ASTAP + astrometry.net), rejilla AR/Dec y modo educativo.",
+                descAst: "Aún no disponible en línea (pendiente de servidor propio). Incluye modo educativo.",
+                badgeAstOffline: "No en línea aún",
                 titleRubin: "Alertas Vera Rubin / ZTF",
                 descRubin: "Alertas astronómicas en tiempo real procesadas por ALeRCE (Rubin/LSST y ZTF).",
                 titleEnl: "Enlaces astronómicos",
@@ -421,7 +467,8 @@
                 titleCal: "Calculadora de sensor",
                 descCal: "Idoneïtat de càmera i telescopi segons mostreig, seeing i camp visual.",
                 titleAst: "Astrometria (plate-solving)",
-                descAst: "Resolució astromètrica oberta (ASTAP + astrometry.net), graella AR/Dec i mode educatiu.",
+                descAst: "Encara no disponible en línia (pendent de servidor propi). Inclou mode educatiu.",
+                badgeAstOffline: "Encara no en línia",
                 titleRubin: "Alertes Vera Rubin / ZTF",
                 descRubin: "Alertes astronòmiques en temps real processades per ALeRCE (Rubin/LSST i ZTF).",
                 titleEnl: "Enllaços astronòmics",
@@ -460,7 +507,8 @@
                 titleCal: "Sensor Calculator",
                 descCal: "Camera and telescope suitability by sampling, seeing, and field of view.",
                 titleAst: "Astrometry (Plate-Solving)",
-                descAst: "Open plate-solving (ASTAP + astrometry.net), RA/Dec grid overlay, and learning mode.",
+                descAst: "Not yet available online (pending our own server). Includes educational demo.",
+                badgeAstOffline: "Not online yet",
                 titleRubin: "Vera Rubin / ZTF Alerts",
                 descRubin: "Real-time astronomical alerts processed by ALeRCE (Rubin/LSST & ZTF).",
                 titleEnl: "Astronomy Links",
