@@ -425,6 +425,9 @@ var cloudsMesh = null;
         const MOON_TEX_CDN = 'https://cdn.jsdelivr.net/gh/diegorodriguezperegrin/besselian-explorer@main/moon_topo_2048.jpg';
 
         function applyMoonTexture(texture) {
+            if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            }
             texture.needsUpdate = true;
             moonMat.map = texture;
             moonMat.emissiveMap = texture;
@@ -1229,6 +1232,9 @@ var cloudsMesh = null;
         function applyEarthTexture(texture) {
             if (!texture || isEarthTexLoaded) return;
             isEarthTexLoaded = true;
+            if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            }
             texture.needsUpdate = true;
             if (earthMaterial.map && earthMaterial.map !== texture && earthMaterial.map.dispose) {
                 earthMaterial.map.dispose();
@@ -1374,6 +1380,9 @@ var cloudsMesh = null;
         function applyCloudsTexture(texture) {
             if (!texture || isCloudsTexLoaded) return;
             isCloudsTexLoaded = true;
+            if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            }
             texture.needsUpdate = true;
             if (cloudsMaterial.map && cloudsMaterial.map !== texture && cloudsMaterial.map.dispose) {
                 cloudsMaterial.map.dispose();
@@ -2257,9 +2266,11 @@ var cloudsMesh = null;
                 poleLat = -90;
             }
 
+            const maxTexSize = (renderer.capabilities && renderer.capabilities.maxTextureSize) ? renderer.capabilities.maxTextureSize : 2048;
+            const useHiResOverlay = maxTexSize >= 4096;
             const canvas = document.createElement('canvas');
-            canvas.width = 2048;
-            canvas.height = 1024;
+            canvas.width = useHiResOverlay ? 4096 : 2048;
+            canvas.height = useHiResOverlay ? 2048 : 1024;
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2312,6 +2323,9 @@ var cloudsMesh = null;
             });
 
             const texture = new THREE.CanvasTexture(canvas);
+            if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            }
             texture.wrapS = THREE.RepeatWrapping;
             texture.wrapT = THREE.ClampToEdgeWrapping;
             texture.minFilter = THREE.LinearFilter;

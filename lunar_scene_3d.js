@@ -674,6 +674,9 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
             function applyEarthTexture(texture) {
                 if (!texture || isEarthTexLoaded) return;
                 isEarthTexLoaded = true;
+                if (renderer3D.capabilities && typeof renderer3D.capabilities.getMaxAnisotropy === 'function') {
+                    texture.anisotropy = renderer3D.capabilities.getMaxAnisotropy();
+                }
                 texture.needsUpdate = true;
                 if (earthMat.map && earthMat.map !== texture && earthMat.map.dispose) {
                     earthMat.map.dispose();
@@ -751,6 +754,9 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
             function applyCloudsTexture(texture) {
                 if (!texture || isCloudsTexLoaded) return;
                 isCloudsTexLoaded = true;
+                if (renderer3D.capabilities && typeof renderer3D.capabilities.getMaxAnisotropy === 'function') {
+                    texture.anisotropy = renderer3D.capabilities.getMaxAnisotropy();
+                }
                 texture.needsUpdate = true;
                 if (cloudsMat.map && cloudsMat.map !== texture && cloudsMat.map.dispose) {
                     cloudsMat.map.dispose();
@@ -973,6 +979,9 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
             function applyMoonTexture(texture) {
                 if (!texture || isMoonTexLoaded) return;
                 isMoonTexLoaded = true;
+                if (renderer3D.capabilities && typeof renderer3D.capabilities.getMaxAnisotropy === 'function') {
+                    texture.anisotropy = renderer3D.capabilities.getMaxAnisotropy();
+                }
                 texture.needsUpdate = true;
                 if (moonMat.map && moonMat.map !== texture && moonMat.map.dispose) {
                     moonMat.map.dispose();
