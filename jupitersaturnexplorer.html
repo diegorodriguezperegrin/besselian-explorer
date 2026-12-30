@@ -779,7 +779,7 @@
                 <div class="jse-control-row" id="grs-config-row" style="padding-top:6px;border-top:1px solid rgba(255,255,255,0.07);">
                     <label for="grs-lon-input" data-i18n="lblGrsLon">Long. GMR (Sist. II)</label>
                     <div style="display:flex;align-items:center;gap:4px;">
-                        <input type="number" id="grs-lon-input" class="jse-num-input" min="0" max="360" step="1" value="72" onchange="setGrsLon(this.value)">
+                        <input type="number" id="grs-lon-input" class="jse-num-input" min="0" max="360" step="1" value="95" onchange="setGrsLon(this.value)">
                         <span style="font-family:var(--font-mono);font-size:0.72rem;">°</span>
                     </div>
                 </div>
@@ -841,7 +841,7 @@
     <script src="observer_locations.js?v=20261225_v1"></script>
     <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
     <script src="cosmos_weather.js?v=20261225_v1"></script>
-    <script src="cosmos_planetary.js?v=20261225_v2"></script>
+    <script src="cosmos_planetary.js?v=20261230_v1"></script>
     <script>
         const I18N = {
             es: {
@@ -1091,7 +1091,7 @@
         let opticsMode = 'normal'; // 'normal' | 'diagonal' | 'newton'
         let showLabels = true;
         let zoomLevel = 1.0;
-        let grsLonSys2 = 72;
+        let grsLonSys2 = CosmosPlanetary.getDefaultGrsLonSys2(new Date());
         let agendaObsOnly = false;
         let nightRed = false;
 
@@ -1706,7 +1706,10 @@
         // RENDERIZADO TELESCÓPICO 2D (JÚPITER & SATURNO)
         // =========================================================================
         function getViewTransform(st) {
-            const rotDeg = skyFrame === 'local' ? (st.sky.parallacticDeg - st.P) : (-st.P);
+            // Convención de cielo (N↑, E izquierda, O derecha):
+            //   P > 0: polo norte planetario inclinado hacia el Este (antihorario / izquierda).
+            //   parallacticDeg > 0 (Oeste del meridiano): Cenit al Este del N celeste → rotar N en sentido horario (derecha).
+            const rotDeg = skyFrame === 'local' ? (st.P - st.sky.parallacticDeg) : st.P;
             const rotRad = rotDeg * RAD;
             const flipX = opticsMode === 'diagonal' ? -1 : 1;
             const extraRot = opticsMode === 'newton' ? Math.PI : 0;
@@ -1749,7 +1752,7 @@
         function drawCompass(ctx, rightEdge, st, tf) {
             const cx = rightEdge - 40, cy = 44;
             const west = currentLang === 'en' ? 'W' : 'O';
-            const skyRot = (skyFrame === 'local' ? st.sky.parallacticDeg : 0) * RAD + (opticsMode === 'newton' ? Math.PI : 0);
+            const skyRot = (skyFrame === 'local' ? -st.sky.parallacticDeg : 0) * RAD + (opticsMode === 'newton' ? Math.PI : 0);
             const dirs = [{ l: 'N', x: 0, y: 1, c: '#f87171' }, { l: 'E', x: -1, y: 0, c: '#60a5fa' }, { l: 'S', x: 0, y: -1, c: '#94a3b8' }, { l: west, x: 1, y: 0, c: '#f59e0b' }];
             ctx.save();
             ctx.beginPath();
@@ -1775,7 +1778,7 @@
         // Textura cilíndrica real de Júpiter (NASA/JPL Cassini PIA07782, dominio público)
         // La Gran Mancha Roja se sitúa en u = 0.3719 en jupiter_map_cassini.jpg (1024x512).
         // Se proyecta por tiras verticales con drawImage (sin getImageData → 100% compatible con file:///).
-        const JUPITER_GRS_MAP_U = 0.3719;
+        const JUPITER_GRS_MAP_U = 0.3711;
         const jupiterMapImg = new Image();
         let jupiterMapReady = false;
         jupiterMapImg.onload = () => {
@@ -2167,15 +2170,23 @@
                 const savedGrs = parseFloat(localStorage.getItem('cosmos_jup_grs_lon'));
                 if (isFinite(savedGrs)) {
                     grsLonSys2 = savedGrs;
-                    document.getElementById('grs-lon-input').value = String(Math.round(grsLonSys2));
                 }
             } catch (_) {}
+            const grsInpInit = document.getElementById('grs-lon-input');
+            if (grsInpInit) grsInpInit.value = String(Math.round(grsLonSys2));
 
             const sharedDate = CosmosEphemeris.loadSharedSimDate(window.location.search);
             if (sharedDate) {
                 simDate = sharedDate;
                 isLiveMode = false;
                 isPlaying = false;
+                try {
+                    if (!localStorage.getItem('cosmos_jup_grs_lon')) {
+                        grsLonSys2 = CosmosPlanetary.getDefaultGrsLonSys2(simDate);
+                        const grsEl = document.getElementById('grs-lon-input');
+                        if (grsEl) grsEl.value = String(Math.round(grsLonSys2));
+                    }
+                } catch (_) {}
             }
 
             const pParam = new URLSearchParams(window.location.search).get('planet');

@@ -209,12 +209,22 @@
         return (x * x + (y / oblateness) * (y / oblateness)) <= 1.0;
     }
 
+    // Deriva por defecto de la Gran Mancha Roja en Sistema II (mismo modelo que Stellarium: 46° el 2023-10-01, +15°/año)
+    const GRS_EPOCH_JD = 2460218.5;
+    const GRS_EPOCH_LON_SYS2 = 46.0;
+    const GRS_DRIFT_DEG_PER_YEAR = 15.0;
+
+    function getDefaultGrsLonSys2(dateOrJd) {
+        const jd = dateOrJd instanceof Date ? dateToJd(dateOrJd) : (typeof dateOrJd === 'number' ? dateOrJd : dateToJd(new Date()));
+        return norm360(GRS_EPOCH_LON_SYS2 + GRS_DRIFT_DEG_PER_YEAR * (jd - GRS_EPOCH_JD) / 365.25);
+    }
+
     /**
      * Efemérides completas de Júpiter y sus 4 lunas galileanas (Meeus Caps. 43 & 44).
      */
     function computeJupiterState(dateObj, observer = null, options = {}) {
         const jd = dateObj instanceof Date ? dateToJd(dateObj) : Number(dateObj);
-        const grsLonSys2 = (options && typeof options.grsLonSys2 === 'number') ? options.grsLonSys2 : 72;
+        const grsLonSys2 = (options && typeof options.grsLonSys2 === 'number') ? options.grsLonSys2 : getDefaultGrsLonSys2(jd);
         const d = jd - 2451545.0;
         const T = d / 36525.0;
 
@@ -919,6 +929,7 @@
         SATURN_RINGS,
         JUPITER_MOONS_META,
         SATURN_MOONS_META,
+        getDefaultGrsLonSys2,
         computeJupiterState,
         computeSaturnState,
         scanJupiterEvents,
