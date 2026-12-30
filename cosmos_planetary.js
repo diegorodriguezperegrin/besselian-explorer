@@ -62,14 +62,14 @@
         { id: 'callisto', name: 'Calisto',   short: 'IV',  rFrac: 0.0337, color: '#94a3b8', albedo: 0.22 }
     ];
 
-    // Lunas principales de Saturno (semieje en R_S, período sidéreo en días, longitud media J2000 en °)
-    // Calibradas con épocas de referencia J2000 (JD 2451545.0)
+    // Lunas principales de Saturno: semieje en R_S y parámetros síncronos IAU WGCCRE (J2000, JD 2451545.0)
+    // w0 (°), w1 (°/día): meridiano primo W = w0 + w1*d orientado hacia Saturno → ángulo orbital φ = W + 180°
     const SATURN_MOONS_META = [
-        { id: 'enceladus', name: 'Encélado', aRs: 3.946,  period: 1.370218,   L0: 291.5, rFrac: 0.012, color: '#f8fafc', mag: 11.7 },
-        { id: 'tethys',    name: 'Tetis',    aRs: 4.884,  period: 1.887802,   L0: 142.3, rFrac: 0.016, color: '#e2e8f0', mag: 10.2 },
-        { id: 'dione',     name: 'Dione',    aRs: 6.256,  period: 2.736915,   L0: 24.8,  rFrac: 0.017, color: '#e2e8f0', mag: 10.4 },
-        { id: 'rhea',      name: 'Rea',      aRs: 8.736,  period: 4.518212,   L0: 312.0, rFrac: 0.020, color: '#cbd5e1', mag: 9.7  },
-        { id: 'titan',     name: 'Titán',    aRs: 20.267, period: 15.945421,  L0: 163.8, rFrac: 0.044, color: '#f59e0b', mag: 8.4  }
+        { id: 'enceladus', name: 'Encélado', aRs: 3.946,  period: 1.370218,   w0: 6.32,     w1: 262.7318996, rFrac: 0.012, color: '#f8fafc', mag: 11.7 },
+        { id: 'tethys',    name: 'Tetis',    aRs: 4.884,  period: 1.887802,   w0: 8.95,     w1: 190.6979085, rFrac: 0.016, color: '#e2e8f0', mag: 10.2 },
+        { id: 'dione',     name: 'Dione',    aRs: 6.256,  period: 2.736915,   w0: 357.6,    w1: 131.5349316, rFrac: 0.017, color: '#e2e8f0', mag: 10.4 },
+        { id: 'rhea',      name: 'Rea',      aRs: 8.736,  period: 4.518212,   w0: 235.16,   w1: 79.6900478,  rFrac: 0.020, color: '#cbd5e1', mag: 9.7  },
+        { id: 'titan',     name: 'Titán',    aRs: 20.267, period: 15.945421,  w0: 186.5855, w1: 22.5769768,  rFrac: 0.044, color: '#f59e0b', mag: 8.4  }
     ];
 
     function norm360(d) {
@@ -440,15 +440,38 @@
         const phaseRad = Math.acos(Math.max(-1, Math.min(1, (r * r + delta * delta - R * R) / (2 * r * delta))));
         const elongSign = Math.sin((helio.l - earth.l) * RAD) >= 0 ? 1 : -1;
 
-        // Posición de las lunas principales en el plano de los anillos
+        // Posición 3D exacta de las 5 lunas principales en el plano ecuatorial de Saturno (IAU WGCCRE)
         const dCorr = (jd - geo.tau) - 2451545.0;
-        const sinBabs = Math.sin(B * RAD);
+        const a0R = (40.589 - 0.036 * T) * RAD;
+        const d0R = (83.537 - 0.004 * T) * RAD;
+        const Phat = [Math.cos(d0R) * Math.cos(a0R), Math.cos(d0R) * Math.sin(a0R), Math.sin(d0R)];
+        const Qhat = [-Math.sin(a0R), Math.cos(a0R), 0];
+        const Rhat = [
+            Phat[1] * Qhat[2] - Phat[2] * Qhat[1],
+            Phat[2] * Qhat[0] - Phat[0] * Qhat[2],
+            Phat[0] * Qhat[1] - Phat[1] * Qhat[0]
+        ];
+        const raR = ra * RAD, decR = dec * RAD;
+        const Shat = [Math.cos(decR) * Math.cos(raR), Math.cos(decR) * Math.sin(raR), Math.sin(decR)];
+        const pDotS = Phat[0] * Shat[0] + Phat[1] * Shat[1] + Phat[2] * Shat[2];
+        const nRaw = [Phat[0] - pDotS * Shat[0], Phat[1] - pDotS * Shat[1], Phat[2] - pDotS * Shat[2]];
+        const nLen = Math.hypot(nRaw[0], nRaw[1], nRaw[2]) || 1;
+        const Nsat = [nRaw[0] / nLen, nRaw[1] / nLen, nRaw[2] / nLen];
+        const Wsat = [
+            Shat[1] * Nsat[2] - Shat[2] * Nsat[1],
+            Shat[2] * Nsat[0] - Shat[0] * Nsat[2],
+            Shat[0] * Nsat[1] - Shat[1] * Nsat[0]
+        ];
+
         const moons = SATURN_MOONS_META.map(meta => {
-            const L = norm360(meta.L0 + (360 / meta.period) * dCorr);
-            const uRad = norm360(L - omegaRingDeg) * RAD;
-            const x = meta.aRs * Math.sin(uRad);
-            const z = meta.aRs * Math.cos(uRad);
-            const y = -meta.aRs * Math.cos(uRad) * sinBabs;
+            const phi = norm360(meta.w0 + meta.w1 * dCorr + 180) * RAD;
+            const cPhi = Math.cos(phi), sPhi = Math.sin(phi);
+            const mx = meta.aRs * (cPhi * Qhat[0] + sPhi * Rhat[0]);
+            const my = meta.aRs * (cPhi * Qhat[1] + sPhi * Rhat[1]);
+            const mz = meta.aRs * (cPhi * Qhat[2] + sPhi * Rhat[2]);
+            const x = mx * Wsat[0] + my * Wsat[1] + mz * Wsat[2];
+            const y = mx * Nsat[0] + my * Nsat[1] + mz * Nsat[2];
+            const z = -(mx * Shat[0] + my * Shat[1] + mz * Shat[2]);
             const inDisc = isInsideOblateDisc(x, y, SATURN_OBLATENESS);
             return {
                 id: meta.id,
