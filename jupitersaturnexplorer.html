@@ -571,6 +571,7 @@
 
         /* En modo móvil, el reproductor es ligeramente más compacto y la búsqueda cabe */
         @media (max-width: 900px) {
+            .top-nav-bar { z-index: 1350; }
             .jse-sky-chip { display: none; }
             .player-dock-live-control {
                 position: static;
@@ -1109,8 +1110,118 @@
         function moonLabel(id, fallback) { return (MOON_NAMES[currentLang] && MOON_NAMES[currentLang][id]) || fallback; }
 
         // =========================================================================
-        // GESTIÓN DE PANELES COLAPSABLES (estilo SEE)
+        // GESTIÓN DE PANELES COLAPSABLES Y ARRASTRABLES (estilo SEE)
         // =========================================================================
+        let maxPanelZIndex = 1100;
+
+        function bringPanelToFront(panel) {
+            if (!panel) return;
+            maxPanelZIndex++;
+            panel.style.zIndex = maxPanelZIndex;
+        }
+
+        function resetPanelDefaultPosition(panelId) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            panel.classList.remove('is-user-dragged');
+            panel.style.left = '';
+            panel.style.top = '';
+            panel.style.right = '';
+            panel.style.bottom = '';
+            panel.style.margin = '';
+            panel.style.transform = '';
+            panel.style.zIndex = '';
+        }
+
+        function clampPanelToViewport(panel) {
+            if (!panel || !panel.classList.contains('is-user-dragged')) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const pw = panel.offsetWidth || 350;
+            const ph = panel.offsetHeight || 60;
+            const maxL = Math.max(10, w - pw - 10);
+            const maxT = Math.max(10, h - (panel.id === 'playback-dock' ? ph + 10 : 60));
+            const curL = parseFloat(panel.style.left);
+            const curT = parseFloat(panel.style.top);
+            if (Number.isFinite(curL)) panel.style.left = `${Math.max(10, Math.min(maxL, curL))}px`;
+            if (Number.isFinite(curT)) panel.style.top = `${Math.max(10, Math.min(maxT, curT))}px`;
+        }
+
+        function initDraggablePanels() {
+            const panels = [
+                document.getElementById('sidebar-panel'),
+                document.getElementById('settings-panel'),
+                document.getElementById('playback-dock')
+            ].filter(Boolean);
+
+            panels.forEach(panel => {
+                const header = panel.querySelector('.panel-header') || panel.querySelector('.playback-dock-top');
+                if (!header) return;
+
+                panel.addEventListener('pointerdown', () => bringPanelToFront(panel));
+
+                header.addEventListener('dblclick', (e) => {
+                    if (window.innerWidth <= 900 && panel.id !== 'playback-dock') return;
+                    if (e.target.closest('.panel-toggle, button, input, select, a')) return;
+                    resetPanelDefaultPosition(panel.id);
+                    updatePanelNavUI();
+                });
+
+                let isDragging = false;
+                let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+                header.addEventListener('pointerdown', (e) => {
+                    if (window.innerWidth <= 900 && panel.id !== 'playback-dock') return;
+                    if (e.target.closest('.panel-toggle, button, input, select, a')) return;
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+                    const rect = panel.getBoundingClientRect();
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startLeft = rect.left;
+                    startTop = rect.top;
+
+                    isDragging = true;
+                    document.body.classList.add('is-dragging-panel');
+                    panel.classList.add('is-user-dragged');
+                    header.classList.add('is-dragging');
+                    header.setPointerCapture(e.pointerId);
+                    bringPanelToFront(panel);
+
+                    panel.style.left = `${startLeft}px`;
+                    panel.style.top = `${startTop}px`;
+                    panel.style.right = 'auto';
+                    panel.style.bottom = 'auto';
+                    panel.style.transform = 'none';
+                    panel.style.margin = '0';
+                    e.preventDefault();
+                });
+
+                header.addEventListener('pointermove', (e) => {
+                    if (!isDragging) return;
+                    const pw = panel.offsetWidth || 350;
+                    const ph = panel.offsetHeight || 60;
+                    const maxL = Math.max(10, window.innerWidth - pw - 10);
+                    const maxT = Math.max(10, window.innerHeight - (panel.id === 'playback-dock' ? ph + 10 : 60));
+                    const newL = Math.max(10, Math.min(maxL, startLeft + (e.clientX - startX)));
+                    const newT = Math.max(10, Math.min(maxT, startTop + (e.clientY - startY)));
+                    panel.style.left = `${newL}px`;
+                    panel.style.top = `${newT}px`;
+                });
+
+                const endDrag = (e) => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    try { header.releasePointerCapture(e.pointerId); } catch (_) {}
+                    header.classList.remove('is-dragging');
+                    document.body.classList.remove('is-dragging-panel');
+                };
+
+                header.addEventListener('pointerup', endDrag);
+                header.addEventListener('pointercancel', endDrag);
+            });
+        }
+
         function updatePanelNavUI() {
             const side = document.getElementById('sidebar-panel');
             const set = document.getElementById('settings-panel');
@@ -1120,6 +1231,7 @@
             const sideOpen = side && !side.classList.contains('collapsed');
             const setOpen = set && !set.classList.contains('collapsed');
             const dockOpen = dock && !dock.classList.contains('collapsed');
+            const sideDragged = side && side.classList.contains('is-user-dragged');
 
             const bL = document.getElementById('btn-reopen-left');
             const bR = document.getElementById('btn-reopen-right');
@@ -1132,17 +1244,23 @@
             const isSmall = window.innerWidth <= 900;
             if (nav) {
                 nav.style.left = '15px';
-                if (sideOpen && !isSmall) {
-                    const anyOther = !setOpen || !dockOpen;
-                    if (anyOther) {
-                        side.style.maxHeight = `${Math.max(240, window.innerHeight - 30 - (nav.offsetHeight || 40) - 8)}px`;
+                if (!isSmall) {
+                    if (sideOpen && !sideDragged) {
+                        const anyOther = !setOpen || !dockOpen;
+                        if (anyOther) {
+                            side.style.maxHeight = `${Math.max(240, window.innerHeight - 30 - (nav.offsetHeight || 40) - 8)}px`;
+                        } else {
+                            side.style.maxHeight = '';
+                        }
+                        nav.style.top = `${side.offsetTop + side.offsetHeight + 8}px`;
                     } else {
-                        side.style.maxHeight = '';
+                        if (side && !sideDragged) side.style.maxHeight = '';
+                        nav.style.top = '15px';
                     }
-                    nav.style.top = `${side.offsetTop + side.offsetHeight + 8}px`;
                 } else {
                     if (side) side.style.maxHeight = '';
-                    nav.style.top = '15px';
+                    const activePanel = sideOpen ? side : (setOpen ? set : null);
+                    nav.style.top = activePanel ? `${activePanel.offsetTop + activePanel.offsetHeight + 8}px` : '15px';
                 }
             }
         }
@@ -1150,11 +1268,21 @@
             const el = document.getElementById('sidebar-panel');
             if (!el) return;
             const next = typeof open === 'boolean' ? open : el.classList.contains('collapsed');
-            if (next && window.innerWidth <= 900) {
-                const set = document.getElementById('settings-panel');
-                if (set) set.classList.add('collapsed');
+            if (next) {
+                resetPanelDefaultPosition('sidebar-panel');
+                if (window.innerWidth <= 900) {
+                    const set = document.getElementById('settings-panel');
+                    if (set) {
+                        set.classList.add('collapsed');
+                        resetPanelDefaultPosition('settings-panel');
+                    }
+                }
+                el.classList.remove('collapsed');
+                bringPanelToFront(el);
+            } else {
+                el.classList.add('collapsed');
+                resetPanelDefaultPosition('sidebar-panel');
             }
-            el.classList.toggle('collapsed', !next);
             updatePanelNavUI();
             renderAll();
         }
@@ -1162,11 +1290,21 @@
             const el = document.getElementById('settings-panel');
             if (!el) return;
             const next = typeof open === 'boolean' ? open : el.classList.contains('collapsed');
-            if (next && window.innerWidth <= 900) {
-                const side = document.getElementById('sidebar-panel');
-                if (side) side.classList.add('collapsed');
+            if (next) {
+                resetPanelDefaultPosition('settings-panel');
+                if (window.innerWidth <= 900) {
+                    const side = document.getElementById('sidebar-panel');
+                    if (side) {
+                        side.classList.add('collapsed');
+                        resetPanelDefaultPosition('sidebar-panel');
+                    }
+                }
+                el.classList.remove('collapsed');
+                bringPanelToFront(el);
+            } else {
+                el.classList.add('collapsed');
+                resetPanelDefaultPosition('settings-panel');
             }
-            el.classList.toggle('collapsed', !next);
             updatePanelNavUI();
             renderAll();
         }
@@ -1177,6 +1315,23 @@
             el.classList.toggle('collapsed', !next);
             updatePanelNavUI();
         }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth <= 900) {
+                const side = document.getElementById('sidebar-panel');
+                const set = document.getElementById('settings-panel');
+                resetPanelDefaultPosition('sidebar-panel');
+                resetPanelDefaultPosition('settings-panel');
+                if (side && set && !side.classList.contains('collapsed') && !set.classList.contains('collapsed')) {
+                    set.classList.add('collapsed');
+                }
+            } else {
+                clampPanelToViewport(document.getElementById('sidebar-panel'));
+                clampPanelToViewport(document.getElementById('settings-panel'));
+            }
+            clampPanelToViewport(document.getElementById('playback-dock'));
+            updatePanelNavUI();
+        });
 
         // =========================================================================
         // CONTROLES DE ESTADO, TIEMPO Y UBICACIÓN
@@ -2039,6 +2194,7 @@
             });
 
             bindCanvasInteractions();
+            initDraggablePanels();
 
             if (window.CosmosI18n) {
                 CosmosI18n.initDataI18n({
