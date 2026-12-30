@@ -32,6 +32,7 @@
   <script src="cosmos_i18n.js"></script>
   <script src="cosmos_fullscreen.js" defer></script>
   <script src="cosmos_ephemeris.js"></script>
+  <script src="observer_locations.js"></script>
   <script src="analema_engine.js?v=20261221_v7"></script>
 
   <style>
@@ -792,13 +793,80 @@
       width: min(calc(100vw - 24px), 360px);
     }
 
-    .location-pill-summary {
-      font-family: var(--font-mono);
-      font-size: 0.70rem;
-      color: var(--text-secondary);
-      padding-left: 4px;
-      border-left: 1px solid rgba(255, 255, 255, 0.14);
+    .loc-search-results {
+      max-height: 175px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: -2px -4px 0;
+    }
+
+    .loc-dropdown-item {
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.74rem;
+      line-height: 1.25;
+      transition: background 0.14s ease;
+    }
+
+    .loc-dropdown-item:hover {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .loc-didactic-sep {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ana-viz-loc {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .ana-viz-loc-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent-blue, #38bdf8);
+      line-height: 1.25;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ana-viz-loc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #f8fafc;
+    }
+
+    .ana-viz-loc-coords {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ana-viz-loc-tz {
+      font-weight: 600;
+      flex-shrink: 0;
     }
 
     .location-dropdown-card {
@@ -1158,19 +1226,20 @@
   <div id="location-top-container" class="floating-top-search-container is-collapsed" role="region" aria-label="Ubicación del observador">
     <div style="position: relative; width: 100%;">
       <div class="search-box-unified">
-        <button type="button" id="location-pill-toggle" class="search-pill-btn" onclick="expandLocationPanel()" data-i18n-title="locPillTitle" title="Cambiar ubicación, huso y modo horario">
+        <button type="button" id="location-pill-toggle" class="search-pill-btn" onclick="expandLocationPanel()" data-i18n-title="locPillTitle" title="Buscar ciudad, observatorio o coordenadas">
           <i class="fa-solid fa-location-dot pill-pin-icon" aria-hidden="true"></i>
-          <span id="location-pill-label" class="pill-label-text">Mataró</span>
-          <span id="location-pill-coords" class="location-pill-summary">41.5°N · 2.5°E</span>
+          <span id="location-pill-label" class="pill-label-text">Cosmos Mataró</span>
+          <i class="fa-solid fa-magnifying-glass pill-search-icon" aria-hidden="true"></i>
         </button>
 
         <div class="search-input-wrapper">
-          <i class="fa-solid fa-location-dot search-input-icon" aria-hidden="true"></i>
-          <span id="location-expanded-title" style="font-size: 0.78rem; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Mataró (41.5°N, 2.5°E)</span>
+          <i class="fa-solid fa-magnifying-glass search-input-icon" aria-hidden="true"></i>
+          <input type="text" id="loc-search-input" placeholder="Buscar ciudad u observatorio..." autocomplete="off">
         </div>
 
         <div class="search-actions-segmented-group" role="group" aria-label="Acciones rápidas de ubicación">
           <button type="button" class="search-action-segment-btn btn-observer-gps" id="btn-loc-gps" onclick="detectUserLocation()" data-i18n-title="gpsTitle" title="Detectar mi ubicación actual (GPS)" aria-label="GPS"><i class="fa-solid fa-location-crosshairs"></i></button>
+          <button type="button" class="search-action-segment-btn btn-obs-ge active" id="btn-loc-mataro" onclick="resetToCosmosMataro()" title="Cosmos Mataró" aria-label="Cosmos Mataró">CM</button>
         </div>
 
         <button type="button" id="location-close-btn" class="search-close-btn" onclick="collapseLocationPanel()" data-i18n-title="locCloseTitle" title="Plegar ubicación" aria-label="Plegar">
@@ -1178,54 +1247,57 @@
         </button>
       </div>
 
-      <!-- Tarjeta desplegable de ubicación -->
+      <!-- Tarjeta desplegable de ubicación: buscador estilo SEE + ajustes didácticos -->
       <div class="location-dropdown-card" id="location-dropdown-card">
-        <div class="loc-presets-row">
-          <button type="button" data-loc="mataro" class="loc-preset-btn preset-chip active" data-i18n="locMataro">Mataró</button>
-          <button type="button" data-loc="equator" class="loc-preset-btn preset-chip" data-i18n="locEquator">Ecuador</button>
-          <button type="button" data-loc="tropic" class="loc-preset-btn preset-chip" data-i18n="locTropic">Trópico</button>
-          <button type="button" data-loc="polar" class="loc-preset-btn preset-chip" data-i18n="locPolar">Polar 66.6°</button>
-          <button type="button" data-loc="buenosAires" class="loc-preset-btn preset-chip" data-i18n="locBA">B. Aires</button>
-        </div>
+        <div id="loc-search-results" class="loc-search-results"></div>
 
-        <div class="slider-row">
-          <div class="slider-row-head">
-            <label for="latSlider" data-i18n="lblLat">Latitud</label>
-            <strong id="latDisplay" class="accent-green">41.5° N</strong>
+        <div class="loc-didactic-sep">
+          <div class="loc-presets-row">
+            <button type="button" data-loc="equator" class="loc-preset-btn preset-chip" data-i18n="locEquator">Ecuador</button>
+            <button type="button" data-loc="tropic" class="loc-preset-btn preset-chip" data-i18n="locTropic">Trópico</button>
+            <button type="button" data-loc="polar" class="loc-preset-btn preset-chip" data-i18n="locPolar">Polar 66.6°</button>
+            <button type="button" data-loc="buenosAires" class="loc-preset-btn preset-chip" data-i18n="locBA">B. Aires</button>
           </div>
-          <input id="latSlider" type="range" min="-85" max="85" step="0.5" value="41.5" class="ana-slider">
-        </div>
 
-        <div class="loc-coords-grid">
           <div class="slider-row">
             <div class="slider-row-head">
-              <label for="lonSlider" data-i18n="lblLon">Longitud</label>
-              <strong id="lonDisplay">2.5° E</strong>
+              <label for="latSlider" data-i18n="lblLat">Latitud</label>
+              <strong id="latDisplay" class="accent-green">41.5° N</strong>
             </div>
-            <input id="lonSlider" type="range" min="-180" max="180" step="1" value="2" class="ana-slider">
+            <input id="latSlider" type="range" min="-85" max="85" step="0.5" value="41.5" class="ana-slider">
           </div>
-          <div class="slider-row">
-            <label for="tzSelect" style="font-size: 0.70rem; color: var(--text-secondary);" data-i18n="lblTz">Huso UTC</label>
-            <select id="tzSelect" class="loc-select">
-              <option value="-12">UTC−12</option><option value="-11">UTC−11</option><option value="-10">UTC−10</option>
-              <option value="-9">UTC−9</option><option value="-8">UTC−8</option><option value="-7">UTC−7</option>
-              <option value="-6">UTC−6</option><option value="-5">UTC−5</option><option value="-4">UTC−4</option>
-              <option value="-3">UTC−3</option><option value="-2">UTC−2</option><option value="-1">UTC−1</option>
-              <option value="0">UTC+0</option><option value="1" selected>UTC+1</option><option value="2">UTC+2</option>
-              <option value="3">UTC+3</option><option value="4">UTC+4</option><option value="5">UTC+5</option>
-              <option value="6">UTC+6</option><option value="7">UTC+7</option><option value="8">UTC+8</option>
-              <option value="9">UTC+9</option><option value="10">UTC+10</option><option value="11">UTC+11</option>
-              <option value="12">UTC+12</option><option value="13">UTC+13</option><option value="14">UTC+14</option>
-            </select>
+
+          <div class="loc-coords-grid">
+            <div class="slider-row">
+              <div class="slider-row-head">
+                <label for="lonSlider" data-i18n="lblLon">Longitud</label>
+                <strong id="lonDisplay">2.5° E</strong>
+              </div>
+              <input id="lonSlider" type="range" min="-180" max="180" step="1" value="2" class="ana-slider">
+            </div>
+            <div class="slider-row">
+              <label for="tzSelect" style="font-size: 0.70rem; color: var(--text-secondary);" data-i18n="lblTz">Huso UTC</label>
+              <select id="tzSelect" class="loc-select">
+                <option value="-12">UTC−12</option><option value="-11">UTC−11</option><option value="-10">UTC−10</option>
+                <option value="-9">UTC−9</option><option value="-8">UTC−8</option><option value="-7">UTC−7</option>
+                <option value="-6">UTC−6</option><option value="-5">UTC−5</option><option value="-4">UTC−4</option>
+                <option value="-3">UTC−3</option><option value="-2">UTC−2</option><option value="-1">UTC−1</option>
+                <option value="0">UTC+0</option><option value="1" selected>UTC+1</option><option value="2">UTC+2</option>
+                <option value="3">UTC+3</option><option value="4">UTC+4</option><option value="5">UTC+5</option>
+                <option value="6">UTC+6</option><option value="7">UTC+7</option><option value="8">UTC+8</option>
+                <option value="9">UTC+9</option><option value="10">UTC+10</option><option value="11">UTC+11</option>
+                <option value="12">UTC+12</option><option value="13">UTC+13</option><option value="14">UTC+14</option>
+              </select>
+            </div>
           </div>
-        </div>
 
-        <div class="time-mode-switch" role="group" aria-label="Modo horario">
-          <button type="button" id="btnTimeMean" class="time-mode-btn active" data-i18n="timeModeMean">Hora Solar Media</button>
-          <button type="button" id="btnTimeCivil" class="time-mode-btn" data-i18n="timeModeCivil">Hora Civil (Huso)</button>
-        </div>
+          <div class="time-mode-switch" role="group" aria-label="Modo horario">
+            <button type="button" id="btnTimeMean" class="time-mode-btn active" data-i18n="timeModeMean">Hora Solar Media</button>
+            <button type="button" id="btnTimeCivil" class="time-mode-btn" data-i18n="timeModeCivil">Hora Civil (Huso)</button>
+          </div>
 
-        <div id="civilOffsetNote" class="civil-offset-note"></div>
+          <div id="civilOffsetNote" class="civil-offset-note"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1424,6 +1496,18 @@
         <i class="fa-solid fa-book-open guide-icon" aria-hidden="true"></i>
         <span data-i18n="btnPhysics">Guía Física</span>
       </button>
+    </div>
+
+    <!-- Ubicación y coordenadas geográficas (estilo SEE) -->
+    <div class="ana-viz-loc" id="ana-viz-loc">
+      <div class="ana-viz-loc-name" id="ana-viz-loc-name" title="Cosmos Mataró">Cosmos Mataró</div>
+      <div class="ana-viz-loc-row">
+        <span class="ana-viz-loc-coords">
+          <i class="fa-solid fa-location-crosshairs" style="color: var(--accent-blue, #38bdf8); font-size: 0.70rem;" aria-hidden="true"></i>
+          <span id="ana-viz-loc-coords">41.54° N · 2.45° E</span>
+        </span>
+        <span class="ana-viz-loc-tz" id="ana-viz-loc-tz">UTC+1</span>
+      </div>
     </div>
 
     <!-- Sección: Vista 3D y Capas -->
@@ -2469,9 +2553,18 @@
 
     function expandLocationPanel() {
       document.getElementById('location-top-container').classList.remove('is-collapsed');
+      const inp = document.getElementById('loc-search-input');
+      if (inp) {
+        inp.value = '';
+        setTimeout(() => inp.focus(), 40);
+      }
+      renderLocDropdown('');
     }
 
     function collapseLocationPanel() {
+      clearTimeout(_locSearchTimer);
+      if (_locSearchAbort) { _locSearchAbort.abort(); _locSearchAbort = null; }
+      _locSearchSeq++;
       document.getElementById('location-top-container').classList.add('is-collapsed');
     }
 
@@ -5629,29 +5722,184 @@
     document.getElementById('oblSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.obliquityDeg = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
     document.getElementById('periSlider').addEventListener('input', (e) => { state.activeOrbitPreset = ''; state.sunPerihelionLonDeg = parseFloat(e.target.value); annualCacheKey = ''; diurnalCacheKey = ''; syncOrbitUI(); syncModeUI(); updateScene(); });
 
+    let _locSearchSeq = 0, _locSearchTimer = null, _locSearchAbort = null, _locTzSeq = 0;
+
+    function computeUtcOffsetHours(tzName, lonDeg) {
+      if (tzName && typeof Intl !== 'undefined') {
+        try {
+          const part = new Intl.DateTimeFormat('en-US', { timeZone: tzName, timeZoneName: 'shortOffset' })
+            .formatToParts(new Date()).find(x => x.type === 'timeZoneName');
+          if (part && part.value) {
+            const m = part.value.match(/GMT([+-])(\d+)(?::(\d+))?/i);
+            if (m) {
+              const sign = m[1] === '-' ? -1 : 1;
+              const hrs = parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0);
+              return AE.clamp(Math.round(sign * hrs), -12, 14);
+            }
+            if (/^GMT$/i.test(part.value)) return 0;
+          }
+        } catch (_) {}
+      }
+      return AE.clamp(Math.round(lonDeg / 15), -12, 14);
+    }
+
     function getLocationName() {
+      if (state.locCustomName) return state.locCustomName;
       const map = { mataro: 'locMataro', equator: 'locEquator', tropic: 'locTropic', polar: 'locPolar', buenosAires: 'locBA' };
       return map[state.activeLocPreset] ? t(map[state.activeLocPreset]) : t('locCustom');
     }
 
+    function getShortPillLocationName(fullName) {
+      if (window.CosmosEphemeris && typeof CosmosEphemeris.getShortCityName === 'function') {
+        const short = CosmosEphemeris.getShortCityName({ name: fullName });
+        return short.length > 22 ? short.slice(0, 20) + '…' : short;
+      }
+      return fullName.length > 22 ? fullName.slice(0, 20) + '…' : fullName;
+    }
+
     function syncLocationUI() {
-      const latTxt = `${Math.abs(state.latDeg).toFixed(1)}°${state.latDeg >= 0 ? 'N' : 'S'}`;
       const lonDir = state.lonDeg >= 0 ? 'E' : (currentLang === 'en' ? 'W' : 'O');
-      const lonTxt = `${Math.abs(state.lonDeg).toFixed(1)}°${lonDir}`;
       const locName = getLocationName();
+      const shortName = getShortPillLocationName(locName);
+      const coordsTxt = (window.CosmosEphemeris && typeof CosmosEphemeris.formatObserverCoords === 'function')
+        ? CosmosEphemeris.formatObserverCoords(state.latDeg, state.lonDeg, { style: 'decimal', elev: state.locElev, lang: currentLang })
+        : `${Math.abs(state.latDeg).toFixed(2)}° ${state.latDeg >= 0 ? 'N' : 'S'} · ${Math.abs(state.lonDeg).toFixed(2)}° ${lonDir}`;
+      const tzTxt = `UTC${state.tzOffsetHours >= 0 ? '+' : '−'}${Math.abs(state.tzOffsetHours)}`;
 
       document.getElementById('latSlider').value = state.latDeg;
       document.getElementById('lonSlider').value = state.lonDeg;
       document.getElementById('tzSelect').value = String(state.tzOffsetHours);
       document.getElementById('latDisplay').textContent = `${Math.abs(state.latDeg).toFixed(1)}° ${state.latDeg >= 0 ? 'N' : 'S'}`;
       document.getElementById('lonDisplay').textContent = `${Math.abs(state.lonDeg).toFixed(1)}° ${lonDir}`;
-      document.getElementById('location-pill-label').textContent = locName;
-      document.getElementById('location-pill-coords').textContent = `${latTxt} · ${lonTxt}`;
-      document.getElementById('location-expanded-title').textContent = `${locName} (${latTxt}, ${lonTxt})`;
+
+      const pillLbl = document.getElementById('location-pill-label');
+      if (pillLbl) pillLbl.textContent = shortName;
+      const pillBtn = document.getElementById('location-pill-toggle');
+      if (pillBtn) pillBtn.title = locName;
+
+      const vizName = document.getElementById('ana-viz-loc-name');
+      if (vizName) { vizName.textContent = locName; vizName.title = locName; }
+      const vizCoords = document.getElementById('ana-viz-loc-coords');
+      if (vizCoords) vizCoords.textContent = coordsTxt;
+      const vizTz = document.getElementById('ana-viz-loc-tz');
+      if (vizTz) vizTz.textContent = tzTxt;
+
+      const cmBtn = document.getElementById('btn-loc-mataro');
+      if (cmBtn) cmBtn.classList.toggle('active', state.activeLocPreset === 'mataro' || locName.includes('Cosmos Mataró'));
+
+      const searchInp = document.getElementById('loc-search-input');
+      if (searchInp) {
+        searchInp.placeholder = currentLang === 'ca'
+          ? 'Cercar ciutat o observatori...'
+          : (currentLang === 'en' ? 'Search city or observatory...' : 'Buscar ciudad u observatorio...');
+      }
 
       document.querySelectorAll('.loc-preset-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.loc === state.activeLocPreset);
       });
+    }
+
+    function applySelectedLocation(lat, lon, titleText, elevVal, tzVal, persist = true) {
+      const isMataro = String(titleText || '').includes('Cosmos Mataró');
+      const cleanName = isMataro ? 'Cosmos Mataró' : (titleText || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`);
+      const resolvedTz = typeof resolveObserverTimeZone === 'function' ? resolveObserverTimeZone(lat, lon, tzVal) : (tzVal || null);
+      state.activeLocPreset = isMataro ? 'mataro' : '';
+      state.locCustomName = cleanName;
+      state.locElev = (elevVal != null && isFinite(elevVal)) ? Math.round(elevVal) : undefined;
+      state.latDeg = AE.clamp(Number(lat), -85, 85);
+      state.lonDeg = AE.clamp(Number(lon), -180, 180);
+      state.tzOffsetHours = computeUtcOffsetHours(resolvedTz, state.lonDeg);
+      if (persist && window.CosmosEphemeris && typeof CosmosEphemeris.saveObserverLocation === 'function') {
+        CosmosEphemeris.saveObserverLocation({
+          name: cleanName, lat: state.latDeg, lon: state.lonDeg,
+          elev: state.locElev, tz: resolvedTz || 'UTC', isDefault: isMataro
+        }, 'skycal_location');
+      }
+      if (state.isLive) syncToLiveNow();
+      syncLocationUI();
+      updateScene();
+
+      const seq = ++_locTzSeq;
+      if (!tzVal && typeof fetchTimeZoneForCoords === 'function') {
+        fetchTimeZoneForCoords(state.latDeg, state.lonDeg).then((tz) => {
+          if (seq !== _locTzSeq || !tz) return;
+          state.tzOffsetHours = computeUtcOffsetHours(tz, state.lonDeg);
+          if (persist && window.CosmosEphemeris && typeof CosmosEphemeris.saveObserverLocation === 'function') {
+            CosmosEphemeris.saveObserverLocation({
+              name: cleanName, lat: state.latDeg, lon: state.lonDeg,
+              elev: state.locElev, tz, isDefault: isMataro
+            }, 'skycal_location');
+          }
+          if (state.isLive) syncToLiveNow();
+          syncLocationUI();
+          updateScene();
+        }).catch(() => {});
+      }
+    }
+
+    function resetToCosmosMataro() {
+      const def = (typeof OBSERVER_LOCATIONS_CATALOG !== 'undefined' && OBSERVER_LOCATIONS_CATALOG[0])
+        ? OBSERVER_LOCATIONS_CATALOG[0]
+        : { name: 'Cosmos Mataró', lat: 41.54, lon: 2.45, elev: 28, tz: 'Europe/Madrid' };
+      applySelectedLocation(def.lat, def.lon, def.name, def.elev, def.tz, true);
+      collapseLocationPanel();
+    }
+
+    function renderLocDropdown(q) {
+      const dd = document.getElementById('loc-search-results');
+      if (!dd || typeof renderLocationSearchResults !== 'function') return;
+      const query = (q || '').trim();
+      clearTimeout(_locSearchTimer);
+      if (_locSearchAbort) { _locSearchAbort.abort(); _locSearchAbort = null; }
+      const seq = ++_locSearchSeq;
+      const opts = {
+        itemClassName: 'loc-dropdown-item',
+        titleColor: 'var(--text-primary, #f8fafc)',
+        subtitleColor: 'var(--text-secondary, #94a3b8)',
+        presetSubtitleColor: 'var(--accent-blue, #38bdf8)',
+        presetBg: 'rgba(56, 189, 248, 0.10)',
+        onSelect: (lat, lon, titleText, elevVal, tzVal) => {
+          applySelectedLocation(lat, lon, titleText, elevVal, tzVal, true);
+          collapseLocationPanel();
+        }
+      };
+      if (!query) {
+        const list = typeof OBSERVER_LOCATIONS_CATALOG !== 'undefined' ? OBSERVER_LOCATIONS_CATALOG.slice(0, 12) : [];
+        renderLocationSearchResults(dd, { ...opts, matchedPresets: list, features: [], originalQuery: '', isLoading: false });
+        return;
+      }
+      const coords = typeof parseCoordinatesInput === 'function' ? parseCoordinatesInput(query) : null;
+      if (coords) {
+        const lbl = `${coords.lat.toFixed(4)}°, ${coords.lon.toFixed(4)}°`;
+        dd.textContent = '';
+        const div = document.createElement('div');
+        div.className = 'loc-dropdown-item';
+        div.textContent = `📍 ${lbl}`;
+        div.onclick = () => {
+          applySelectedLocation(coords.lat, coords.lon, lbl, null, null, true);
+          collapseLocationPanel();
+        };
+        dd.appendChild(div);
+        return;
+      }
+      const matched = typeof matchObserverPresets === 'function' ? matchObserverPresets(query, 6) : [];
+      const canOnline = query.length >= 2 && navigator.onLine && typeof searchLocationsFast === 'function';
+      renderLocationSearchResults(dd, { ...opts, matchedPresets: matched, features: [], originalQuery: query, isLoading: canOnline });
+      if (!canOnline) return;
+      _locSearchTimer = setTimeout(async () => {
+        const ctrl = new AbortController();
+        _locSearchAbort = ctrl;
+        try {
+          const feats = await searchLocationsFast(query, { lat: state.latDeg, lng: state.lonDeg }, ctrl.signal);
+          if (seq !== _locSearchSeq || ctrl.signal.aborted) return;
+          renderLocationSearchResults(dd, { ...opts, matchedPresets: matched, features: feats || [], originalQuery: query, isLoading: false });
+        } catch (_) {}
+      }, 280);
+    }
+
+    const locSearchInputEl = document.getElementById('loc-search-input');
+    if (locSearchInputEl) {
+      locSearchInputEl.addEventListener('input', (e) => renderLocDropdown(e.target.value));
     }
 
     document.querySelectorAll('.loc-preset-btn').forEach(btn => {
@@ -5659,6 +5907,8 @@
         const loc = AE.LOCATION_PRESETS[btn.dataset.loc];
         if (!loc) return;
         state.activeLocPreset = loc.id;
+        state.locCustomName = '';
+        state.locElev = undefined;
         state.latDeg = loc.lat;
         state.lonDeg = loc.lon;
         state.tzOffsetHours = loc.tz;
@@ -5668,22 +5918,32 @@
       });
     });
 
-    document.getElementById('latSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.latDeg = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
-    document.getElementById('lonSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.lonDeg = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
+    document.getElementById('latSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.locCustomName = ''; state.locElev = undefined; state.latDeg = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
+    document.getElementById('lonSlider').addEventListener('input', (e) => { state.activeLocPreset = ''; state.locCustomName = ''; state.locElev = undefined; state.lonDeg = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
     document.getElementById('tzSelect').addEventListener('change', (e) => { state.activeLocPreset = ''; state.tzOffsetHours = parseFloat(e.target.value); if (state.isLive) syncToLiveNow(); syncLocationUI(); updateScene(); });
 
     function detectUserLocation() {
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition((pos) => {
-        state.activeLocPreset = '';
-        state.latDeg = Math.round(pos.coords.latitude * 2) / 2;
-        state.lonDeg = Math.round(pos.coords.longitude);
-        state.tzOffsetHours = AE.clamp(Math.round(pos.coords.longitude / 15), -12, 14);
-        if (state.isLive) syncToLiveNow();
-        syncLocationUI();
-        updateScene();
+        applySelectedLocation(pos.coords.latitude, pos.coords.longitude, 'GPS', pos.coords.altitude, null, true);
+        collapseLocationPanel();
       }, () => {});
     }
+
+    // Cargar ubicación compartida inicial (skycal_location) si existe
+    (function initSharedLocation() {
+      if (window.CosmosEphemeris && typeof CosmosEphemeris.loadObserverLocation === 'function') {
+        const saved = CosmosEphemeris.loadObserverLocation('skycal_location');
+        if (saved && isFinite(saved.lat) && isFinite(saved.lon)) {
+          state.activeLocPreset = saved.isDefault ? 'mataro' : '';
+          state.locCustomName = saved.name || '';
+          state.locElev = (saved.elev != null && isFinite(saved.elev)) ? Math.round(saved.elev) : undefined;
+          state.latDeg = AE.clamp(saved.lat, -85, 85);
+          state.lonDeg = AE.clamp(saved.lon, -180, 180);
+          state.tzOffsetHours = computeUtcOffsetHours(saved.tz, state.lonDeg);
+        }
+      }
+    })();
 
     // Cerrar popover de ubicación al hacer clic fuera
     document.addEventListener('pointerdown', (e) => {
