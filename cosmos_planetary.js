@@ -683,8 +683,9 @@
     function drawSaturnRingHalfThumb(ctx, cx, cy, rx, sinB, frontHalf, st) {
         const rings = st.rings || SATURN_RINGS;
         const absSin = Math.max(0.03, Math.abs(sinB));
-        const startA = frontHalf ? 0 : Math.PI;
-        const endA = frontHalf ? Math.PI : Math.PI * 2;
+        const frontStart = sinB < 0 ? Math.PI : 0;
+        const startA = frontHalf ? frontStart : ((frontStart + Math.PI) % (Math.PI * 2));
+        const endA = startA + Math.PI;
         const bands = [
             { rIn: rings.aInner, rOut: rings.aOuter, color: 'rgba(216, 200, 170, 0.62)' },
             { rIn: rings.bInner, rOut: rings.bOuter, color: 'rgba(239, 224, 192, 0.88)' },
@@ -899,7 +900,8 @@
             ctx.beginPath();
             const outerX = rx * SATURN_RINGS.aOuter;
             const outerY = outerX * Math.max(0.03, Math.abs(sinB));
-            ctx.ellipse(cx, cy, outerX, outerY, 0, Math.PI, Math.PI * 2);
+            const backStart = sinB < 0 ? 0 : Math.PI;
+            ctx.ellipse(cx, cy, outerX, outerY, 0, backStart, backStart + Math.PI);
             ctx.clip();
             const shSide = st.elongSign >= 0 ? 1 : -1;
             ctx.fillStyle = 'rgba(3, 5, 12, 0.72)';

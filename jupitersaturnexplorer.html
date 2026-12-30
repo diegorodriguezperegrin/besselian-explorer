@@ -841,7 +841,7 @@
     <script src="observer_locations.js?v=20261225_v1"></script>
     <script src="cosmos_ephemeris.js?v=20261225_v3"></script>
     <script src="cosmos_weather.js?v=20261225_v1"></script>
-    <script src="cosmos_planetary.js?v=20261230_v1"></script>
+    <script src="cosmos_planetary.js?v=20261230_v2"></script>
     <script>
         const I18N = {
             es: {
@@ -1875,7 +1875,9 @@
             const absSinB = Math.max(0.015, Math.abs(sinB));
             const r = st.rings;
 
-            const frontStart = sinB < 0 ? 0 : Math.PI;
+            // En Canvas (Y hacia abajo): 0..π es el arco inferior (Sur) y π..2π el superior (Norte).
+            // Si B < 0 vemos la cara Sur de los anillos → la mitad delantera pasa por el hemisferio Norte (arriba: π..2π).
+            const frontStart = sinB < 0 ? Math.PI : 0;
             const frontEnd = frontStart + Math.PI;
             const startA = isFront ? frontStart : (frontEnd % (Math.PI * 2));
             const endA = startA + Math.PI;
