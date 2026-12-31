@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
     <script src="cosmos_theme_toggle.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
+    <script src="astro_catalog.js?v=20261231_v1" defer></script>
     <style>
         :root {
             --bg-deep: var(--cosmos-bg-space, #050811);
@@ -368,6 +369,62 @@
         :root[data-theme="light"] .meta-chip {
             background: rgba(255, 255, 255, 0.75);
         }
+        .objects-panel {
+            margin-top: 0.75rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+        }
+        .objects-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+            margin-bottom: 0.45rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .objects-status {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .objects-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+        .obj-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            padding: 0.16rem 0.5rem;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.71rem;
+            text-decoration: none;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .obj-chip:hover {
+            border-color: var(--primary);
+            background: rgba(56, 189, 248, 0.14);
+        }
+        .obj-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        :root[data-theme="light"] .obj-chip {
+            background: rgba(255, 255, 255, 0.78);
+        }
         .stat-box {
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
@@ -609,6 +666,8 @@
                     <h2 class="section-heading" style="margin-bottom:0;"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> <span data-i18n="secResult">Resultado astrométrico</span></h2>
                     <div class="overlay-toggles">
                         <button type="button" class="ctrl-btn active" id="btn-ov-grid" onclick="toggleOverlay('grid')" data-i18n="ovGrid">Rejilla AR/Dec</button>
+                        <button type="button" class="ctrl-btn active" id="btn-ov-dso" onclick="toggleOverlay('dso')" data-i18n="ovDso">Objetos DSO</button>
+                        <button type="button" class="ctrl-btn active" id="btn-ov-stars" onclick="toggleOverlay('stars')" data-i18n="ovStars">Estrellas</button>
                     </div>
                 </div>
 
@@ -641,6 +700,14 @@
                         <i class="fa-regular fa-copy" aria-hidden="true"></i>
                         <span id="copy-label" data-i18n="btnCopy">Copiar coordenadas</span>
                     </button>
+                </div>
+
+                <div class="objects-panel" id="objects-panel" style="display:none;">
+                    <div class="objects-head">
+                        <span><i class="fa-solid fa-sparkles" aria-hidden="true"></i> <span data-i18n="objTitle">Objetos identificados en el campo</span> (<span id="objects-count">0</span>)</span>
+                        <span class="objects-status" id="objects-status"></span>
+                    </div>
+                    <div class="objects-list" id="objects-list"></div>
                 </div>
             </section>
         </main>
@@ -709,6 +776,13 @@
                 btnSolve: "Resolver campo",
                 secResult: "Resultado astrométrico",
                 ovGrid: "Rejilla AR/Dec",
+                ovDso: "Objetos DSO",
+                ovStars: "Estrellas",
+                objTitle: "Objetos identificados en el campo",
+                objSimbadLoading: "Consultando SIMBAD...",
+                objSimbadOk: "SIMBAD ✓",
+                objSimbadLocal: "Catálogo local",
+                objNone: "No se han encontrado objetos catalogados en este campo.",
                 badgeNoImage: "Sin imagen",
                 badgePending: "Pendiente de resolver",
                 badgeSolved: "Resuelto",
@@ -765,6 +839,13 @@
                 btnSolve: "Resoldre camp",
                 secResult: "Resultat astromètric",
                 ovGrid: "Graella AR/Dec",
+                ovDso: "Objectes DSO",
+                ovStars: "Estels",
+                objTitle: "Objectes identificats al camp",
+                objSimbadLoading: "Consultant SIMBAD...",
+                objSimbadOk: "SIMBAD ✓",
+                objSimbadLocal: "Catàleg local",
+                objNone: "No s'han trobat objectes catalogats en aquest camp.",
                 badgeNoImage: "Sense imatge",
                 badgePending: "Pendent de resoldre",
                 badgeSolved: "Resolt",
@@ -821,6 +902,13 @@
                 btnSolve: "Solve Field",
                 secResult: "Astrometric Result",
                 ovGrid: "RA/Dec Grid",
+                ovDso: "DSO Objects",
+                ovStars: "Stars",
+                objTitle: "Identified objects in field",
+                objSimbadLoading: "Querying SIMBAD...",
+                objSimbadOk: "SIMBAD ✓",
+                objSimbadLocal: "Local catalog",
+                objNone: "No cataloged objects found in this field.",
                 badgeNoImage: "No image",
                 badgePending: "Pending solve",
                 badgeSolved: "Solved",
@@ -866,7 +954,10 @@
         let selectedFileMeta = null;
         let currentImage = null;
         let currentSolution = null;
-        const overlays = { grid: true };
+        let fieldObjects = [];
+        let simbadStatusKey = '';
+        let simbadReqSeq = 0;
+        const overlays = { grid: true, dso: true, stars: true };
         let pollTimer = null;
 
         function t(k) { return (I18N[currentLang] && I18N[currentLang][k] !== undefined) ? I18N[currentLang][k] : (I18N.es[k] || k); }
@@ -946,7 +1037,8 @@
 
         function toggleOverlay(key) {
             overlays[key] = !overlays[key];
-            const btn = document.getElementById('btn-ov-grid');
+            const btnMap = { grid: 'btn-ov-grid', dso: 'btn-ov-dso', stars: 'btn-ov-stars' };
+            const btn = document.getElementById(btnMap[key]);
             if (btn) btn.classList.toggle('active', overlays[key]);
             renderViewer();
         }
@@ -1200,6 +1292,9 @@
 
         function clearResultsUI() {
             currentSolution = null;
+            fieldObjects = [];
+            simbadStatusKey = '';
+            simbadReqSeq++;
             ['res-ra', 'res-dec', 'res-scale', 'res-fov', 'res-rot', 'res-engine'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.textContent = '—';
@@ -1210,6 +1305,194 @@
             if (planiBtn) { planiBtn.href = 'planisferio.html'; planiBtn.classList.add('is-disabled'); planiBtn.setAttribute('aria-disabled', 'true'); }
             const copyBtn = document.getElementById('btn-copy-coords');
             if (copyBtn) copyBtn.disabled = true;
+            renderObjectsList();
+        }
+
+        const GREEK_MAP = {
+            alf: 'α', bet: 'β', gam: 'γ', del: 'δ', eps: 'ε', zet: 'ζ', eta: 'η', tet: 'θ',
+            iot: 'ι', kap: 'κ', lam: 'λ', mu: 'μ', nu: 'ν', ksi: 'ξ', omi: 'ο', pi: 'π',
+            rho: 'ρ', sig: 'σ', tau: 'τ', ups: 'υ', phi: 'φ', chi: 'χ', psi: 'ψ', ome: 'ω'
+        };
+
+        function cleanSimbadId(raw) {
+            let s = String(raw || '').replace(/\s+/g, ' ').trim();
+            if (s.startsWith('* ')) {
+                s = s.slice(2).trim();
+                const parts = s.split(' ');
+                const base = parts[0].replace(/\d+$/, '').toLowerCase();
+                if (GREEK_MAP[base]) {
+                    parts[0] = GREEK_MAP[base] + parts[0].slice(base.length).replace(/^0+/, '');
+                    s = parts.join(' ');
+                }
+            }
+            return s.replace(/^M\s+(\d+)/, 'M$1');
+        }
+
+        function classifySimbadType(otype, cleanId) {
+            const ot = String(otype || '');
+            if (['G', 'GiG', 'GiC', 'BiC', 'IG', 'PaG', 'GrG', 'ClG', 'AGN', 'Sy1', 'Sy2', 'QSO', 'LIN', 'LSB'].includes(ot)) return 'gal';
+            if (['PN', 'PN?'].includes(ot)) return 'pn';
+            if (['GlC', 'Gl?'].includes(ot)) return 'gc';
+            if (['OpC', 'Cl*', 'As*', 'MGr'].includes(ot)) return 'oc';
+            if (['Neb', 'HII', 'RNe', 'GNe', 'DN', 'SNR', 'Cld', 'ISM', 'BNe', 'MoC'].includes(ot)) return 'neb';
+            if (/^(M\d|NGC|IC|SH 2-|LDN|LBN|Barnard|Mel|Cr)/i.test(cleanId)) return 'dso';
+            return 'star';
+        }
+
+        function getObjColor(cat, type) {
+            if (cat === 'star') return '#fde68a';
+            if (type === 'gal') return '#f472b6';
+            if (type === 'pn') return '#22d3ee';
+            if (type === 'oc' || type === 'gc') return '#fbbf24';
+            if (type === 'neb') return '#34d399';
+            return '#a78bfa';
+        }
+
+        function angSepDeg(ra1, dec1, ra2, dec2) {
+            const d1 = dec1 * RAD, d2 = dec2 * RAD, dRa = (ra1 - ra2) * RAD;
+            const c = Math.sin(d1) * Math.sin(d2) + Math.cos(d1) * Math.cos(d2) * Math.cos(dRa);
+            return Math.acos(Math.max(-1, Math.min(1, c))) * DEG;
+        }
+
+        function identifyLocalObjects(sol) {
+            const out = [];
+            if (!sol || !sol.cdMatrix || !sol.width || !sol.height || !window.ASTRO_CATALOG) return out;
+            const pad = 4;
+            const inFrame = (ra, dec) => {
+                const p = skyToTanPix(ra, dec, sol);
+                return p && p.x >= -pad && p.x <= sol.width + pad && p.y >= -pad && p.y <= sol.height + pad;
+            };
+            (window.ASTRO_CATALOG.dso || []).forEach(([id, ra, dec, mag, type, common]) => {
+                if (inFrame(ra, dec)) {
+                    out.push({
+                        id,
+                        label: common ? `${id} (${common})` : id,
+                        shortLabel: id,
+                        simbadQuery: id.replace(/^M(\d+)/, 'M $1'),
+                        ra, dec, mag,
+                        category: 'dso',
+                        type: type || 'dso',
+                        priority: id.startsWith('M') ? 0 : 1
+                    });
+                }
+            });
+            (window.ASTRO_CATALOG.stars || []).forEach(([ra, dec, mag, name]) => {
+                if (inFrame(ra, dec)) {
+                    out.push({
+                        id: name,
+                        label: name,
+                        shortLabel: name,
+                        simbadQuery: name,
+                        ra, dec, mag,
+                        category: 'star',
+                        type: 'star',
+                        priority: 2
+                    });
+                }
+            });
+            out.sort((a, b) => (a.priority - b.priority) || ((a.mag ?? 99) - (b.mag ?? 99)));
+            return out;
+        }
+
+        async function enrichFieldWithSimbad(sol, seq) {
+            if (!sol || !sol.cdMatrix || !sol.width || !sol.height) return;
+            const radiusDeg = Math.max(0.25, Math.min(8, Math.hypot(sol.fovWidthDeg || 2, sol.fovHeightDeg || 2) * 0.55));
+            const starMagLim = radiusDeg < 2 ? 8.2 : (radiusDeg < 5 ? 6.8 : 5.5);
+            const adql = `SELECT TOP 65 b.main_id, b.ra, b.dec, b.otype, f.V FROM basic AS b LEFT JOIN allfluxes AS f ON b.oid = f.oidref WHERE CONTAINS(POINT('ICRS', b.ra, b.dec), CIRCLE('ICRS', ${sol.raDeg.toFixed(5)}, ${sol.decDeg.toFixed(5)}, ${radiusDeg.toFixed(3)})) = 1 AND (b.main_id LIKE 'M %' OR b.main_id LIKE 'NGC %' OR b.main_id LIKE 'IC %' OR b.main_id LIKE 'SH 2-%' OR b.main_id LIKE 'LDN %' OR b.main_id LIKE 'LBN %' OR b.main_id LIKE 'Barnard %' OR (b.main_id LIKE '* %' AND f.V < ${starMagLim})) ORDER BY V ASC`;
+            const endpoints = [
+                'https://simbad.harvard.edu/simbad/sim-tap/sync',
+                'https://simbad.cds.unistra.fr/simbad/sim-tap/sync'
+            ];
+            simbadStatusKey = 'objSimbadLoading';
+            renderObjectsList();
+
+            let rows = null;
+            for (const url of endpoints) {
+                if (seq !== simbadReqSeq) return;
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 7000);
+                    const body = new URLSearchParams({ request: 'doQuery', lang: 'adql', format: 'json', query: adql });
+                    const res = await fetch(url, { method: 'POST', body, signal: ctrl.signal });
+                    clearTimeout(timer);
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (Array.isArray(data.data)) {
+                        rows = data.data;
+                        break;
+                    }
+                } catch (_) {}
+            }
+            if (seq !== simbadReqSeq) return;
+            if (!rows) {
+                simbadStatusKey = 'objSimbadLocal';
+                renderObjectsList();
+                return;
+            }
+
+            const merged = [...fieldObjects];
+            const normKey = s => String(s || '').toUpperCase().replace(/\s+/g, '');
+            rows.forEach(r => {
+                const [rawId, ra, dec, otype, vMag] = r;
+                if (!isFinite(ra) || !isFinite(dec)) return;
+                const p = skyToTanPix(ra, dec, sol);
+                if (!p || p.x < 0 || p.x > sol.width || p.y < 0 || p.y > sol.height) return;
+                const clean = cleanSimbadId(rawId);
+                const type = classifySimbadType(otype, clean);
+                const category = type === 'star' ? 'star' : 'dso';
+                const dup = merged.some(o =>
+                    normKey(o.id) === normKey(clean) ||
+                    (o.category === category && angSepDeg(o.ra, o.dec, ra, dec) < (category === 'star' ? 0.03 : 0.06))
+                );
+                if (dup) return;
+                const prio = clean.startsWith('M') && /^M\d+$/.test(clean) ? 0
+                    : (/^(NGC|IC|SH 2-)/i.test(clean) ? 1 : (category === 'dso' ? 2 : 3));
+                merged.push({
+                    id: clean,
+                    label: clean,
+                    shortLabel: clean,
+                    simbadQuery: String(rawId || clean).replace(/\s+/g, ' ').trim(),
+                    ra, dec,
+                    mag: isFinite(vMag) ? vMag : null,
+                    category,
+                    type,
+                    priority: prio
+                });
+            });
+
+            const dsos = merged.filter(o => o.category === 'dso').sort((a, b) => (a.priority - b.priority) || ((a.mag ?? 99) - (b.mag ?? 99))).slice(0, 26);
+            const stars = merged.filter(o => o.category === 'star').sort((a, b) => ((a.mag ?? 99) - (b.mag ?? 99))).slice(0, 16);
+            fieldObjects = [...dsos, ...stars];
+            simbadStatusKey = 'objSimbadOk';
+            renderObjectsList();
+            renderViewer();
+        }
+
+        function renderObjectsList() {
+            const panel = document.getElementById('objects-panel');
+            const list = document.getElementById('objects-list');
+            const cnt = document.getElementById('objects-count');
+            const st = document.getElementById('objects-status');
+            if (!panel || !list) return;
+            if (!currentSolution) {
+                panel.style.display = 'none';
+                list.innerHTML = '';
+                return;
+            }
+            panel.style.display = 'block';
+            if (cnt) cnt.textContent = String(fieldObjects.length);
+            if (st) st.textContent = simbadStatusKey ? t(simbadStatusKey) : '';
+            if (fieldObjects.length === 0) {
+                list.innerHTML = `<span style="font-size:0.74rem; color:var(--text-muted);">${t('objNone')}</span>`;
+                return;
+            }
+            list.innerHTML = fieldObjects.map(o => {
+                const col = getObjColor(o.category, o.type);
+                const href = `https://simbad.harvard.edu/simbad/sim-id?Ident=${encodeURIComponent(o.simbadQuery || o.id)}`;
+                const safeLbl = o.label.replace(/[<>&"]/g, '');
+                const magTxt = isFinite(o.mag) ? ` · m${o.mag.toFixed(1)}` : '';
+                return `<a class="obj-chip" href="${href}" target="_blank" rel="noopener noreferrer" title="${safeLbl}${magTxt} (SIMBAD)"><span class="obj-dot" style="background:${col};"></span><span>${safeLbl}</span></a>`;
+            }).join('');
         }
 
         function updateResultsUI(sol) {
@@ -1264,6 +1547,13 @@
             const copyBtn = document.getElementById('btn-copy-coords');
             if (copyBtn) copyBtn.disabled = false;
             saveSolvedThumbnail(sol);
+
+            // Identificación instantánea (catálogo local) + enriquecimiento SIMBAD
+            const reqSeq = ++simbadReqSeq;
+            fieldObjects = identifyLocalObjects(sol);
+            simbadStatusKey = 'objSimbadLocal';
+            renderObjectsList();
+            enrichFieldWithSimbad(sol, reqSeq);
         }
 
         function buildHashThumbnail() {
@@ -1430,6 +1720,81 @@
                         ctx.fillText(`${dec >= 0 ? '+' : ''}${dec.toFixed(stepDeg < 1 ? 1 : 0)}°`, 8, lbl.y - 4);
                     }
                 }
+                ctx.restore();
+            }
+
+            // 2) Anotaciones de objetos DSO y estrellas (catálogo local + SIMBAD)
+            if (fieldObjects.length > 0 && (overlays.dso || overlays.stars)) {
+                ctx.save();
+                ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+                ctx.textBaseline = 'middle';
+                const placedBoxes = [];
+                const overlaps = (b) => placedBoxes.some(p =>
+                    b.x < p.x + p.w && b.x + b.w > p.x && b.y < p.y + p.h && b.y + b.h > p.y
+                );
+
+                fieldObjects.forEach(obj => {
+                    if (obj.category === 'dso' && !overlays.dso) return;
+                    if (obj.category === 'star' && !overlays.stars) return;
+                    const c = toCanvas(obj.ra, obj.dec);
+                    if (!c || c.x < offX - 2 || c.x > offX + sol.width * scaleFit + 2 || c.y < offY - 2 || c.y > offY + sol.height * scaleFit + 2) return;
+
+                    const col = getObjColor(obj.category, obj.type);
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = obj.category === 'dso' ? 1.5 : 1.1;
+
+                    if (obj.category === 'dso') {
+                        ctx.save();
+                        if (obj.type === 'gal') {
+                            ctx.beginPath();
+                            ctx.ellipse(c.x, c.y, 11, 6.5, -0.35, 0, Math.PI * 2);
+                            ctx.stroke();
+                        } else if (obj.type === 'oc' || obj.type === 'gc') {
+                            ctx.setLineDash([3, 2.5]);
+                            ctx.beginPath();
+                            ctx.arc(c.x, c.y, 10, 0, Math.PI * 2);
+                            ctx.stroke();
+                        } else if (obj.type === 'pn') {
+                            ctx.beginPath();
+                            ctx.arc(c.x, c.y, 8, 0, Math.PI * 2);
+                            ctx.stroke();
+                            ctx.beginPath();
+                            ctx.arc(c.x, c.y, 3, 0, Math.PI * 2);
+                            ctx.stroke();
+                        } else {
+                            ctx.beginPath();
+                            ctx.arc(c.x, c.y, 11, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(c.x, c.y, 6, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+
+                    const lbl = obj.shortLabel || obj.id;
+                    const tw = ctx.measureText(lbl).width + 8;
+                    const th = 16;
+                    const rOff = obj.category === 'dso' ? 14 : 9;
+                    const candidates = [
+                        { x: c.x + rOff, y: c.y - th / 2 },
+                        { x: c.x - rOff - tw, y: c.y - th / 2 },
+                        { x: c.x - tw / 2, y: c.y - rOff - th },
+                        { x: c.x - tw / 2, y: c.y + rOff }
+                    ];
+                    const chosen = candidates.find(pos =>
+                        pos.x >= 4 && pos.x + tw <= w - 4 && pos.y >= 4 && pos.y + th <= h - 4 &&
+                        !overlaps({ x: pos.x, y: pos.y, w: tw, h: th })
+                    );
+                    if (chosen) {
+                        placedBoxes.push({ x: chosen.x, y: chosen.y, w: tw, h: th });
+                        ctx.fillStyle = 'rgba(5, 8, 17, 0.72)';
+                        ctx.fillRect(chosen.x, chosen.y, tw, th);
+                        ctx.fillStyle = col;
+                        ctx.fillText(lbl, chosen.x + 4, chosen.y + th / 2);
+                    }
+                });
                 ctx.restore();
             }
 
@@ -1629,6 +1994,7 @@
                             renderViewer();
                         }
                         renderFileMetaStrip();
+                        renderObjectsList();
                     }
                 });
             } else {
