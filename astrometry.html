@@ -438,7 +438,7 @@
                 <span class="server-meta" id="server-meta"></span>
             </div>
             <div class="server-url-group">
-                <input type="url" id="api-url-input" class="text-input" placeholder="http://127.0.0.1:8080" aria-label="URL del servidor de astrometría">
+                <input type="url" id="api-url-input" class="text-input" placeholder="https://astrometria.cosmosmataro.org" aria-label="URL del servidor de astrometría">
                 <button type="button" class="ctrl-btn" onclick="saveAndCheckServer()" data-i18n="btnCheckServer">Probar</button>
             </div>
         </section>
@@ -470,9 +470,9 @@
                     <div class="field-row">
                         <label for="engine-select" data-i18n="lblEngine">Motor de resolución</label>
                         <select id="engine-select" class="select-input">
-                            <option value="auto" data-i18n="engAuto">Automático (ASTAP → astrometry.net)</option>
-                            <option value="astap" data-i18n="engAstap">ASTAP D50 (rápido)</option>
-                            <option value="astrometry" data-i18n="engAstrometry">astrometry.net (universal)</option>
+                            <option value="auto" data-i18n="engAuto">Automático (Faint Light → astrometry.net)</option>
+                            <option value="faintlight" data-i18n="engFaintLight">Faint Light (rápido)</option>
+                            <option value="astrometry" data-i18n="engAstrometry">astrometry.net (respaldo)</option>
                         </select>
                     </div>
                     <div class="btn-stack">
@@ -549,7 +549,7 @@
                 <article class="edu-card">
                     <span class="edu-step">03</span>
                     <h3 data-i18n="edu3T">Búsqueda en catálogo</h3>
-                    <p data-i18n="edu3P">Compara esas huellas geométricas con índices locales (ASTAP D50 o astrometry.net 4100/4200) para identificar la región exacta del cielo.</p>
+                    <p data-i18n="edu3P">Compara esas huellas geométricas con índices locales (4200 en Faint Light y astrometry.net) para identificar la región exacta del cielo.</p>
                 </article>
                 <article class="edu-card">
                     <span class="edu-step">04</span>
@@ -560,7 +560,7 @@
         </section>
 
         <footer class="portal-footer">
-            <span data-i18n="footerText">Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con ASTAP y astrometry.net</span> ·
+            <span data-i18n="footerText">Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con Faint Light y astrometry.net</span> ·
             <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener noreferrer">www.cosmosmataro.org</a>
         </footer>
     </div>
@@ -584,9 +584,9 @@
                 lblFov: "Altura FOV aproximada (° opcional)",
                 lblHintPos: "Pista de posición (AR / Dec / Radio, opcional)",
                 lblEngine: "Motor de resolución",
-                engAuto: "Automático (ASTAP → astrometry.net)",
-                engAstap: "ASTAP D50 (rápido)",
-                engAstrometry: "astrometry.net (universal)",
+                engAuto: "Automático (Faint Light → astrometry.net)",
+                engFaintLight: "Faint Light (rápido)",
+                engAstrometry: "astrometry.net (respaldo)",
                 btnSolve: "Resolver campo",
                 btnDemo: "Cargar ejemplo educativo (Orión / M42)",
                 secResult: "Resultado astrométrico",
@@ -609,15 +609,15 @@
                 edu2T: "Asterismos invariantes",
                 edu2P: "Agrupa cuartetos de estrellas (quads) y calcula proporciones geométricas que no cambian aunque rotes, desplaces o escales la imagen.",
                 edu3T: "Búsqueda en catálogo",
-                edu3P: "Compara esas huellas geométricas con índices locales (ASTAP D50 o astrometry.net 4100/4200) para identificar la región exacta del cielo.",
+                edu3P: "Compara esas huellas geométricas con índices locales (4200 en Faint Light y astrometry.net) para identificar la región exacta del cielo.",
                 edu4T: "Transformación WCS",
                 edu4P: "Calcula la matriz CD y las referencias CRPIX/CRVAL (estándar FITS WCS) para traducir cualquier píxel a ascensión recta y declinación J2000.",
                 msgNoFile: "Selecciona primero una imagen JPEG, PNG o FITS (o prueba el ejemplo educativo).",
                 msgUploading: "Enviando imagen al servidor...",
-                msgQueued: "En cola (posición {pos}). Resolviendo astrometría...",
+                msgQueued: "En cola (posición {pos}). Resolviendo astrometría... Algunas fotos pueden tardar más de 1 minuto.",
                 msgSolved: "Resuelto correctamente con {engine} en {sec} s.",
                 msgDemoLoaded: "Ejemplo educativo cargado: cinturón y espada de Orión (M42) con solución WCS calibrada.",
-                footerText: "Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con ASTAP y astrometry.net"
+                footerText: "Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con Faint Light y astrometry.net"
             },
             ca: {
                 pageTitle: "Cosmos Mataró — Astrometria (plate-solving)",
@@ -636,9 +636,9 @@
                 lblFov: "Alçada FOV aproximada (° opcional)",
                 lblHintPos: "Pista de posició (AR / Dec / Radi, opcional)",
                 lblEngine: "Motor de resolució",
-                engAuto: "Automàtic (ASTAP → astrometry.net)",
-                engAstap: "ASTAP D50 (ràpid)",
-                engAstrometry: "astrometry.net (universal)",
+                engAuto: "Automàtic (Faint Light → astrometry.net)",
+                engFaintLight: "Faint Light (ràpid)",
+                engAstrometry: "astrometry.net (reserva)",
                 btnSolve: "Resoldre camp",
                 btnDemo: "Carregar exemple educatiu (Orió / M42)",
                 secResult: "Resultat astromètric",
@@ -661,15 +661,15 @@
                 edu2T: "Asterismes invariants",
                 edu2P: "Agrupa quartets d'estels (quads) i calcula proporcions geomètriques que no canvien encara que rotis, desplacis o escalis la imatge.",
                 edu3T: "Cerca en catàleg",
-                edu3P: "Compara aquestes empremtes geomètriques amb índexs locals (ASTAP D50 o astrometry.net 4100/4200) per identificar la regió exacta del cel.",
+                edu3P: "Compara aquestes empremtes geomètriques amb índexs locals (4200 a Faint Light i astrometry.net) per identificar la regió exacta del cel.",
                 edu4T: "Transformació WCS",
                 edu4P: "Calcula la matriu CD i les referències CRPIX/CRVAL (estàndard FITS WCS) per traduir qualsevol píxel a ascensió recta i declinació J2000.",
                 msgNoFile: "Selecciona primer una imatge JPEG, PNG o FITS (o prova l'exemple educatiu).",
                 msgUploading: "Enviant imatge al servidor...",
-                msgQueued: "A la cua (posició {pos}). Resolent astrometria...",
+                msgQueued: "A la cua (posició {pos}). Resolent astrometria... Algunes fotos poden trigar més d'1 minut.",
                 msgSolved: "Resolt correctament amb {engine} en {sec} s.",
                 msgDemoLoaded: "Exemple educatiu carregat: cinturó i espasa d'Orió (M42) amb solució WCS calibrada.",
-                footerText: "Cosmos, Grup d'Astronomia de Mataró · Eina oberta amb ASTAP i astrometry.net"
+                footerText: "Cosmos, Grup d'Astronomia de Mataró · Eina oberta amb Faint Light i astrometry.net"
             },
             en: {
                 pageTitle: "Cosmos Mataró — Astrometry (Plate-Solving)",
@@ -688,9 +688,9 @@
                 lblFov: "Approximate FOV height (° optional)",
                 lblHintPos: "Position hint (RA / Dec / Radius, optional)",
                 lblEngine: "Solver engine",
-                engAuto: "Automatic (ASTAP → astrometry.net)",
-                engAstap: "ASTAP D50 (fast)",
-                engAstrometry: "astrometry.net (universal)",
+                engAuto: "Automatic (Faint Light → astrometry.net)",
+                engFaintLight: "Faint Light (fast)",
+                engAstrometry: "astrometry.net (fallback)",
                 btnSolve: "Solve Field",
                 btnDemo: "Load Educational Demo (Orion / M42)",
                 secResult: "Astrometric Result",
@@ -713,20 +713,20 @@
                 edu2T: "Invariant Asterisms",
                 edu2P: "It groups stars into 4-star quads and computes geometric ratios that remain unchanged under rotation, translation, or scaling.",
                 edu3T: "Catalog Matching",
-                edu3P: "Those geometric fingerprints are matched against local indexes (ASTAP D50 or astrometry.net 4100/4200) to locate the sky region.",
+                edu3P: "Those geometric fingerprints are matched against local indexes (4200 in Faint Light & astrometry.net) to locate the sky region.",
                 edu4T: "WCS Transformation",
                 edu4P: "It solves the CD matrix and CRPIX/CRVAL reference (FITS WCS standard) to map every pixel to J2000 RA and Dec coordinates.",
                 msgNoFile: "Please select a JPEG, PNG or FITS image first (or try the educational demo).",
                 msgUploading: "Uploading image to server...",
-                msgQueued: "Queued (position {pos}). Solving astrometry...",
+                msgQueued: "Queued (position {pos}). Solving astrometry... Some photos may take over 1 minute.",
                 msgSolved: "Solved successfully with {engine} in {sec} s.",
                 msgDemoLoaded: "Educational demo loaded: Orion's Belt & Sword (M42) with calibrated WCS solution.",
-                footerText: "Cosmos, Grup d'Astronomia de Mataró · Open tool powered by ASTAP & astrometry.net"
+                footerText: "Cosmos, Grup d'Astronomia de Mataró · Open tool powered by Faint Light & astrometry.net"
             }
         };
 
         const API_STORAGE_KEY = 'cosmos_astrometry_api';
-        const DEFAULT_API = 'http://127.0.0.1:8080';
+        const DEFAULT_API = 'https://astrometria.cosmosmataro.org';
         const RAD = Math.PI / 180;
         const DEG = 180 / Math.PI;
 
@@ -807,12 +807,13 @@
                 clearTimeout(timer);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
+                const fl = data.engines?.faintlight?.available;
                 const an = data.engines?.astrometry?.available;
                 const as = data.engines?.astap?.available;
                 if (data.ready) {
                     dot.className = 'status-dot online';
                     txt.textContent = t('srvOnline');
-                    const list = [as ? 'ASTAP' : null, an ? 'astrometry.net' : null].filter(Boolean).join(' + ');
+                    const list = [fl ? 'Faint Light' : null, as ? 'ASTAP' : null, an ? 'astrometry.net' : null].filter(Boolean).join(' + ');
                     meta.textContent = `${list} · cola: ${data.queueLength ?? 0}`;
                 } else {
                     dot.className = 'status-dot warn';
@@ -1223,10 +1224,13 @@
         function pollJob(base, jobId) {
             if (pollTimer) clearInterval(pollTimer);
             const btn = document.getElementById('btn-solve');
+            let consecutiveErrors = 0;
             pollTimer = setInterval(async () => {
                 try {
                     const res = await fetch(`${base}/jobs/${encodeURIComponent(jobId)}`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
                     const job = await res.json();
+                    consecutiveErrors = 0;
                     if (job.status === 'solved' && job.result) {
                         clearInterval(pollTimer);
                         pollTimer = null;
@@ -1242,6 +1246,8 @@
                         setStatus(`Error: ${job.error || 'No solved'}`, 'error');
                     }
                 } catch (err) {
+                    consecutiveErrors++;
+                    if (consecutiveErrors < 3) return;
                     clearInterval(pollTimer);
                     pollTimer = null;
                     btn.disabled = false;
@@ -1252,7 +1258,11 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             if (window.CosmosTheme) CosmosTheme.init();
-            const savedApi = localStorage.getItem(API_STORAGE_KEY) || DEFAULT_API;
+            let savedApi = localStorage.getItem(API_STORAGE_KEY) || DEFAULT_API;
+            if (window.location.protocol === 'https:' && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(savedApi)) {
+                savedApi = DEFAULT_API;
+                try { localStorage.setItem(API_STORAGE_KEY, savedApi); } catch (_) {}
+            }
             document.getElementById('api-url-input').value = savedApi;
 
             const fileInput = document.getElementById('file-input');
