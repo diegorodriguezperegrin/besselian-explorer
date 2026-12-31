@@ -935,6 +935,32 @@
             };
         }
 
+        // Proyección inversa gnomónica (TAN): píxel del canvas → (RA°, Dec°) reales del WCS
+        function tanPixToSky(xCanvas, yCanvas, wcs) {
+            if (!wcs || !wcs.cdMatrix || !wcs.crpix || !wcs.height) return null;
+            const [crpixX, crpixY] = wcs.crpix;
+            const dx = xCanvas - crpixX;
+            const dy = (wcs.height - yCanvas) - crpixY;
+            const [[cd11, cd12], [cd21, cd22]] = wcs.cdMatrix;
+            const xi = (cd11 * dx + cd12 * dy) * RAD;
+            const eta = (cd21 * dx + cd22 * dy) * RAD;
+            const ra0 = (wcs.crval ? wcs.crval[0] : wcs.raDeg) * RAD;
+            const dec0 = (wcs.crval ? wcs.crval[1] : wcs.decDeg) * RAD;
+            const rho = Math.hypot(xi, eta);
+            if (rho < 1e-12) {
+                return { ra: ((ra0 * DEG) % 360 + 360) % 360, dec: dec0 * DEG };
+            }
+            const c = Math.atan(rho);
+            const sinC = Math.sin(c), cosC = Math.cos(c);
+            const sinD0 = Math.sin(dec0), cosD0 = Math.cos(dec0);
+            const dec = Math.asin(Math.max(-1, Math.min(1, cosC * sinD0 + (eta * sinC * cosD0) / rho)));
+            const ra = ra0 + Math.atan2(xi * sinC, rho * cosD0 * cosC - eta * sinD0 * sinC);
+            return {
+                ra: ((ra * DEG) % 360 + 360) % 360,
+                dec: dec * DEG
+            };
+        }
+
         function clearResultsUI() {
             currentSolution = null;
             ['res-ra', 'res-dec', 'res-scale', 'res-fov', 'res-rot', 'res-engine'].forEach(id => {
@@ -969,7 +995,28 @@
             const planiBtn = document.getElementById('btn-open-planisferio');
             if (planiBtn) {
                 const targetLabel = selectedFile ? selectedFile.name.replace(/\.[^.]+$/, '') : 'Plate-solve';
-                planiBtn.href = `planisferio.html?ra=${sol.raDeg.toFixed(5)}&dec=${sol.decDeg.toFixed(5)}&event=${encodeURIComponent(targetLabel)}`;
+                const params = new URLSearchParams({
+                    ra: sol.raDeg.toFixed(5),
+                    dec: sol.decDeg.toFixed(5),
+                    event: targetLabel
+                });
+                if (isFinite(sol.fovWidthDeg) && sol.fovWidthDeg > 0 && isFinite(sol.fovHeightDeg) && sol.fovHeightDeg > 0) {
+                    params.set('fovw', sol.fovWidthDeg.toFixed(4));
+                    params.set('fovh', sol.fovHeightDeg.toFixed(4));
+                    if (isFinite(sol.rotationDeg)) params.set('rot', sol.rotationDeg.toFixed(2));
+                }
+                if (sol.cdMatrix && sol.crpix && sol.width && sol.height) {
+                    const corners = [
+                        tanPixToSky(0, 0, sol),
+                        tanPixToSky(sol.width, 0, sol),
+                        tanPixToSky(sol.width, sol.height, sol),
+                        tanPixToSky(0, sol.height, sol)
+                    ];
+                    if (corners.every(c => c && isFinite(c.ra) && isFinite(c.dec))) {
+                        params.set('fovpoly', corners.map(c => `${c.ra.toFixed(4)},${c.dec.toFixed(4)}`).join(';'));
+                    }
+                }
+                planiBtn.href = `planisferio.html?${params.toString()}`;
                 planiBtn.classList.remove('is-disabled');
                 planiBtn.removeAttribute('aria-disabled');
             }

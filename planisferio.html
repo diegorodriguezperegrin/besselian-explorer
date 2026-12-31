@@ -1655,6 +1655,7 @@
         let renderedObjects = [];
         let activeFocusTokens = [];
         let activeFocusLabel = '';
+        let activeFocusFov = null; // { corners: [{ra, dec}, ...], wDeg, hDeg, rotDeg }
 
         function t(k) {
             return (I18N[currentLang] && I18N[currentLang][k] !== undefined)
@@ -2273,7 +2274,30 @@
                 }
             }
 
-            // Resaltado de astros enfocados (desde Efemérides)
+            // Resaltado de astros enfocados (desde Efemérides o Astrometría)
+            if (activeFocusFov && activeFocusFov.corners && activeFocusFov.corners.length >= 3) {
+                const fovPts = sampleFovPolygonAltAz(activeFocusFov.corners, jd, lat, lon, 8);
+                if (fovPts.some(pt => pt.alt >= 0)) {
+                    const projPts = fovPts.map(pt => projectSky(Math.max(0, pt.alt), pt.az, effCx, effCy, effR)).filter(Boolean);
+                    if (projPts.length >= 3) {
+                        ctx.save();
+                        ctx.beginPath();
+                        projPts.forEach((pt, idx) => {
+                            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                            else ctx.lineTo(pt.x, pt.y);
+                        });
+                        ctx.closePath();
+                        ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+                        ctx.fill();
+                        ctx.strokeStyle = "rgba(56, 189, 248, 0.95)";
+                        ctx.shadowColor = "rgba(56, 189, 248, 0.7)";
+                        ctx.shadowBlur = 6;
+                        ctx.lineWidth = 1.8;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
             if (activeFocusTokens.length > 0) {
                 const resolvedTargets = activeFocusTokens
                     .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
@@ -4837,7 +4861,71 @@
                 });
             }
 
-            // Resaltado de astros enfocados (activeFocusTokens) con retícula 3D
+            // Resaltado de astros enfocados (activeFocusTokens) con retícula 3D y encuadre FOV
+            if (activeFocusFov && activeFocusFov.corners && activeFocusFov.corners.length >= 3) {
+                const fovPts = sampleFovPolygonAltAz(activeFocusFov.corners, jd, lat, lon, 8);
+                if (fovPts.some(pt => pt.alt >= 0)) {
+                    const borderPos = [];
+                    const ringVecs = [];
+                    for (let i = 0; i < fovPts.length; i++) {
+                        const a = fovPts[i];
+                        const b = fovPts[(i + 1) % fovPts.length];
+                        const va = altAzToVec3(Math.max(0, a.alt), a.az, DOME_RADIUS * 0.986);
+                        ringVecs.push(va);
+                        if (a.alt < 0 && b.alt < 0) continue;
+                        const vb = altAzToVec3(Math.max(0, b.alt), b.az, DOME_RADIUS * 0.986);
+                        borderPos.push(va.x, va.y, va.z, vb.x, vb.y, vb.z);
+                    }
+                    if (borderPos.length > 0) {
+                        const fovLineGeo = new THREE.BufferGeometry();
+                        fovLineGeo.setAttribute('position', new THREE.Float32BufferAttribute(borderPos, 3));
+                        const fovLine = new THREE.LineSegments(
+                            fovLineGeo,
+                            new THREE.LineBasicMaterial({
+                                color: 0x38bdf8,
+                                transparent: true,
+                                opacity: 0.96,
+                                depthTest: false,
+                                depthWrite: false
+                            })
+                        );
+                        fovLine.renderOrder = 11;
+                        sky3DDynamicGroup.add(fovLine);
+                    }
+                    if (ringVecs.length >= 3) {
+                        const centerVec = new THREE.Vector3();
+                        ringVecs.forEach(v => centerVec.add(v));
+                        if (centerVec.lengthSq() > 1e-6) {
+                            centerVec.normalize().multiplyScalar(DOME_RADIUS * 0.985);
+                            const fillPos = [];
+                            for (let i = 0; i < ringVecs.length; i++) {
+                                const v1 = ringVecs[i];
+                                const v2 = ringVecs[(i + 1) % ringVecs.length];
+                                fillPos.push(
+                                    centerVec.x, centerVec.y, centerVec.z,
+                                    v1.x, v1.y, v1.z,
+                                    v2.x, v2.y, v2.z
+                                );
+                            }
+                            const fovFillGeo = new THREE.BufferGeometry();
+                            fovFillGeo.setAttribute('position', new THREE.Float32BufferAttribute(fillPos, 3));
+                            const fovFill = new THREE.Mesh(
+                                fovFillGeo,
+                                new THREE.MeshBasicMaterial({
+                                    color: 0x38bdf8,
+                                    transparent: true,
+                                    opacity: 0.16,
+                                    side: THREE.DoubleSide,
+                                    depthTest: false,
+                                    depthWrite: false
+                                })
+                            );
+                            fovFill.renderOrder = 9;
+                            sky3DDynamicGroup.add(fovFill);
+                        }
+                    }
+                }
+            }
             if (activeFocusTokens.length > 0) {
                 const resolvedTargets = activeFocusTokens
                     .map(tok => resolveFocusTarget(tok, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo))
@@ -5147,6 +5235,60 @@
             Antares: "Antares"
         };
 
+        function buildFovCornersFromParams(raDeg, decDeg, wDeg, hDeg, rotDeg = 0) {
+            if (!isFinite(raDeg) || !isFinite(decDeg) || !isFinite(wDeg) || !isFinite(hDeg) || wDeg <= 0 || hDeg <= 0) return null;
+            const ra0 = raDeg * RAD;
+            const dec0 = decDeg * RAD;
+            const sinD0 = Math.sin(dec0), cosD0 = Math.cos(dec0);
+            const halfW = Math.tan((Math.min(wDeg, 140) * RAD) / 2);
+            const halfH = Math.tan((Math.min(hDeg, 140) * RAD) / 2);
+            const pa = (isFinite(rotDeg) ? rotDeg : 0) * RAD;
+            const cosP = Math.cos(pa), sinP = Math.sin(pa);
+            const localCorners = [
+                [-halfW,  halfH],
+                [ halfW,  halfH],
+                [ halfW, -halfH],
+                [-halfW, -halfH]
+            ];
+            return localCorners.map(([u, v]) => {
+                // u hacia Oeste/Este en plano tangente, v hacia Norte rotado por pa
+                const xi = u * cosP - v * sinP;
+                const eta = u * sinP + v * cosP;
+                const rho = Math.hypot(xi, eta);
+                if (rho < 1e-12) return { ra: ((raDeg % 360) + 360) % 360, dec: decDeg };
+                const c = Math.atan(rho);
+                const sinC = Math.sin(c), cosC = Math.cos(c);
+                const dec = Math.asin(Math.max(-1, Math.min(1, cosC * sinD0 + (eta * sinC * cosD0) / rho)));
+                const ra = ra0 + Math.atan2(xi * sinC, rho * cosD0 * cosC - eta * sinD0 * sinC);
+                return { ra: ((ra * DEG) % 360 + 360) % 360, dec: dec * DEG };
+            });
+        }
+
+        function sampleFovPolygonAltAz(corners, jd, lat, lon, stepsPerEdge = 8) {
+            const toUnit = (raDeg, decDeg) => {
+                const r = raDeg * RAD, d = decDeg * RAD;
+                return [Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)];
+            };
+            const unitCorners = corners.map(c => toUnit(c.ra, c.dec));
+            const out = [];
+            const n = unitCorners.length;
+            for (let i = 0; i < n; i++) {
+                const a = unitCorners[i];
+                const b = unitCorners[(i + 1) % n];
+                for (let s = 0; s < stepsPerEdge; s++) {
+                    const t = s / stepsPerEdge;
+                    const vx = a[0] * (1 - t) + b[0] * t;
+                    const vy = a[1] * (1 - t) + b[1] * t;
+                    const vz = a[2] * (1 - t) + b[2] * t;
+                    const len = Math.hypot(vx, vy, vz) || 1;
+                    const dec = Math.asin(Math.max(-1, Math.min(1, vz / len))) * DEG;
+                    const ra = ((Math.atan2(vy / len, vx / len) * DEG) % 360 + 360) % 360;
+                    out.push(getAltAz(ra, dec, jd, lat, lon));
+                }
+            }
+            return out;
+        }
+
         function resolveFocusTarget(token, jd, lat, lon, sunPos, sunAltAz, moonPos, moonAlt, moonAltAzGeo) {
             if (!token) return null;
             if (token === 'Sun') {
@@ -5232,15 +5374,18 @@
             const coordsStr = resolved
                 .map(r => `${resolved.length > 1 ? r.label + ': ' : ''}${t('focusAltLabel')} ${r.alt.toFixed(1)}° · ${t('focusAzLabel')} ${r.az.toFixed(0)}°`)
                 .join(' / ');
+            const fovStr = (activeFocusFov && isFinite(activeFocusFov.wDeg) && isFinite(activeFocusFov.hDeg))
+                ? ` · FOV ${activeFocusFov.wDeg.toFixed(2)}° × ${activeFocusFov.hDeg.toFixed(2)}°`
+                : '';
 
             if (visible.length > 0) {
                 const isDaytime = sunAlt > -6 && !resolved.some(r => r.token === 'Sun');
                 statusEl.className = `focus-banner-status ${isDaytime ? 'is-daytime' : 'is-visible'}`;
-                statusEl.textContent = `${isDaytime ? t('focusDaytime') : t('focusVisible')} · ${coordsStr}`;
+                statusEl.textContent = `${isDaytime ? t('focusDaytime') : t('focusVisible')} · ${coordsStr}${fovStr}`;
                 if (centerBtn) centerBtn.style.display = '';
             } else {
                 statusEl.className = 'focus-banner-status is-below';
-                statusEl.textContent = `${t('focusBelowHorizon')} · ${coordsStr}`;
+                statusEl.textContent = `${t('focusBelowHorizon')} · ${coordsStr}${fovStr}`;
                 if (centerBtn) centerBtn.style.display = 'none';
             }
         }
@@ -5349,6 +5494,7 @@
         function clearFocusTargets() {
             activeFocusTokens = [];
             activeFocusLabel = '';
+            activeFocusFov = null;
             const bannerEl = document.getElementById('focus-banner');
             if (bannerEl) bannerEl.style.display = 'none';
             renderSkyDome();
@@ -5966,6 +6112,10 @@
             const eventParam = urlParams.get('event');
             const raParam = parseFloat(urlParams.get('ra'));
             const decParam = parseFloat(urlParams.get('dec'));
+            const fovwParam = parseFloat(urlParams.get('fovw'));
+            const fovhParam = parseFloat(urlParams.get('fovh'));
+            const rotParam = parseFloat(urlParams.get('rot'));
+            const fovPolyParam = urlParams.get('fovpoly');
 
             let initialSimDate = null;
             if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.loadSharedSimDate) {
@@ -5985,6 +6135,28 @@
             }
             if (eventParam) {
                 activeFocusLabel = eventParam.trim();
+            }
+            let parsedFovCorners = null;
+            if (fovPolyParam) {
+                const pts = fovPolyParam.split(';').map(pair => {
+                    const [rStr, dStr] = pair.split(',');
+                    const r = parseFloat(rStr), d = parseFloat(dStr);
+                    return (isFinite(r) && isFinite(d) && d >= -90 && d <= 90)
+                        ? { ra: ((r % 360) + 360) % 360, dec: d }
+                        : null;
+                }).filter(Boolean);
+                if (pts.length >= 3) parsedFovCorners = pts;
+            }
+            if (!parsedFovCorners && isFinite(raParam) && isFinite(decParam) && isFinite(fovwParam) && isFinite(fovhParam) && fovwParam > 0 && fovhParam > 0) {
+                parsedFovCorners = buildFovCornersFromParams(raParam, decParam, fovwParam, fovhParam, isFinite(rotParam) ? rotParam : 0);
+            }
+            if (parsedFovCorners) {
+                activeFocusFov = {
+                    corners: parsedFovCorners,
+                    wDeg: isFinite(fovwParam) && fovwParam > 0 ? fovwParam : null,
+                    hDeg: isFinite(fovhParam) && fovhParam > 0 ? fovhParam : null,
+                    rotDeg: isFinite(rotParam) ? rotParam : 0
+                };
             }
 
             setupDomeInteraction();
