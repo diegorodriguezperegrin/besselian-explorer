@@ -5167,6 +5167,16 @@
                 const aa = getAltAz(dso.ra, dso.dec, jd, lat, lon);
                 return { token, label: `${dso.id} — ${dso.name[currentLang] || dso.name.es}`, alt: aa.alt, az: aa.az, ra: dso.ra, dec: dso.dec, color: '#a855f7', layer: 'dso' };
             }
+            if (token.startsWith('radec:')) {
+                const parts = token.slice(6).split(',');
+                const ra = parseFloat(parts[0]);
+                const dec = parseFloat(parts[1]);
+                if (isFinite(ra) && isFinite(dec)) {
+                    const aa = getAltAz(ra, dec, jd, lat, lon);
+                    const lbl = activeFocusLabel || `AR ${ra.toFixed(2)}° · Dec ${dec >= 0 ? '+' : ''}${dec.toFixed(2)}°`;
+                    return { token, label: lbl, alt: aa.alt, az: aa.az, ra, dec, color: '#38bdf8', layer: null };
+                }
+            }
             if (token.startsWith('rad:')) {
                 const radId = token.slice(4);
                 const rad = METEOR_RADIANTS.find(r => r.id === radId);
@@ -5954,6 +5964,8 @@
             const dateParam = urlParams.get('date');
             const focusParam = urlParams.get('focus');
             const eventParam = urlParams.get('event');
+            const raParam = parseFloat(urlParams.get('ra'));
+            const decParam = parseFloat(urlParams.get('dec'));
 
             let initialSimDate = null;
             if (typeof CosmosEphemeris !== 'undefined' && CosmosEphemeris.loadSharedSimDate) {
@@ -5968,6 +5980,8 @@
             }
             if (focusParam) {
                 activeFocusTokens = focusParam.split(',').map(s => s.trim()).filter(Boolean);
+            } else if (isFinite(raParam) && isFinite(decParam) && decParam >= -90 && decParam <= 90) {
+                activeFocusTokens = [`radec:${((raParam % 360) + 360) % 360},${decParam}`];
             }
             if (eventParam) {
                 activeFocusLabel = eventParam.trim();

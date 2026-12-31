@@ -968,7 +968,8 @@
             }
             const planiBtn = document.getElementById('btn-open-planisferio');
             if (planiBtn) {
-                planiBtn.href = 'planisferio.html';
+                const targetLabel = selectedFile ? selectedFile.name.replace(/\.[^.]+$/, '') : 'Plate-solve';
+                planiBtn.href = `planisferio.html?ra=${sol.raDeg.toFixed(5)}&dec=${sol.decDeg.toFixed(5)}&event=${encodeURIComponent(targetLabel)}`;
                 planiBtn.classList.remove('is-disabled');
                 planiBtn.removeAttribute('aria-disabled');
             }
