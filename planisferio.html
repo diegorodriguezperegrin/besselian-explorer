@@ -1332,6 +1332,7 @@
                     <button type="button" class="ctrl-btn active" id="btn-layer-clouds" data-layer="clouds" onclick="toggleLayer('clouds', this)" data-i18n="layClouds" data-i18n-title="layCloudsTitle" title="Nubes flotantes orientativas según cobertura por altura de Open-Meteo (solo 3D y En vivo)">Nubes</button>
                     <button type="button" class="ctrl-btn" data-layer="azGrid" onclick="toggleLayer('azGrid', this)" data-i18n="layAzGrid">Rejilla acimutal</button>
                     <button type="button" class="ctrl-btn" data-layer="eqGrid" onclick="toggleLayer('eqGrid', this)" data-i18n="layEqGrid">Rejilla ecuatorial</button>
+                    <button type="button" class="ctrl-btn active" id="btn-layer-reticle" data-layer="focusReticle" onclick="toggleLayer('focusReticle', this)" data-i18n="layFocusReticle" style="display: none;">Círculo guía</button>
                 </div>
                 <p class="sky-hint" id="sky-hint" data-i18n="skyHint">Arrastra el cielo para rotar el acimut · Pasa o toca un astro para ver sus coordenadas</p>
             </div>
@@ -1385,6 +1386,7 @@
                 layCloudsTitle: "Nubes flotantes orientativas según cobertura por altura de Open-Meteo (solo 3D y En vivo)",
                 layAzGrid: "Rejilla acimutal",
                 layEqGrid: "Rejilla ecuatorial",
+                layFocusReticle: "Círculo guía",
                 orientN: "N arriba",
                 orientS: "S arriba",
                 orientE: "E arriba",
@@ -1466,6 +1468,7 @@
                 layCloudsTitle: "Núvols flotants orientatius segons cobertura per altura d'Open-Meteo (només 3D i En viu)",
                 layAzGrid: "Graella azimutal",
                 layEqGrid: "Graella equatorial",
+                layFocusReticle: "Cercle guia",
                 orientN: "N dalt",
                 orientS: "S dalt",
                 orientE: "E dalt",
@@ -1547,6 +1550,7 @@
                 layCloudsTitle: "Illustrative floating clouds based on Open-Meteo cloud cover by altitude (3D & Live only)",
                 layAzGrid: "Azimuthal grid",
                 layEqGrid: "Equatorial grid",
+                layFocusReticle: "Guide circle",
                 orientN: "N up",
                 orientS: "S up",
                 orientE: "E up",
@@ -1721,7 +1725,8 @@
             atmosphere: true,
             clouds: true,
             azGrid: false,
-            eqGrid: false
+            eqGrid: false,
+            focusReticle: true
         };
 
         let renderedObjects = [];
@@ -2412,29 +2417,31 @@
                     ctx.stroke();
                     ctx.restore();
                 }
-                const pulse2D = 0.5 + 0.5 * Math.sin(performance.now() * 0.0032);
-                const rPulse = 14.5 + 3.2 * pulse2D;
-                visiblePts.forEach(({ item, p }) => {
-                    ctx.save();
-                    ctx.globalAlpha = 0.62 + 0.38 * pulse2D;
-                    ctx.strokeStyle = item.color || "#38bdf8";
-                    ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
-                    ctx.shadowBlur = 6 + 6 * pulse2D;
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, rPulse, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    const tIn = rPulse + 2;
-                    const tOut = rPulse + 7;
-                    ctx.beginPath();
-                    ctx.moveTo(p.x - tOut, p.y); ctx.lineTo(p.x - tIn, p.y);
-                    ctx.moveTo(p.x + tIn, p.y); ctx.lineTo(p.x + tOut, p.y);
-                    ctx.moveTo(p.x, p.y - tOut); ctx.lineTo(p.x, p.y - tIn);
-                    ctx.moveTo(p.x, p.y + tIn); ctx.lineTo(p.x, p.y + tOut);
-                    ctx.stroke();
-                    ctx.restore();
-                });
+                if (layers.focusReticle) {
+                    const pulse2D = 0.5 + 0.5 * Math.sin(performance.now() * 0.0032);
+                    const rPulse = 14.5 + 3.2 * pulse2D;
+                    visiblePts.forEach(({ item, p }) => {
+                        ctx.save();
+                        ctx.globalAlpha = 0.62 + 0.38 * pulse2D;
+                        ctx.strokeStyle = item.color || "#38bdf8";
+                        ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
+                        ctx.shadowBlur = 6 + 6 * pulse2D;
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, rPulse, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+                        const tIn = rPulse + 2;
+                        const tOut = rPulse + 7;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x - tOut, p.y); ctx.lineTo(p.x - tIn, p.y);
+                        ctx.moveTo(p.x + tIn, p.y); ctx.lineTo(p.x + tOut, p.y);
+                        ctx.moveTo(p.x, p.y - tOut); ctx.lineTo(p.x, p.y - tIn);
+                        ctx.moveTo(p.x, p.y + tIn); ctx.lineTo(p.x, p.y + tOut);
+                        ctx.stroke();
+                        ctx.restore();
+                    });
+                }
                 updateFocusBanner(resolvedTargets, sunAltAz.alt);
                 sync2DFocusPulseLoop();
             } else {
@@ -5063,38 +5070,40 @@
                         sky3DDynamicGroup.add(lObj);
                     }
                 }
-                const reticleTex = getCachedIconTexture('focus-reticle', (ctx, sz) => {
-                    const c = sz / 2;
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.shadowColor = '#38bdf8';
-                    ctx.shadowBlur = 12;
-                    ctx.lineWidth = 4;
-                    ctx.beginPath();
-                    ctx.arc(c, c, 34, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                    ctx.beginPath();
-                    ctx.moveTo(c - 52, c); ctx.lineTo(c - 40, c);
-                    ctx.moveTo(c + 40, c); ctx.lineTo(c + 52, c);
-                    ctx.moveTo(c, c - 52); ctx.lineTo(c, c - 40);
-                    ctx.moveTo(c, c + 40); ctx.lineTo(c, c + 52);
-                    ctx.stroke();
-                }, 128);
-                visiblePts.forEach(({ item, p }) => {
-                    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-                        map: reticleTex,
-                        color: item.color || '#38bdf8',
-                        transparent: true,
-                        opacity: 0.9,
-                        depthTest: false,
-                        depthWrite: false
-                    }));
-                    sp.position.copy(p);
-                    sp.scale.set(1.55, 1.55, 1);
-                    sp.renderOrder = 10;
-                    sky3DDynamicGroup.add(sp);
-                    sky3DFocusReticles.push(sp);
-                });
+                if (layers.focusReticle) {
+                    const reticleTex = getCachedIconTexture('focus-reticle', (ctx, sz) => {
+                        const c = sz / 2;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.shadowColor = '#38bdf8';
+                        ctx.shadowBlur = 12;
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(c, c, 34, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+                        ctx.beginPath();
+                        ctx.moveTo(c - 52, c); ctx.lineTo(c - 40, c);
+                        ctx.moveTo(c + 40, c); ctx.lineTo(c + 52, c);
+                        ctx.moveTo(c, c - 52); ctx.lineTo(c, c - 40);
+                        ctx.moveTo(c, c + 40); ctx.lineTo(c, c + 52);
+                        ctx.stroke();
+                    }, 128);
+                    visiblePts.forEach(({ item, p }) => {
+                        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+                            map: reticleTex,
+                            color: item.color || '#38bdf8',
+                            transparent: true,
+                            opacity: 0.9,
+                            depthTest: false,
+                            depthWrite: false
+                        }));
+                        sp.position.copy(p);
+                        sp.scale.set(1.55, 1.55, 1);
+                        sp.renderOrder = 10;
+                        sky3DDynamicGroup.add(sp);
+                        sky3DFocusReticles.push(sp);
+                    });
+                }
                 updateFocusBanner(resolvedTargets, sunAltAz.alt);
             } else {
                 const bannerEl = document.getElementById('focus-banner');
@@ -5279,7 +5288,7 @@
         }
 
         function sync2DFocusPulseLoop() {
-            const shouldRun = (skyViewMode === '2d' && activeFocusTokens.length > 0);
+            const shouldRun = (skyViewMode === '2d' && activeFocusTokens.length > 0 && layers.focusReticle);
             if (!shouldRun) {
                 if (focus2DPulseRafId !== null) {
                     cancelAnimationFrame(focus2DPulseRafId);
@@ -5658,7 +5667,12 @@
             const centerBtn = document.getElementById('btn-focus-center');
             const visTimeBtn = document.getElementById('btn-focus-visible-time');
             const planetaryBtn = document.getElementById('btn-focus-planetary');
+            const reticleLayerBtn = document.getElementById('btn-layer-reticle');
             if (!bannerEl || !titleEl || !statusEl) return;
+
+            if (reticleLayerBtn) {
+                reticleLayerBtn.style.display = activeFocusTokens.length > 0 ? '' : 'none';
+            }
 
             if (activeFocusTokens.length === 0 && !activeFocusLabel) {
                 bannerEl.style.display = 'none';
@@ -5875,6 +5889,8 @@
             sync2DFocusPulseLoop();
             const bannerEl = document.getElementById('focus-banner');
             if (bannerEl) bannerEl.style.display = 'none';
+            const reticleLayerBtn = document.getElementById('btn-layer-reticle');
+            if (reticleLayerBtn) reticleLayerBtn.style.display = 'none';
             renderSkyDome();
         }
 
@@ -6078,6 +6094,7 @@
         function toggleLayer(name, btn) {
             layers[name] = !layers[name];
             if (btn) btn.classList.toggle('active', layers[name]);
+            if (name === 'focusReticle') sync2DFocusPulseLoop();
             renderSkyDome();
         }
 
