@@ -989,6 +989,67 @@
             color: var(--text-main);
         }
 
+        .focus-banner-thumb {
+            height: 38px;
+            max-width: 68px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+            cursor: zoom-in;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+            flex-shrink: 0;
+        }
+
+        .focus-banner-thumb:hover {
+            transform: scale(1.06);
+            box-shadow: 0 3px 12px rgba(56, 189, 248, 0.45);
+        }
+
+        .focus-thumb-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(6px);
+            padding: 1.25rem;
+            cursor: zoom-out;
+        }
+
+        .focus-thumb-modal.open {
+            display: flex;
+        }
+
+        .focus-thumb-modal-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.75rem;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+            max-width: min(92vw, 420px);
+        }
+
+        .focus-thumb-modal-card img {
+            display: block;
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 8px;
+        }
+
+        .focus-thumb-modal-caption {
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            font-family: var(--font-mono);
+            text-align: center;
+        }
+
         .focus-banner-status {
             display: inline-flex;
             align-items: center;
@@ -1212,6 +1273,7 @@
             </div>
             <div id="focus-banner" class="focus-banner" style="display: none;" role="status" aria-live="polite">
                 <div class="focus-banner-main">
+                    <img id="focus-banner-thumb" class="focus-banner-thumb" alt="" style="display: none;" onclick="openFocusThumbModal()">
                     <span class="focus-banner-title" id="focus-banner-title"></span>
                     <span class="focus-banner-status" id="focus-banner-status"></span>
                 </div>
@@ -1219,6 +1281,12 @@
                     <a class="focus-banner-btn" id="btn-focus-planetary" href="jupitersaturnexplorer.html" target="_blank" rel="noopener" style="display: none;" data-i18n="focusPlanetary">🔭 Vista telescópica</a>
                     <button type="button" class="focus-banner-btn" id="btn-focus-center" onclick="centerOnFocusTargets(true)" data-i18n="focusCenter">Centrar</button>
                     <button type="button" class="focus-banner-btn focus-clear" id="btn-focus-clear" onclick="clearFocusTargets()" data-i18n-title="focusClearTitle" title="Quitar resaltado" aria-label="Quitar resaltado">✕</button>
+                </div>
+            </div>
+            <div id="focus-thumb-modal" class="focus-thumb-modal" onclick="closeFocusThumbModal()" role="dialog" aria-modal="true">
+                <div class="focus-thumb-modal-card" onclick="event.stopPropagation(); closeFocusThumbModal();">
+                    <img id="focus-thumb-modal-img" alt="">
+                    <div id="focus-thumb-modal-caption" class="focus-thumb-modal-caption"></div>
                 </div>
             </div>
 
@@ -1656,6 +1724,10 @@
         let activeFocusTokens = [];
         let activeFocusLabel = '';
         let activeFocusFov = null; // { corners: [{ra, dec}, ...], wDeg, hDeg, rotDeg }
+        let activeFocusThumbUrl = null;
+        let sky3DFocusReticles = [];
+        let focus2DPulseRafId = null;
+        let focus2DPulseLastTs = 0;
 
         function t(k) {
             return (I18N[currentLang] && I18N[currentLang][k] !== undefined)
@@ -2320,25 +2392,31 @@
                     ctx.stroke();
                     ctx.restore();
                 }
+                const pulse2D = 0.5 + 0.5 * Math.sin(performance.now() * 0.0032);
+                const rPulse = 14.5 + 3.2 * pulse2D;
                 visiblePts.forEach(({ item, p }) => {
                     ctx.save();
+                    ctx.globalAlpha = 0.62 + 0.38 * pulse2D;
                     ctx.strokeStyle = item.color || "#38bdf8";
-                    ctx.shadowColor = "rgba(56, 189, 248, 0.75)";
-                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
+                    ctx.shadowBlur = 6 + 6 * pulse2D;
                     ctx.lineWidth = 1.6;
                     ctx.beginPath();
-                    ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+                    ctx.arc(p.x, p.y, rPulse, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.shadowBlur = 0;
+                    const tIn = rPulse + 2;
+                    const tOut = rPulse + 7;
                     ctx.beginPath();
-                    ctx.moveTo(p.x - 23, p.y); ctx.lineTo(p.x - 18, p.y);
-                    ctx.moveTo(p.x + 18, p.y); ctx.lineTo(p.x + 23, p.y);
-                    ctx.moveTo(p.x, p.y - 23); ctx.lineTo(p.x, p.y - 18);
-                    ctx.moveTo(p.x, p.y + 18); ctx.lineTo(p.x, p.y + 23);
+                    ctx.moveTo(p.x - tOut, p.y); ctx.lineTo(p.x - tIn, p.y);
+                    ctx.moveTo(p.x + tIn, p.y); ctx.lineTo(p.x + tOut, p.y);
+                    ctx.moveTo(p.x, p.y - tOut); ctx.lineTo(p.x, p.y - tIn);
+                    ctx.moveTo(p.x, p.y + tIn); ctx.lineTo(p.x, p.y + tOut);
                     ctx.stroke();
                     ctx.restore();
                 });
                 updateFocusBanner(resolvedTargets, sunAltAz.alt);
+                sync2DFocusPulseLoop();
             } else {
                 const bannerEl = document.getElementById('focus-banner');
                 if (bannerEl) bannerEl.style.display = activeFocusLabel ? 'flex' : 'none';
@@ -4862,6 +4940,7 @@
             }
 
             // Resaltado de astros enfocados (activeFocusTokens) con retícula 3D y encuadre FOV
+            sky3DFocusReticles = [];
             if (activeFocusFov && activeFocusFov.corners && activeFocusFov.corners.length >= 3) {
                 const fovPts = sampleFovPolygonAltAz(activeFocusFov.corners, jd, lat, lon, 8);
                 if (fovPts.some(pt => pt.alt >= 0)) {
@@ -4980,6 +5059,7 @@
                         map: reticleTex,
                         color: item.color || '#38bdf8',
                         transparent: true,
+                        opacity: 0.9,
                         depthTest: false,
                         depthWrite: false
                     }));
@@ -4987,6 +5067,7 @@
                     sp.scale.set(1.55, 1.55, 1);
                     sp.renderOrder = 10;
                     sky3DDynamicGroup.add(sp);
+                    sky3DFocusReticles.push(sp);
                 });
                 updateFocusBanner(resolvedTargets, sunAltAz.alt);
             } else {
@@ -5148,6 +5229,16 @@
                 }
                 updateSky3DCameraGoals(dt);
                 stepSky3DClouds(dt);
+                if (sky3DFocusReticles.length > 0) {
+                    const pulse = 0.5 + 0.5 * Math.sin(now * 0.0032);
+                    const s = 1.40 + 0.32 * pulse;
+                    const op = 0.58 + 0.42 * pulse;
+                    for (let i = 0; i < sky3DFocusReticles.length; i++) {
+                        const sp = sky3DFocusReticles[i];
+                        sp.scale.set(s, s, 1);
+                        if (sp.material) sp.material.opacity = op;
+                    }
+                }
                 sky3DRenderer.render(sky3DScene, sky3DCamera);
                 sky3DRafId = requestAnimationFrame(tick);
             };
@@ -5160,6 +5251,53 @@
                 sky3DRafId = null;
             }
         }
+
+        function sync2DFocusPulseLoop() {
+            const shouldRun = (skyViewMode === '2d' && activeFocusTokens.length > 0);
+            if (!shouldRun) {
+                if (focus2DPulseRafId !== null) {
+                    cancelAnimationFrame(focus2DPulseRafId);
+                    focus2DPulseRafId = null;
+                }
+                return;
+            }
+            if (focus2DPulseRafId !== null) return;
+            focus2DPulseLastTs = performance.now();
+            const stepPulse = (now) => {
+                if (skyViewMode !== '2d' || activeFocusTokens.length === 0) {
+                    focus2DPulseRafId = null;
+                    return;
+                }
+                if (now - focus2DPulseLastTs >= 33) {
+                    focus2DPulseLastTs = now;
+                    renderSkyDome();
+                }
+                focus2DPulseRafId = requestAnimationFrame(stepPulse);
+            };
+            focus2DPulseRafId = requestAnimationFrame(stepPulse);
+        }
+
+        function openFocusThumbModal() {
+            if (!activeFocusThumbUrl) return;
+            const modal = document.getElementById('focus-thumb-modal');
+            const img = document.getElementById('focus-thumb-modal-img');
+            const cap = document.getElementById('focus-thumb-modal-caption');
+            if (!modal || !img) return;
+            img.src = activeFocusThumbUrl;
+            const title = document.getElementById('focus-banner-title')?.textContent || '';
+            const status = document.getElementById('focus-banner-status')?.textContent || '';
+            if (cap) cap.textContent = status ? `${title} · ${status}` : title;
+            modal.classList.add('open');
+        }
+
+        function closeFocusThumbModal() {
+            const modal = document.getElementById('focus-thumb-modal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeFocusThumbModal();
+        });
 
         function updateSkyHint() {
             const hint = document.getElementById('sky-hint');
@@ -5204,6 +5342,7 @@
                 updateCloudsButtonVisibility();
                 updateZoomUI();
                 updateSkyHint();
+                sync2DFocusPulseLoop();
                 startSky3DLoop();
             } else {
                 skyViewMode = '2d';
@@ -5340,6 +5479,7 @@
 
         function updateFocusBanner(resolved, sunAlt) {
             const bannerEl = document.getElementById('focus-banner');
+            const thumbEl = document.getElementById('focus-banner-thumb');
             const titleEl = document.getElementById('focus-banner-title');
             const statusEl = document.getElementById('focus-banner-status');
             const centerBtn = document.getElementById('btn-focus-center');
@@ -5348,8 +5488,18 @@
 
             if (activeFocusTokens.length === 0 && !activeFocusLabel) {
                 bannerEl.style.display = 'none';
+                if (thumbEl) thumbEl.style.display = 'none';
                 if (planetaryBtn) planetaryBtn.style.display = 'none';
                 return;
+            }
+            if (thumbEl) {
+                if (activeFocusThumbUrl) {
+                    if (thumbEl.src !== activeFocusThumbUrl) thumbEl.src = activeFocusThumbUrl;
+                    thumbEl.alt = activeFocusLabel || 'Foto resuelta';
+                    thumbEl.style.display = 'block';
+                } else {
+                    thumbEl.style.display = 'none';
+                }
             }
             if (planetaryBtn) {
                 const planetaryFocus = activeFocusTokens.find(tok => tok === 'Jupiter' || tok === 'Saturn');
@@ -5495,6 +5645,10 @@
             activeFocusTokens = [];
             activeFocusLabel = '';
             activeFocusFov = null;
+            activeFocusThumbUrl = null;
+            sky3DFocusReticles = [];
+            closeFocusThumbModal();
+            sync2DFocusPulseLoop();
             const bannerEl = document.getElementById('focus-banner');
             if (bannerEl) bannerEl.style.display = 'none';
             renderSkyDome();
@@ -6157,6 +6311,22 @@
                     hDeg: isFinite(fovhParam) && fovhParam > 0 ? fovhParam : null,
                     rotDeg: isFinite(rotParam) ? rotParam : 0
                 };
+            }
+            if (isFinite(raParam) && isFinite(decParam)) {
+                try {
+                    const rawThumb = localStorage.getItem('cosmos_astrometry_last_thumb');
+                    if (rawThumb) {
+                        const saved = JSON.parse(rawThumb);
+                        if (saved && typeof saved.dataUrl === 'string' && saved.dataUrl.startsWith('data:image/')) {
+                            const dRa = Math.abs((((saved.ra - raParam) % 360) + 540) % 360 - 180);
+                            const dDec = Math.abs((saved.dec || 0) - decParam);
+                            const isRecent = saved.ts && (Date.now() - saved.ts < 3600000);
+                            if ((dRa < 0.2 && dDec < 0.2) || (parsedFovCorners && isRecent)) {
+                                activeFocusThumbUrl = saved.dataUrl;
+                            }
+                        }
+                    }
+                } catch (_) {}
             }
 
             setupDomeInteraction();
