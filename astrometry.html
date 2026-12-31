@@ -351,6 +351,12 @@
             color: var(--text-main);
             margin-top: 2px;
         }
+        .ctrl-btn:disabled,
+        .ctrl-btn.is-disabled {
+            opacity: 0.45;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
         .result-actions {
             display: flex;
             flex-wrap: wrap;
@@ -404,6 +410,77 @@
             text-decoration: none;
             font-weight: 600;
         }
+        /* Modal de guía (estilo Analemma Explorer) */
+        .guide-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .guide-modal-backdrop.open {
+            display: flex;
+        }
+        .guide-modal {
+            width: min(760px, 100%);
+            max-height: min(85vh, 680px);
+            overflow-y: auto;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            padding: 1.15rem 1.25rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .guide-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .guide-modal-head h2 {
+            font-family: var(--font-heading);
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin: 0;
+        }
+        .guide-close-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .guide-close-btn:hover {
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+        .guide-modal .edu-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        @media (max-width: 600px) {
+            .guide-modal .edu-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -417,6 +494,10 @@
                 <a class="nav-pill-link" href="index.html" data-i18n="navPortal">Portal</a>
                 <a class="nav-pill-link" href="planisferio.html" data-i18n="navPlanisphere">Planisferio</a>
                 <a class="nav-pill-link" href="skycal.html" data-i18n="navSkycal">Efemérides</a>
+                <button type="button" class="theme-toggle-btn" id="btn-guide" onclick="openGuideModal()">
+                    <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                    <span data-i18n="btnGuide">Guía</span>
+                </button>
                 <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Tema">
                     <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
                     <span id="theme-toggle-label">Oscuro</span>
@@ -480,10 +561,6 @@
                             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
                             <span data-i18n="btnSolve">Resolver campo</span>
                         </button>
-                        <button type="button" class="ctrl-btn" onclick="loadDemoOrion()">
-                            <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
-                            <span data-i18n="btnDemo">Cargar ejemplo educativo (Orión / M42)</span>
-                        </button>
                     </div>
                 </div>
 
@@ -496,35 +573,33 @@
                     <h2 class="section-heading" style="margin-bottom:0;"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> <span data-i18n="secResult">Resultado astrométrico</span></h2>
                     <div class="overlay-toggles">
                         <button type="button" class="ctrl-btn active" id="btn-ov-grid" onclick="toggleOverlay('grid')" data-i18n="ovGrid">Rejilla AR/Dec</button>
-                        <button type="button" class="ctrl-btn active" id="btn-ov-objects" onclick="toggleOverlay('objects')" data-i18n="ovObjects">Objetos</button>
-                        <button type="button" class="ctrl-btn active" id="btn-ov-quads" onclick="toggleOverlay('quads')" data-i18n="ovQuads">Asterismos</button>
                     </div>
                 </div>
 
                 <div class="canvas-wrap">
                     <canvas id="astro-canvas"></canvas>
-                    <div class="canvas-badge" id="canvas-badge">Demo · Orión (M42)</div>
+                    <div class="canvas-badge" id="canvas-badge" data-i18n="badgeNoImage">Sin imagen</div>
                 </div>
 
                 <div class="stats-grid" id="stats-grid">
-                    <div class="stat-box"><div class="stat-lbl" data-i18n="stRa">AR (J2000)</div><div class="stat-val" id="res-ra">--</div></div>
-                    <div class="stat-box"><div class="stat-lbl" data-i18n="stDec">Dec (J2000)</div><div class="stat-val" id="res-dec">--</div></div>
-                    <div class="stat-box"><div class="stat-lbl" data-i18n="stScale">Escala</div><div class="stat-val" id="res-scale">--</div></div>
-                    <div class="stat-box"><div class="stat-lbl" data-i18n="stFov">Campo visual</div><div class="stat-val" id="res-fov">--</div></div>
-                    <div class="stat-box"><div class="stat-lbl" data-i18n="stRot">Rotación</div><div class="stat-val" id="res-rot">--</div></div>
-                    <div class="stat-box"><div class="stat-lbl" data-i18n="stEngine">Motor / tiempo</div><div class="stat-val" id="res-engine">--</div></div>
+                    <div class="stat-box"><div class="stat-lbl" data-i18n="stRa">AR (J2000)</div><div class="stat-val" id="res-ra">—</div></div>
+                    <div class="stat-box"><div class="stat-lbl" data-i18n="stDec">Dec (J2000)</div><div class="stat-val" id="res-dec">—</div></div>
+                    <div class="stat-box"><div class="stat-lbl" data-i18n="stScale">Escala</div><div class="stat-val" id="res-scale">—</div></div>
+                    <div class="stat-box"><div class="stat-lbl" data-i18n="stFov">Campo visual</div><div class="stat-val" id="res-fov">—</div></div>
+                    <div class="stat-box"><div class="stat-lbl" data-i18n="stRot">Rotación</div><div class="stat-val" id="res-rot">—</div></div>
+                    <div class="stat-box"><div class="stat-lbl" data-i18n="stEngine">Motor / tiempo</div><div class="stat-val" id="res-engine">—</div></div>
                 </div>
 
                 <div class="result-actions">
-                    <a class="ctrl-btn" id="btn-open-aladin" href="#" target="_blank" rel="noopener noreferrer">
+                    <a class="ctrl-btn is-disabled" id="btn-open-aladin" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">
                         <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
                         <span data-i18n="btnAladin">Abrir en Aladin Lite</span>
                     </a>
-                    <a class="ctrl-btn" id="btn-open-planisferio" href="planisferio.html" target="_blank" rel="noopener noreferrer">
+                    <a class="ctrl-btn is-disabled" id="btn-open-planisferio" href="planisferio.html" target="_blank" rel="noopener noreferrer" aria-disabled="true">
                         <i class="fa-solid fa-star" aria-hidden="true"></i>
                         <span data-i18n="btnPlanisferio">Ver en planisferio</span>
                     </a>
-                    <button type="button" class="ctrl-btn" onclick="copyCoords()">
+                    <button type="button" class="ctrl-btn" id="btn-copy-coords" onclick="copyCoords()" disabled>
                         <i class="fa-regular fa-copy" aria-hidden="true"></i>
                         <span id="copy-label" data-i18n="btnCopy">Copiar coordenadas</span>
                     </button>
@@ -532,9 +607,19 @@
             </section>
         </main>
 
-        <!-- Explicación didáctica -->
-        <section class="panel-card">
-            <h2 class="section-heading"><i class="fa-solid fa-book-open" aria-hidden="true"></i> <span data-i18n="secEdu">¿Cómo funciona un plate-solver?</span></h2>
+        <footer class="portal-footer">
+            <span data-i18n="footerText">Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con Faint Light y astrometry.net</span> ·
+            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener noreferrer">www.cosmosmataro.org</a>
+        </footer>
+    </div>
+
+    <!-- Modal de guía (estilo Analemma Explorer) -->
+    <div class="guide-modal-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" onclick="if (event.target === this) closeGuideModal()">
+        <div class="guide-modal">
+            <div class="guide-modal-head">
+                <h2 id="guide-modal-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> <span data-i18n="secEdu">¿Cómo funciona un plate-solver?</span></h2>
+                <button type="button" class="guide-close-btn" onclick="closeGuideModal()" aria-label="Cerrar">&times;</button>
+            </div>
             <div class="edu-grid">
                 <article class="edu-card">
                     <span class="edu-step">01</span>
@@ -557,12 +642,7 @@
                     <p data-i18n="edu4P">Calcula la matriz CD y las referencias CRPIX/CRVAL (estándar FITS WCS) para traducir cualquier píxel a ascensión recta y declinación J2000.</p>
                 </article>
             </div>
-        </section>
-
-        <footer class="portal-footer">
-            <span data-i18n="footerText">Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con Faint Light y astrometry.net</span> ·
-            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener noreferrer">www.cosmosmataro.org</a>
-        </footer>
+        </div>
     </div>
 
     <script>
@@ -573,10 +653,11 @@
                 navPortal: "Portal",
                 navPlanisphere: "Planisferio",
                 navSkycal: "Efemérides",
+                btnGuide: "Guía",
                 srvChecking: "Comprobando servidor...",
                 srvOnline: "Servidor en línea",
                 srvNoEngines: "API en línea (sin índices/motores instalados)",
-                srvOffline: "Servidor desconectado (modo demo disponible)",
+                srvOffline: "Servidor desconectado",
                 btnCheckServer: "Probar",
                 secUpload: "Subir imagen",
                 dropTitle: "Arrastra una astrofoto o pulsa para elegir",
@@ -588,11 +669,12 @@
                 engFaintLight: "Faint Light (rápido)",
                 engAstrometry: "astrometry.net (respaldo)",
                 btnSolve: "Resolver campo",
-                btnDemo: "Cargar ejemplo educativo (Orión / M42)",
                 secResult: "Resultado astrométrico",
                 ovGrid: "Rejilla AR/Dec",
-                ovObjects: "Objetos",
-                ovQuads: "Asterismos",
+                badgeNoImage: "Sin imagen",
+                badgePending: "Pendiente de resolver",
+                badgeSolved: "Resuelto",
+                canvasEmptyHint: "Sube una astrofoto (JPEG, PNG o FITS) para iniciar el plate-solving",
                 stRa: "AR (J2000)",
                 stDec: "Dec (J2000)",
                 stScale: "Escala",
@@ -612,11 +694,12 @@
                 edu3P: "Compara esas huellas geométricas con índices locales (4200 en Faint Light y astrometry.net) para identificar la región exacta del cielo.",
                 edu4T: "Transformación WCS",
                 edu4P: "Calcula la matriz CD y las referencias CRPIX/CRVAL (estándar FITS WCS) para traducir cualquier píxel a ascensión recta y declinación J2000.",
-                msgNoFile: "Selecciona primero una imagen JPEG, PNG o FITS (o prueba el ejemplo educativo).",
+                msgNoFile: "Selecciona primero una imagen JPEG, PNG o FITS.",
+                msgTooLarge: "La imagen supera el límite de 15 MB ({mb} MB). Conviértela a JPEG o redúcela antes de subirla.",
+                msgPendingSolve: "Nueva imagen cargada (pendiente de resolver). Pulsa «Resolver campo».",
                 msgUploading: "Enviando imagen al servidor...",
                 msgQueued: "En cola (posición {pos}). Resolviendo astrometría... Algunas fotos pueden tardar más de 1 minuto.",
                 msgSolved: "Resuelto correctamente con {engine} en {sec} s.",
-                msgDemoLoaded: "Ejemplo educativo cargado: cinturón y espada de Orión (M42) con solución WCS calibrada.",
                 footerText: "Cosmos, Grup d'Astronomia de Mataró · Herramienta abierta con Faint Light y astrometry.net"
             },
             ca: {
@@ -625,10 +708,11 @@
                 navPortal: "Portal",
                 navPlanisphere: "Planisferi",
                 navSkycal: "Efemèrides",
+                btnGuide: "Guia",
                 srvChecking: "Comprovant servidor...",
                 srvOnline: "Servidor en línia",
                 srvNoEngines: "API en línia (sense índexs/motors instal·lats)",
-                srvOffline: "Servidor desconnectat (mode demo disponible)",
+                srvOffline: "Servidor desconnectat",
                 btnCheckServer: "Provar",
                 secUpload: "Pujar imatge",
                 dropTitle: "Arrossega una astrofoto o prem per triar",
@@ -640,11 +724,12 @@
                 engFaintLight: "Faint Light (ràpid)",
                 engAstrometry: "astrometry.net (reserva)",
                 btnSolve: "Resoldre camp",
-                btnDemo: "Carregar exemple educatiu (Orió / M42)",
                 secResult: "Resultat astromètric",
                 ovGrid: "Graella AR/Dec",
-                ovObjects: "Objectes",
-                ovQuads: "Asterismes",
+                badgeNoImage: "Sense imatge",
+                badgePending: "Pendent de resoldre",
+                badgeSolved: "Resolt",
+                canvasEmptyHint: "Puja una astrofoto (JPEG, PNG o FITS) per iniciar el plate-solving",
                 stRa: "AR (J2000)",
                 stDec: "Dec (J2000)",
                 stScale: "Escala",
@@ -664,11 +749,12 @@
                 edu3P: "Compara aquestes empremtes geomètriques amb índexs locals (4200 a Faint Light i astrometry.net) per identificar la regió exacta del cel.",
                 edu4T: "Transformació WCS",
                 edu4P: "Calcula la matriu CD i les referències CRPIX/CRVAL (estàndard FITS WCS) per traduir qualsevol píxel a ascensió recta i declinació J2000.",
-                msgNoFile: "Selecciona primer una imatge JPEG, PNG o FITS (o prova l'exemple educatiu).",
+                msgNoFile: "Selecciona primer una imatge JPEG, PNG o FITS.",
+                msgTooLarge: "La imatge supera el límit de 15 MB ({mb} MB). Converteix-la a JPEG o redueix-la abans de pujar-la.",
+                msgPendingSolve: "Nova imatge carregada (pendent de resoldre). Prem «Resoldre camp».",
                 msgUploading: "Enviant imatge al servidor...",
                 msgQueued: "A la cua (posició {pos}). Resolent astrometria... Algunes fotos poden trigar més d'1 minut.",
                 msgSolved: "Resolt correctament amb {engine} en {sec} s.",
-                msgDemoLoaded: "Exemple educatiu carregat: cinturó i espasa d'Orió (M42) amb solució WCS calibrada.",
                 footerText: "Cosmos, Grup d'Astronomia de Mataró · Eina oberta amb Faint Light i astrometry.net"
             },
             en: {
@@ -677,10 +763,11 @@
                 navPortal: "Portal",
                 navPlanisphere: "Planisphere",
                 navSkycal: "Ephemeris",
+                btnGuide: "Guide",
                 srvChecking: "Checking server...",
                 srvOnline: "Server online",
                 srvNoEngines: "API online (no indexes/engines installed yet)",
-                srvOffline: "Server offline (demo mode available)",
+                srvOffline: "Server offline",
                 btnCheckServer: "Test",
                 secUpload: "Upload Image",
                 dropTitle: "Drag an astrophoto here or click to choose",
@@ -692,11 +779,12 @@
                 engFaintLight: "Faint Light (fast)",
                 engAstrometry: "astrometry.net (fallback)",
                 btnSolve: "Solve Field",
-                btnDemo: "Load Educational Demo (Orion / M42)",
                 secResult: "Astrometric Result",
                 ovGrid: "RA/Dec Grid",
-                ovObjects: "Objects",
-                ovQuads: "Asterisms",
+                badgeNoImage: "No image",
+                badgePending: "Pending solve",
+                badgeSolved: "Solved",
+                canvasEmptyHint: "Upload an astrophoto (JPEG, PNG or FITS) to start plate-solving",
                 stRa: "RA (J2000)",
                 stDec: "Dec (J2000)",
                 stScale: "Pixel scale",
@@ -716,11 +804,12 @@
                 edu3P: "Those geometric fingerprints are matched against local indexes (4200 in Faint Light & astrometry.net) to locate the sky region.",
                 edu4T: "WCS Transformation",
                 edu4P: "It solves the CD matrix and CRPIX/CRVAL reference (FITS WCS standard) to map every pixel to J2000 RA and Dec coordinates.",
-                msgNoFile: "Please select a JPEG, PNG or FITS image first (or try the educational demo).",
+                msgNoFile: "Please select a JPEG, PNG or FITS image first.",
+                msgTooLarge: "Image exceeds the 15 MB limit ({mb} MB). Convert it to JPEG or resize before uploading.",
+                msgPendingSolve: "New image loaded (not solved yet). Click \"Solve Field\".",
                 msgUploading: "Uploading image to server...",
                 msgQueued: "Queued (position {pos}). Solving astrometry... Some photos may take over 1 minute.",
                 msgSolved: "Solved successfully with {engine} in {sec} s.",
-                msgDemoLoaded: "Educational demo loaded: Orion's Belt & Sword (M42) with calibrated WCS solution.",
                 footerText: "Cosmos, Grup d'Astronomia de Mataró · Open tool powered by Faint Light & astrometry.net"
             }
         };
@@ -733,30 +822,9 @@
         let currentLang = 'es';
         let selectedFile = null;
         let currentImage = null;
-        let isDemoMode = true;
         let currentSolution = null;
-        const overlays = { grid: true, objects: true, quads: true };
+        const overlays = { grid: true };
         let pollTimer = null;
-
-        // Catálogo real J2000 para la demostración educativa del Cinturón y Espada de Orión
-        const DEMO_CENTER = { raDeg: 84.10, decDeg: -3.10 }; // ~05h 36m 24s, -03° 06'
-        const DEMO_FOV_W = 11.2;
-        const DEMO_FOV_H = 7.0;
-        const DEMO_W = 1280;
-        const DEMO_H = 800;
-        const ORION_DEMO_CATALOG = [
-            { name: 'Mintaka (δ Ori)', ra: 83.0017, dec: -0.2991, mag: 2.23, color: '#cfe4ff', type: 'star',   dx: 12, dy: 4 },
-            { name: 'Alnilam (ε Ori)', ra: 84.0534, dec: -1.2019, mag: 1.69, color: '#d7e9ff', type: 'star',   dx: 12, dy: -6 },
-            { name: 'Alnitak (ζ Ori)', ra: 85.1897, dec: -1.9426, mag: 1.77, color: '#cce2ff', type: 'star',   dx: -92, dy: 4 },
-            { name: 'σ Ori',           ra: 84.6865, dec: -2.6001, mag: 3.81, color: '#dceaff', type: 'star',   dx: -42, dy: 14 },
-            { name: 'ι Ori (Hatsya)',  ra: 83.8583, dec: -5.9099, mag: 2.77, color: '#d2e6ff', type: 'star',   dx: 12, dy: 6 },
-            { name: 'η Ori',           ra: 81.1192, dec: -2.3971, mag: 3.35, color: '#dbe9ff', type: 'star',   dx: 12, dy: 4 },
-            { name: 'M42 (Orión)',     ra: 83.8221, dec: -5.3911, mag: 4.0,  color: '#f472b6', type: 'nebula', dx: 18, dy: 10 },
-            { name: 'M43',             ra: 83.8800, dec: -5.2700, mag: 9.0,  color: '#fb7185', type: 'nebula', dx: 18, dy: -6 },
-            { name: 'NGC 2024',        ra: 85.4292, dec: -1.8500, mag: 10.0, color: '#fb923c', type: 'nebula', dx: -68, dy: -16 },
-            { name: 'IC 434 / B33',    ra: 85.2458, dec: -2.4583, mag: 8.5,  color: '#e879f9', type: 'nebula', dx: -82, dy: 4 },
-            { name: 'NGC 1977',        ra: 83.8500, dec: -4.8300, mag: 7.0,  color: '#60a5fa', type: 'nebula', dx: 16, dy: -4 }
-        ];
 
         function t(k) { return (I18N[currentLang] && I18N[currentLang][k] !== undefined) ? I18N[currentLang][k] : (I18N.es[k] || k); }
 
@@ -835,8 +903,8 @@
 
         function toggleOverlay(key) {
             overlays[key] = !overlays[key];
-            const id = key === 'grid' ? 'btn-ov-grid' : (key === 'objects' ? 'btn-ov-objects' : 'btn-ov-quads');
-            document.getElementById(id).classList.toggle('active', overlays[key]);
+            const btn = document.getElementById('btn-ov-grid');
+            if (btn) btn.classList.toggle('active', overlays[key]);
             renderViewer();
         }
 
@@ -867,39 +935,22 @@
             };
         }
 
-        function buildDemoSolution() {
-            const cdScale = DEMO_FOV_W / DEMO_W;
-            return {
-                raDeg: DEMO_CENTER.raDeg,
-                decDeg: DEMO_CENTER.decDeg,
-                pixelScaleArcsec: cdScale * 3600,
-                fovWidthDeg: DEMO_FOV_W,
-                fovHeightDeg: DEMO_FOV_H,
-                rotationDeg: 0,
-                parity: -1,
-                width: DEMO_W,
-                height: DEMO_H,
-                crpix: [DEMO_W / 2, DEMO_H / 2],
-                crval: [DEMO_CENTER.raDeg, DEMO_CENTER.decDeg],
-                cdMatrix: [[-cdScale, 0], [0, cdScale]],
-                engine: 'Demo WCS',
-                elapsedSec: 0
-            };
-        }
-
-        function loadDemoOrion() {
-            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-            isDemoMode = true;
-            currentImage = null;
-            currentSolution = buildDemoSolution();
-            document.getElementById('canvas-badge').textContent = 'Demo · Orión (M42)';
-            updateResultsUI(currentSolution);
-            setStatus(t('msgDemoLoaded'), 'ok');
-            renderViewer();
+        function clearResultsUI() {
+            currentSolution = null;
+            ['res-ra', 'res-dec', 'res-scale', 'res-fov', 'res-rot', 'res-engine'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = '—';
+            });
+            const aladinBtn = document.getElementById('btn-open-aladin');
+            if (aladinBtn) { aladinBtn.href = '#'; aladinBtn.classList.add('is-disabled'); aladinBtn.setAttribute('aria-disabled', 'true'); }
+            const planiBtn = document.getElementById('btn-open-planisferio');
+            if (planiBtn) { planiBtn.href = 'planisferio.html'; planiBtn.classList.add('is-disabled'); planiBtn.setAttribute('aria-disabled', 'true'); }
+            const copyBtn = document.getElementById('btn-copy-coords');
+            if (copyBtn) copyBtn.disabled = true;
         }
 
         function updateResultsUI(sol) {
-            if (!sol) return;
+            if (!sol) { clearResultsUI(); return; }
             document.getElementById('res-ra').textContent = formatRaHms(sol.raDeg);
             document.getElementById('res-dec').textContent = formatDecDms(sol.decDeg);
             document.getElementById('res-scale').textContent = `${sol.pixelScaleArcsec.toFixed(2)}" / px`;
@@ -909,12 +960,35 @@
             document.getElementById('res-engine').textContent = sol.elapsedSec ? `${eng} · ${sol.elapsedSec} s` : eng;
 
             const fov = Math.max(0.5, sol.fovWidthDeg || 4).toFixed(2);
-            document.getElementById('btn-open-aladin').href =
-                `https://aladin.cds.unistra.fr/AladinLite/?target=${sol.raDeg.toFixed(5)}%20${sol.decDeg.toFixed(5)}&fov=${fov}&survey=P%2FDSS2%2Fcolor`;
-            document.getElementById('btn-open-planisferio').href = isDemoMode
-                ? 'planisferio.html?focus=M42'
-                : 'planisferio.html';
+            const aladinBtn = document.getElementById('btn-open-aladin');
+            if (aladinBtn) {
+                aladinBtn.href = `https://aladin.cds.unistra.fr/AladinLite/?target=${sol.raDeg.toFixed(5)}%20${sol.decDeg.toFixed(5)}&fov=${fov}&survey=P%2FDSS2%2Fcolor`;
+                aladinBtn.classList.remove('is-disabled');
+                aladinBtn.removeAttribute('aria-disabled');
+            }
+            const planiBtn = document.getElementById('btn-open-planisferio');
+            if (planiBtn) {
+                planiBtn.href = 'planisferio.html';
+                planiBtn.classList.remove('is-disabled');
+                planiBtn.removeAttribute('aria-disabled');
+            }
+            const copyBtn = document.getElementById('btn-copy-coords');
+            if (copyBtn) copyBtn.disabled = false;
         }
+
+        function openGuideModal() {
+            const m = document.getElementById('guide-modal');
+            if (m) m.classList.add('open');
+        }
+
+        function closeGuideModal() {
+            const m = document.getElementById('guide-modal');
+            if (m) m.classList.remove('open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeGuideModal();
+        });
 
         function copyCoords() {
             if (!currentSolution) return;
@@ -926,70 +1000,19 @@
             }).catch(() => {});
         }
 
-        function drawSyntheticOrion(ctx, w, h, sol) {
-            // Fondo de cielo profundo con ligero resplandor de la Vía Láctea
+        function drawEmptyCanvas(ctx, w, h) {
             const bg = ctx.createLinearGradient(0, 0, w, h);
             bg.addColorStop(0, '#040711');
-            bg.addColorStop(0.5, '#091022');
-            bg.addColorStop(1, '#050814');
+            bg.addColorStop(1, '#081020');
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, w, h);
-
-            // Estrellas de campo deterministas
-            let seed = 202612;
-            const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-            for (let i = 0; i < 420; i++) {
-                const x = rnd() * w;
-                const y = rnd() * h;
-                const r = 0.4 + Math.pow(rnd(), 3.2) * 1.9;
-                const a = 0.2 + rnd() * 0.7;
-                ctx.fillStyle = `rgba(226, 232, 240, ${a.toFixed(2)})`;
-                ctx.beginPath();
-                ctx.arc(x, y, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Resplandores sutiles de nebulosas M42 / M43 / NGC 2024 / IC 434
-            const nebGlows = [
-                { ra: 83.8221, dec: -5.3911, r: 0.055 * w, c1: 'rgba(244, 114, 182, 0.55)', c2: 'rgba(99, 102, 241, 0.14)' },
-                { ra: 85.4292, dec: -1.8500, r: 0.032 * w, c1: 'rgba(251, 146, 60, 0.35)', c2: 'rgba(249, 115, 22, 0.06)' },
-                { ra: 85.2458, dec: -2.4583, r: 0.038 * w, c1: 'rgba(217, 70, 239, 0.25)', c2: 'rgba(168, 85, 247, 0.04)' }
-            ];
-            nebGlows.forEach(n => {
-                const p = skyToTanPix(n.ra, n.dec, sol);
-                if (!p) return;
-                const px = (p.x / sol.width) * w;
-                const py = (p.y / sol.height) * h;
-                const g = ctx.createRadialGradient(px, py, 2, px, py, n.r);
-                g.addColorStop(0, n.c1);
-                g.addColorStop(0.45, n.c2);
-                g.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = g;
-                ctx.beginPath();
-                ctx.arc(px, py, n.r, 0, Math.PI * 2);
-                ctx.fill();
-            });
-
-            // Estrellas brillantes reales del catálogo
-            ORION_DEMO_CATALOG.filter(o => o.type === 'star').forEach(o => {
-                const p = skyToTanPix(o.ra, o.dec, sol);
-                if (!p) return;
-                const px = (p.x / sol.width) * w;
-                const py = (p.y / sol.height) * h;
-                const r = Math.max(2.2, 6.2 - o.mag * 1.1);
-                const halo = ctx.createRadialGradient(px, py, r * 0.4, px, py, r * 4.2);
-                halo.addColorStop(0, o.color);
-                halo.addColorStop(0.3, 'rgba(147, 197, 253, 0.35)');
-                halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                ctx.fillStyle = halo;
-                ctx.beginPath();
-                ctx.arc(px, py, r * 4.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(px, py, r, 0, Math.PI * 2);
-                ctx.fill();
-            });
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+            ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(t('canvasEmptyHint'), w / 2, h / 2);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
         }
 
         function renderViewer() {
@@ -1004,9 +1027,8 @@
             const ctx = canvas.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            const sol = currentSolution;
-            if (isDemoMode || !currentImage) {
-                drawSyntheticOrion(ctx, w, h, sol || buildDemoSolution());
+            if (!currentImage) {
+                drawEmptyCanvas(ctx, w, h);
             } else {
                 ctx.fillStyle = '#03050c';
                 ctx.fillRect(0, 0, w, h);
@@ -1016,6 +1038,7 @@
                 ctx.drawImage(currentImage, (w - dw) / 2, (h - dh) / 2, dw, dh);
             }
 
+            const sol = currentSolution;
             if (!sol || !sol.cdMatrix || !sol.width || !sol.height) return;
 
             const scaleFit = Math.min(w / sol.width, h / sol.height);
@@ -1074,48 +1097,6 @@
                 ctx.restore();
             }
 
-            // 2) Asterismo educativo (quad de 4 estrellas como usa astrometry.net)
-            if (overlays.quads && isDemoMode) {
-                const quadStars = [ORION_DEMO_CATALOG[0], ORION_DEMO_CATALOG[1], ORION_DEMO_CATALOG[2], ORION_DEMO_CATALOG[4]];
-                const pts = quadStars.map(s => toCanvas(s.ra, s.dec)).filter(Boolean);
-                if (pts.length === 4) {
-                    ctx.save();
-                    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
-                    ctx.lineWidth = 1.6;
-                    ctx.setLineDash([6, 4]);
-                    ctx.beginPath();
-                    pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-                    ctx.closePath();
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-                    pts.forEach(p => {
-                        ctx.beginPath();
-                        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
-                        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-                        ctx.stroke();
-                    });
-                    ctx.restore();
-                }
-            }
-
-            // 3) Objetos del catálogo conocidos dentro del campo resuelto
-            if (overlays.objects && isDemoMode) {
-                ctx.save();
-                ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
-                ORION_DEMO_CATALOG.forEach(o => {
-                    const c = toCanvas(o.ra, o.dec);
-                    if (!c || c.x < 8 || c.x > w - 8 || c.y < 8 || c.y > h - 8) return;
-                    ctx.strokeStyle = o.type === 'nebula' ? 'rgba(244, 114, 182, 0.85)' : 'rgba(52, 211, 153, 0.85)';
-                    ctx.lineWidth = 1.2;
-                    ctx.beginPath();
-                    ctx.arc(c.x, c.y, o.type === 'nebula' ? 14 : 9, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.fillStyle = o.type === 'nebula' ? '#fbcfe8' : '#bbf7d0';
-                    ctx.fillText(o.name, c.x + (o.dx ?? (o.type === 'nebula' ? 16 : 12)), c.y + (o.dy ?? 4));
-                });
-                ctx.restore();
-            }
-
             // Mira central
             const center = toCanvas(sol.raDeg, sol.decDeg);
             if (center) {
@@ -1132,28 +1113,37 @@
 
         function handlePickedFile(file) {
             if (!file) return;
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            const solveBtn = document.getElementById('btn-solve');
+            if (solveBtn) solveBtn.disabled = false;
+
             selectedFile = file;
-            document.getElementById('dropzone-title').textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+            clearResultsUI();
+
+            const sizeMb = file.size / (1024 * 1024);
+            document.getElementById('dropzone-title').textContent = `${file.name} (${sizeMb.toFixed(2)} MB)`;
+            if (sizeMb > 15) {
+                setStatus(t('msgTooLarge').replace('{mb}', sizeMb.toFixed(1)), 'error');
+            } else {
+                setStatus(t('msgPendingSolve'), 'info');
+            }
+
             const ext = file.name.split('.').pop().toLowerCase();
             if (['jpg', 'jpeg', 'png'].includes(ext)) {
                 const reader = new FileReader();
                 reader.onload = () => {
                     const img = new Image();
                     img.onload = () => {
-                        isDemoMode = false;
                         currentImage = img;
-                        currentSolution = null;
-                        document.getElementById('canvas-badge').textContent = file.name;
+                        document.getElementById('canvas-badge').textContent = `${file.name} · ${t('badgePending')}`;
                         renderViewer();
                     };
                     img.src = reader.result;
                 };
                 reader.readAsDataURL(file);
             } else {
-                isDemoMode = false;
                 currentImage = null;
-                currentSolution = null;
-                document.getElementById('canvas-badge').textContent = `${file.name} (FITS)`;
+                document.getElementById('canvas-badge').textContent = `${file.name} (FITS) · ${t('badgePending')}`;
                 renderViewer();
             }
         }
@@ -1237,6 +1227,9 @@
                         btn.disabled = false;
                         currentSolution = { ...job.result, engine: job.engine, elapsedSec: job.elapsedSec };
                         updateResultsUI(currentSolution);
+                        if (selectedFile) {
+                            document.getElementById('canvas-badge').textContent = `${selectedFile.name} · ${t('badgeSolved')}`;
+                        }
                         renderViewer();
                         setStatus(t('msgSolved').replace('{engine}', job.engine || 'WCS').replace('{sec}', job.elapsedSec ?? '?'), 'ok');
                     } else if (job.status === 'failed') {
@@ -1287,13 +1280,18 @@
                         currentLang = lang;
                         if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
                         checkServerHealth();
+                        if (!selectedFile) {
+                            document.getElementById('canvas-badge').textContent = t('badgeNoImage');
+                            renderViewer();
+                        }
                     }
                 });
             } else {
                 checkServerHealth();
             }
 
-            loadDemoOrion();
+            clearResultsUI();
+            renderViewer();
         });
     </script>
 </body>
