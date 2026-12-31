@@ -1268,7 +1268,7 @@
         function saveSolvedThumbnail(sol) {
             if (!sol || !currentImage || !currentImage.naturalWidth || !currentImage.naturalHeight) return;
             try {
-                const maxSide = 260;
+                const maxSide = 512;
                 const scale = Math.min(1, maxSide / Math.max(currentImage.naturalWidth, currentImage.naturalHeight));
                 const tw = Math.max(1, Math.round(currentImage.naturalWidth * scale));
                 const th = Math.max(1, Math.round(currentImage.naturalHeight * scale));
@@ -1277,7 +1277,7 @@
                 c.height = th;
                 const cctx = c.getContext('2d');
                 cctx.drawImage(currentImage, 0, 0, tw, th);
-                const dataUrl = c.toDataURL('image/jpeg', 0.82);
+                const dataUrl = c.toDataURL('image/jpeg', 0.84);
                 const payload = {
                     dataUrl,
                     ra: sol.raDeg,

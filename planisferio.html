@@ -1729,6 +1729,8 @@
         let activeFocusLabel = '';
         let activeFocusFov = null; // { corners: [{ra, dec}, ...], wDeg, hDeg, rotDeg }
         let activeFocusThumbUrl = null;
+        let activeFocusThumbImg = null;
+        let sky3DFocusThumbTex = null;
         let sky3DFocusReticles = [];
         let focus2DPulseRafId = null;
         let focus2DPulseLastTs = 0;
@@ -2363,8 +2365,16 @@
                             else ctx.lineTo(pt.x, pt.y);
                         });
                         ctx.closePath();
-                        ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
-                        ctx.fill();
+                        if (activeFocusThumbImg && activeFocusThumbImg.complete && activeFocusThumbImg.naturalWidth > 0 && activeFocusFov.corners.length === 4) {
+                            ctx.save();
+                            ctx.clip();
+                            ctx.globalAlpha = 0.9;
+                            drawFovImage2D(ctx, activeFocusThumbImg, activeFocusFov.corners, jd, lat, lon, effCx, effCy, effR, 4);
+                            ctx.restore();
+                        } else {
+                            ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+                            ctx.fill();
+                        }
                         ctx.strokeStyle = "rgba(56, 189, 248, 0.95)";
                         ctx.shadowColor = "rgba(56, 189, 248, 0.7)";
                         ctx.shadowBlur = 6;
@@ -4975,7 +4985,13 @@
                         fovLine.renderOrder = 11;
                         sky3DDynamicGroup.add(fovLine);
                     }
-                    if (ringVecs.length >= 3) {
+                    if (sky3DFocusThumbTex && activeFocusFov.corners.length === 4) {
+                        const texMesh = buildFovPhotoMesh3D(activeFocusFov.corners, jd, lat, lon, sky3DFocusThumbTex, 6);
+                        if (texMesh) {
+                            texMesh.renderOrder = 9;
+                            sky3DDynamicGroup.add(texMesh);
+                        }
+                    } else if (ringVecs.length >= 3) {
                         const centerVec = new THREE.Vector3();
                         ringVecs.forEach(v => centerVec.add(v));
                         if (centerVec.lengthSq() > 1e-6) {
@@ -5407,6 +5423,149 @@
             });
         }
 
+        function loadActiveFocusThumbTexture(dataUrl) {
+            activeFocusThumbImg = null;
+            if (sky3DFocusThumbTex) {
+                try { sky3DFocusThumbTex.dispose(); } catch (_) {}
+                sky3DFocusThumbTex = null;
+            }
+            if (!dataUrl) return;
+            const img = new Image();
+            img.onload = () => {
+                activeFocusThumbImg = img;
+                if (typeof THREE !== 'undefined') {
+                    const tex = new THREE.Texture(img);
+                    tex.needsUpdate = true;
+                    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+                    sky3DFocusThumbTex = tex;
+                }
+                if (skyViewMode === '3d' && sky3DInitialized) rebuildSky3DScene();
+                else renderSkyDome();
+            };
+            img.src = dataUrl;
+        }
+
+        function sampleFovGridAltAz(corners, jd, lat, lon, segs = 6) {
+            const toUnit = (c) => {
+                const r = c.ra * RAD, d = c.dec * RAD;
+                return [Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)];
+            };
+            const vTL = toUnit(corners[0]);
+            const vTR = toUnit(corners[1]);
+            const vBR = toUnit(corners[2]);
+            const vBL = toUnit(corners[3]);
+            const grid = [];
+            for (let iv = 0; iv <= segs; iv++) {
+                const v = iv / segs;
+                const row = [];
+                for (let iu = 0; iu <= segs; iu++) {
+                    const u = iu / segs;
+                    const tx = vTL[0] * (1 - u) + vTR[0] * u;
+                    const ty = vTL[1] * (1 - u) + vTR[1] * u;
+                    const tz = vTL[2] * (1 - u) + vTR[2] * u;
+                    const bx = vBL[0] * (1 - u) + vBR[0] * u;
+                    const by = vBL[1] * (1 - u) + vBR[1] * u;
+                    const bz = vBL[2] * (1 - u) + vBR[2] * u;
+                    const vx = tx * (1 - v) + bx * v;
+                    const vy = ty * (1 - v) + by * v;
+                    const vz = tz * (1 - v) + bz * v;
+                    const len = Math.hypot(vx, vy, vz) || 1;
+                    const dec = Math.asin(Math.max(-1, Math.min(1, vz / len))) * DEG;
+                    const ra = ((Math.atan2(vy / len, vx / len) * DEG) % 360 + 360) % 360;
+                    const aa = getAltAz(ra, dec, jd, lat, lon);
+                    row.push({ alt: aa.alt, az: aa.az, u, v });
+                }
+                grid.push(row);
+            }
+            return grid;
+        }
+
+        function buildFovPhotoMesh3D(corners, jd, lat, lon, tex, segs = 6) {
+            if (!corners || corners.length !== 4 || !tex) return null;
+            const grid = sampleFovGridAltAz(corners, jd, lat, lon, segs);
+            const positions = [];
+            const uvs = [];
+            const pushTri = (a, b, c) => {
+                if (a.alt < 0 && b.alt < 0 && c.alt < 0) return;
+                const va = altAzToVec3(Math.max(0, a.alt), a.az, DOME_RADIUS * 0.985);
+                const vb = altAzToVec3(Math.max(0, b.alt), b.az, DOME_RADIUS * 0.985);
+                const vc = altAzToVec3(Math.max(0, c.alt), c.az, DOME_RADIUS * 0.985);
+                positions.push(va.x, va.y, va.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z);
+                uvs.push(a.u, 1 - a.v, b.u, 1 - b.v, c.u, 1 - c.v);
+            };
+            for (let iv = 0; iv < segs; iv++) {
+                for (let iu = 0; iu < segs; iu++) {
+                    const p00 = grid[iv][iu];
+                    const p10 = grid[iv][iu + 1];
+                    const p11 = grid[iv + 1][iu + 1];
+                    const p01 = grid[iv + 1][iu];
+                    pushTri(p00, p10, p11);
+                    pushTri(p00, p11, p01);
+                }
+            }
+            if (positions.length === 0) return null;
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            return new THREE.Mesh(
+                geo,
+                new THREE.MeshBasicMaterial({
+                    map: tex,
+                    transparent: true,
+                    opacity: 0.92,
+                    side: THREE.DoubleSide,
+                    depthTest: false,
+                    depthWrite: false
+                })
+            );
+        }
+
+        function drawTexturedTriangle2D(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, dx1, dy1, dx2, dy2) {
+            const du1 = sx1 - sx0, dv1 = sy1 - sy0;
+            const du2 = sx2 - sx0, dv2 = sy2 - sy0;
+            const det = du1 * dv2 - du2 * dv1;
+            if (Math.abs(det) < 1e-6) return;
+            const a = ((dx1 - dx0) * dv2 - (dx2 - dx0) * dv1) / det;
+            const b = ((dy1 - dy0) * dv2 - (dy2 - dy0) * dv1) / det;
+            const c = ((dx2 - dx0) * du1 - (dx1 - dx0) * du2) / det;
+            const d = ((dy2 - dy0) * du1 - (dy1 - dy0) * du2) / det;
+            const e = dx0 - a * sx0 - c * sy0;
+            const f = dy0 - b * sx0 - d * sy0;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(dx0, dy0);
+            ctx.lineTo(dx1, dy1);
+            ctx.lineTo(dx2, dy2);
+            ctx.closePath();
+            ctx.clip();
+            ctx.transform(a, b, c, d, e, f);
+            ctx.drawImage(img, 0, 0);
+            ctx.restore();
+        }
+
+        function drawFovImage2D(ctx, img, corners, jd, lat, lon, effCx, effCy, effR, segs = 4) {
+            const grid = sampleFovGridAltAz(corners, jd, lat, lon, segs);
+            const iw = img.naturalWidth, ih = img.naturalHeight;
+            const projGrid = grid.map(row => row.map(pt => {
+                const p = projectSky(Math.max(0, pt.alt), pt.az, effCx, effCy, effR);
+                return p ? { x: p.x, y: p.y, alt: pt.alt, sx: pt.u * iw, sy: pt.v * ih } : null;
+            }));
+            for (let iv = 0; iv < segs; iv++) {
+                for (let iu = 0; iu < segs; iu++) {
+                    const p00 = projGrid[iv][iu];
+                    const p10 = projGrid[iv][iu + 1];
+                    const p11 = projGrid[iv + 1][iu + 1];
+                    const p01 = projGrid[iv + 1][iu];
+                    if (p00 && p10 && p11 && (p00.alt >= 0 || p10.alt >= 0 || p11.alt >= 0)) {
+                        drawTexturedTriangle2D(ctx, img, p00.sx, p00.sy, p10.sx, p10.sy, p11.sx, p11.sy, p00.x, p00.y, p10.x, p10.y, p11.x, p11.y);
+                    }
+                    if (p00 && p11 && p01 && (p00.alt >= 0 || p11.alt >= 0 || p01.alt >= 0)) {
+                        drawTexturedTriangle2D(ctx, img, p00.sx, p00.sy, p11.sx, p11.sy, p01.sx, p01.sy, p00.x, p00.y, p11.x, p11.y, p01.x, p01.y);
+                    }
+                }
+            }
+        }
+
         function sampleFovPolygonAltAz(corners, jd, lat, lon, stepsPerEdge = 8) {
             const toUnit = (raDeg, decDeg) => {
                 const r = raDeg * RAD, d = decDeg * RAD;
@@ -5700,6 +5859,7 @@
             activeFocusLabel = '';
             activeFocusFov = null;
             activeFocusThumbUrl = null;
+            loadActiveFocusThumbTexture(null);
             sky3DFocusReticles = [];
             closeFocusThumbModal();
             sync2DFocusPulseLoop();
@@ -6377,6 +6537,7 @@
                             const isRecent = saved.ts && (Date.now() - saved.ts < 3600000);
                             if ((dRa < 0.2 && dDec < 0.2) || (parsedFovCorners && isRecent)) {
                                 activeFocusThumbUrl = saved.dataUrl;
+                                loadActiveFocusThumbTexture(saved.dataUrl);
                             }
                         }
                     }
