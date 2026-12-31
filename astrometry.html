@@ -332,6 +332,42 @@
             gap: 0.6rem;
             margin-top: 0.85rem;
         }
+        .meta-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem 0.55rem;
+            margin-top: 0.65rem;
+            padding: 0.5rem 0.68rem;
+            border-radius: 9px;
+            background: rgba(56, 189, 248, 0.06);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            font-size: 0.74rem;
+            color: var(--text-main);
+        }
+        .meta-strip.is-empty {
+            background: var(--bg-subtle);
+            border-color: var(--border-subtle);
+            color: var(--text-muted);
+        }
+        .meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            padding: 0.14rem 0.46rem;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+        }
+        :root[data-theme="light"] .meta-strip {
+            background: rgba(91, 40, 156, 0.05);
+            border-color: rgba(91, 40, 156, 0.22);
+        }
+        :root[data-theme="light"] .meta-chip {
+            background: rgba(255, 255, 255, 0.75);
+        }
         .stat-box {
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
@@ -590,6 +626,8 @@
                     <div class="stat-box"><div class="stat-lbl" data-i18n="stEngine">Motor / tiempo</div><div class="stat-val" id="res-engine">—</div></div>
                 </div>
 
+                <div class="meta-strip" id="image-meta-strip" style="display:none;"></div>
+
                 <div class="result-actions">
                     <a class="ctrl-btn is-disabled" id="btn-open-aladin" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">
                         <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
@@ -681,6 +719,7 @@
                 stFov: "Campo visual",
                 stRot: "Rotación",
                 stEngine: "Motor / tiempo",
+                metaNone: "Sin metadatos EXIF/FITS (p. ej. foto reenviada)",
                 btnAladin: "Abrir en Aladin Lite",
                 btnPlanisferio: "Ver en planisferio",
                 btnCopy: "Copiar coordenadas",
@@ -736,6 +775,7 @@
                 stFov: "Camp visual",
                 stRot: "Rotació",
                 stEngine: "Motor / temps",
+                metaNone: "Sense metadades EXIF/FITS (p. ex. foto reenviada)",
                 btnAladin: "Obrir a Aladin Lite",
                 btnPlanisferio: "Veure al planisferi",
                 btnCopy: "Copiar coordenades",
@@ -791,6 +831,7 @@
                 stFov: "Field of view",
                 stRot: "Rotation",
                 stEngine: "Engine / time",
+                metaNone: "No EXIF/FITS metadata (e.g. forwarded photo)",
                 btnAladin: "Open in Aladin Lite",
                 btnPlanisferio: "View in Planisphere",
                 btnCopy: "Copy Coordinates",
@@ -822,6 +863,7 @@
 
         let currentLang = 'es';
         let selectedFile = null;
+        let selectedFileMeta = null;
         let currentImage = null;
         let currentSolution = null;
         const overlays = { grid: true };
@@ -962,6 +1004,200 @@
             };
         }
 
+        function parseExifDateString(raw, offsetStr) {
+            if (!raw || typeof raw !== 'string') return null;
+            const m = raw.trim().match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})[T\s](\d{2}):(\d{2}):(\d{2})/);
+            if (!m) return null;
+            const [, Y, Mo, D, h, mi, s] = m;
+            if (offsetStr && /^[+-]\d{2}:?\d{2}$|^Z$/i.test(offsetStr.trim())) {
+                const off = offsetStr.trim().replace(/^([+-]\d{2})(\d{2})$/, '$1:$2');
+                const d = new Date(`${Y}-${Mo}-${D}T${h}:${mi}:${s}${off}`);
+                if (!isNaN(d.getTime())) return d;
+            }
+            const dLocal = new Date(Number(Y), Number(Mo) - 1, Number(D), Number(h), Number(mi), Number(s));
+            return isNaN(dLocal.getTime()) ? null : dLocal;
+        }
+
+        function parseJpegExif(buffer) {
+            const view = new DataView(buffer);
+            if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return null;
+            let offset = 2;
+            while (offset + 4 <= view.byteLength) {
+                if (view.getUint8(offset) !== 0xFF) break;
+                const marker = view.getUint8(offset + 1);
+                if (marker === 0xDA || marker === 0xD9) break;
+                const segLen = view.getUint16(offset + 2, false);
+                if (segLen < 2) break;
+                if (marker === 0xE1 && offset + 10 <= view.byteLength) {
+                    const isExif = view.getUint32(offset + 4, false) === 0x45786966 && view.getUint16(offset + 8, false) === 0x0000;
+                    if (isExif) {
+                        const tiffStart = offset + 10;
+                        if (tiffStart + 8 > view.byteLength) return null;
+                        const little = view.getUint16(tiffStart, false) === 0x4949;
+                        if (!little && view.getUint16(tiffStart, false) !== 0x4D4D) return null;
+                        const ifd0Off = view.getUint32(tiffStart + 4, little);
+                        const readStr = (valOff, count) => {
+                            let s = '';
+                            for (let i = 0; i < count && valOff + i < view.byteLength; i++) {
+                                const ch = view.getUint8(valOff + i);
+                                if (ch === 0) break;
+                                s += String.fromCharCode(ch);
+                            }
+                            return s.trim();
+                        };
+                        const readIfd = (ifdRelOff) => {
+                            const tags = {};
+                            const base = tiffStart + ifdRelOff;
+                            if (base + 2 > view.byteLength) return tags;
+                            const entries = view.getUint16(base, little);
+                            for (let i = 0; i < entries; i++) {
+                                const eOff = base + 2 + i * 12;
+                                if (eOff + 12 > view.byteLength) break;
+                                const tag = view.getUint16(eOff, little);
+                                const type = view.getUint16(eOff + 2, little);
+                                const count = view.getUint32(eOff + 4, little);
+                                const valField = eOff + 8;
+                                if (type === 2 && count > 0) {
+                                    const strOff = count <= 4 ? valField : (tiffStart + view.getUint32(valField, little));
+                                    tags[tag] = readStr(strOff, count);
+                                } else if (type === 3 && count >= 1) {
+                                    tags[tag] = view.getUint16(valField, little);
+                                } else if (type === 4 && count >= 1) {
+                                    tags[tag] = view.getUint32(valField, little);
+                                } else if (type === 5 && count >= 1) {
+                                    const rOff = tiffStart + view.getUint32(valField, little);
+                                    if (rOff + 8 <= view.byteLength) {
+                                        const num = view.getUint32(rOff, little);
+                                        const den = view.getUint32(rOff + 4, little);
+                                        if (den) tags[tag] = num / den;
+                                    }
+                                }
+                            }
+                            return tags;
+                        };
+                        const ifd0 = readIfd(ifd0Off);
+                        const exifIfd = ifd0[0x8769] ? readIfd(ifd0[0x8769]) : {};
+                        const rawDate = exifIfd[0x9003] || exifIfd[0x9004] || ifd0[0x0132] || null;
+                        const offStr = exifIfd[0x9011] || null;
+                        const date = parseExifDateString(rawDate, offStr);
+                        const make = ifd0[0x010F] || '';
+                        const model = ifd0[0x0110] || '';
+                        let camera = model;
+                        if (make && model && !model.toLowerCase().startsWith(make.toLowerCase())) {
+                            camera = `${make} ${model}`;
+                        } else if (!model && make) {
+                            camera = make;
+                        }
+                        const meta = {
+                            source: 'EXIF',
+                            date,
+                            rawDate,
+                            camera: camera || null,
+                            exposureSec: isFinite(exifIfd[0x829A]) ? exifIfd[0x829A] : null,
+                            fNumber: isFinite(exifIfd[0x829D]) ? exifIfd[0x829D] : null,
+                            iso: isFinite(exifIfd[0x8827]) ? exifIfd[0x8827] : null,
+                            focalMm: isFinite(exifIfd[0x920A]) ? exifIfd[0x920A] : null
+                        };
+                        if (meta.date || meta.camera || meta.exposureSec || meta.iso || meta.focalMm) return meta;
+                        return null;
+                    }
+                }
+                offset += 2 + segLen;
+            }
+            return null;
+        }
+
+        function parseFitsHeader(buffer) {
+            const bytes = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 28800));
+            let text = '';
+            for (let i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i]);
+            if (!text.startsWith('SIMPLE')) return null;
+            const kv = {};
+            for (let pos = 0; pos + 80 <= text.length; pos += 80) {
+                const card = text.slice(pos, pos + 80);
+                const key = card.slice(0, 8).trim();
+                if (key === 'END') break;
+                if (card.slice(8, 10) !== '= ') continue;
+                let val = card.slice(10).split('/')[0].trim();
+                if (val.startsWith("'") && val.endsWith("'")) val = val.slice(1, -1).trim();
+                kv[key] = val;
+            }
+            let date = null;
+            if (kv['DATE-OBS']) {
+                const raw = kv['DATE-OBS'];
+                const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test(raw);
+                const d = new Date(hasTz ? raw : `${raw}Z`);
+                if (!isNaN(d.getTime())) date = d;
+            }
+            const exp = parseFloat(kv['EXPTIME'] || kv['EXPOSURE']);
+            const focal = parseFloat(kv['FOCALLEN']);
+            const gain = parseFloat(kv['GAIN']);
+            const cam = [kv['TELESCOP'], kv['INSTRUME']].filter(Boolean).join(' · ') || null;
+            const meta = {
+                source: 'FITS',
+                date,
+                rawDate: kv['DATE-OBS'] || null,
+                camera: cam,
+                exposureSec: isFinite(exp) ? exp : null,
+                fNumber: null,
+                iso: isFinite(gain) ? `Gain ${gain}` : null,
+                focalMm: isFinite(focal) ? focal : null
+            };
+            return (meta.date || meta.camera || meta.exposureSec || meta.focalMm) ? meta : null;
+        }
+
+        async function extractFileMetadata(file) {
+            if (!file) return null;
+            try {
+                const buf = await file.slice(0, 131072).arrayBuffer();
+                const ext = (file.name.split('.').pop() || '').toLowerCase();
+                if (ext === 'fit' || ext === 'fits' || ext === 'fts') {
+                    return parseFitsHeader(buf);
+                }
+                return parseJpegExif(buf);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function formatExposure(sec) {
+            if (!isFinite(sec) || sec <= 0) return '';
+            if (sec >= 1) return `${sec >= 10 ? sec.toFixed(0) : sec.toFixed(1).replace(/\.0$/, '')} s`;
+            const denom = Math.round(1 / sec);
+            return denom > 1 ? `1/${denom} s` : `${sec.toFixed(2)} s`;
+        }
+
+        function renderFileMetaStrip() {
+            const el = document.getElementById('image-meta-strip');
+            if (!el) return;
+            if (!selectedFile) {
+                el.style.display = 'none';
+                el.innerHTML = '';
+                return;
+            }
+            const m = selectedFileMeta;
+            if (!m) {
+                el.className = 'meta-strip is-empty';
+                el.innerHTML = `<i class="fa-regular fa-circle-info" aria-hidden="true"></i> <span>${t('metaNone')}</span>`;
+                el.style.display = 'flex';
+                return;
+            }
+            const chips = [];
+            if (m.date instanceof Date && !isNaN(m.date.getTime())) {
+                const loc = currentLang === 'ca' ? 'ca-ES' : (currentLang === 'en' ? 'en-GB' : 'es-ES');
+                const formatted = m.date.toLocaleString(loc, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+                chips.push(`<span class="meta-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i> ${formatted}</span>`);
+            }
+            if (m.camera) chips.push(`<span class="meta-chip"><i class="fa-solid fa-camera" aria-hidden="true"></i> ${m.camera.replace(/[<>&"]/g, '')}</span>`);
+            if (m.exposureSec) chips.push(`<span class="meta-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${formatExposure(m.exposureSec)}</span>`);
+            if (m.fNumber) chips.push(`<span class="meta-chip">f/${m.fNumber.toFixed(1).replace(/\.0$/, '')}</span>`);
+            if (m.iso) chips.push(`<span class="meta-chip">${typeof m.iso === 'number' ? 'ISO ' + m.iso : m.iso}</span>`);
+            if (m.focalMm) chips.push(`<span class="meta-chip">${Math.round(m.focalMm)} mm</span>`);
+            el.className = 'meta-strip';
+            el.innerHTML = chips.join('');
+            el.style.display = chips.length ? 'flex' : 'none';
+        }
+
         function clearResultsUI() {
             currentSolution = null;
             ['res-ra', 'res-dec', 'res-scale', 'res-fov', 'res-rot', 'res-engine'].forEach(id => {
@@ -1001,6 +1237,9 @@
                     dec: sol.decDeg.toFixed(5),
                     event: targetLabel
                 });
+                if (selectedFileMeta && selectedFileMeta.date instanceof Date && !isNaN(selectedFileMeta.date.getTime())) {
+                    params.set('t', selectedFileMeta.date.toISOString());
+                }
                 if (isFinite(sol.fovWidthDeg) && sol.fovWidthDeg > 0 && isFinite(sol.fovHeightDeg) && sol.fovHeightDeg > 0) {
                     params.set('fovw', sol.fovWidthDeg.toFixed(4));
                     params.set('fovh', sol.fovHeightDeg.toFixed(4));
@@ -1192,7 +1431,15 @@
             if (solveBtn) solveBtn.disabled = false;
 
             selectedFile = file;
+            selectedFileMeta = null;
             clearResultsUI();
+            extractFileMetadata(file).then(meta => {
+                if (selectedFile === file) {
+                    selectedFileMeta = meta;
+                    renderFileMetaStrip();
+                    if (currentSolution) updateResultsUI(currentSolution);
+                }
+            });
 
             const sizeMb = file.size / (1024 * 1024);
             document.getElementById('dropzone-title').textContent = `${file.name} (${sizeMb.toFixed(2)} MB)`;
@@ -1358,6 +1605,7 @@
                             document.getElementById('canvas-badge').textContent = t('badgeNoImage');
                             renderViewer();
                         }
+                        renderFileMetaStrip();
                     }
                 });
             } else {

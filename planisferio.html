@@ -1279,6 +1279,7 @@
                 </div>
                 <div class="focus-banner-actions">
                     <a class="focus-banner-btn" id="btn-focus-planetary" href="jupitersaturnexplorer.html" target="_blank" rel="noopener" style="display: none;" data-i18n="focusPlanetary">🔭 Vista telescópica</a>
+                    <button type="button" class="focus-banner-btn" id="btn-focus-visible-time" onclick="jumpToFocusVisibleTime()" style="display: none;" data-i18n="focusVisibleTime">Ir a hora visible</button>
                     <button type="button" class="focus-banner-btn" id="btn-focus-center" onclick="centerOnFocusTargets(true)" data-i18n="focusCenter">Centrar</button>
                     <button type="button" class="focus-banner-btn focus-clear" id="btn-focus-clear" onclick="clearFocusTargets()" data-i18n-title="focusClearTitle" title="Quitar resaltado" aria-label="Quitar resaltado">✕</button>
                 </div>
@@ -1415,6 +1416,7 @@
                 illumLbl: "Ilum.",
                 planets: { Mercury: "Mercurio", Venus: "Venus", Mars: "Marte", Jupiter: "Júpiter", Saturn: "Saturno", Uranus: "Urano", Neptune: "Neptuno" },
                 focusCenter: "Centrar",
+                focusVisibleTime: "Ir a hora visible",
                 focusPlanetary: "🔭 Vista telescópica",
                 focusClearTitle: "Quitar resaltado",
                 focusVisible: "Visible",
@@ -1495,6 +1497,7 @@
                 illumLbl: "Il·lum.",
                 planets: { Mercury: "Mercuri", Venus: "Venus", Mars: "Mart", Jupiter: "Júpiter", Saturn: "Saturn", Uranus: "Urà", Neptune: "Neptú" },
                 focusCenter: "Centrar",
+                focusVisibleTime: "Ves a hora visible",
                 focusPlanetary: "🔭 Vista telescòpica",
                 focusClearTitle: "Treure ressaltat",
                 focusVisible: "Visible",
@@ -1575,6 +1578,7 @@
                 illumLbl: "Illum.",
                 planets: { Mercury: "Mercury", Venus: "Venus", Mars: "Mars", Jupiter: "Jupiter", Saturn: "Saturn", Uranus: "Uranus", Neptune: "Neptune" },
                 focusCenter: "Center",
+                focusVisibleTime: "Jump to visible time",
                 focusPlanetary: "🔭 Telescopic view",
                 focusClearTitle: "Clear highlight",
                 focusVisible: "Visible",
@@ -5483,12 +5487,14 @@
             const titleEl = document.getElementById('focus-banner-title');
             const statusEl = document.getElementById('focus-banner-status');
             const centerBtn = document.getElementById('btn-focus-center');
+            const visTimeBtn = document.getElementById('btn-focus-visible-time');
             const planetaryBtn = document.getElementById('btn-focus-planetary');
             if (!bannerEl || !titleEl || !statusEl) return;
 
             if (activeFocusTokens.length === 0 && !activeFocusLabel) {
                 bannerEl.style.display = 'none';
                 if (thumbEl) thumbEl.style.display = 'none';
+                if (visTimeBtn) visTimeBtn.style.display = 'none';
                 if (planetaryBtn) planetaryBtn.style.display = 'none';
                 return;
             }
@@ -5533,11 +5539,59 @@
                 statusEl.className = `focus-banner-status ${isDaytime ? 'is-daytime' : 'is-visible'}`;
                 statusEl.textContent = `${isDaytime ? t('focusDaytime') : t('focusVisible')} · ${coordsStr}${fovStr}`;
                 if (centerBtn) centerBtn.style.display = '';
+                if (visTimeBtn) visTimeBtn.style.display = 'none';
             } else {
                 statusEl.className = 'focus-banner-status is-below';
                 statusEl.textContent = `${t('focusBelowHorizon')} · ${coordsStr}${fovStr}`;
                 if (centerBtn) centerBtn.style.display = 'none';
+                if (visTimeBtn) {
+                    const reachable = resolved.some(r => isFinite(r.dec) && (90 - Math.abs(ACTIVE_LOC.lat - r.dec) > 1));
+                    visTimeBtn.style.display = reachable ? '' : 'none';
+                }
             }
+        }
+
+        function jumpToFocusVisibleTime() {
+            if (activeFocusTokens.length === 0) return;
+            const lat = ACTIVE_LOC.lat, lon = ACTIVE_LOC.lon;
+            const baseMs = simDate.getTime();
+            const jd0 = dateToJd(simDate);
+            const sun0 = getSunPos(jd0);
+            const sunAA0 = getAltAz(sun0.ra, sun0.dec, jd0, lat, lon);
+            const moon0 = getMoonPos(jd0, sun0.lon);
+            const moonAA0 = getAltAz(moon0.ra, moon0.dec, jd0, lat, lon);
+            const moonAlt0 = moonAA0.alt - moon0.parallax * Math.cos(moonAA0.alt * RAD);
+            const target0 = activeFocusTokens
+                .map(tok => resolveFocusTarget(tok, jd0, lat, lon, sun0, sunAA0, moon0, moonAlt0, moonAA0))
+                .find(r => r && isFinite(r.ra) && isFinite(r.dec));
+            if (!target0) return;
+
+            let bestNight = null;
+            let bestAny = null;
+            for (let step = 1; step <= 96; step++) {
+                const candidate = new Date(baseMs + step * 15 * 60000);
+                const jd = dateToJd(candidate);
+                const aa = getAltAz(target0.ra, target0.dec, jd, lat, lon);
+                if (aa.alt <= 0.5) continue;
+                const sPos = getSunPos(jd);
+                const sAA = getAltAz(sPos.ra, sPos.dec, jd, lat, lon);
+                if (!bestAny || aa.alt > bestAny.alt) {
+                    bestAny = { date: candidate, alt: aa.alt };
+                }
+                if (sAA.alt < -6 && aa.alt >= 10 && (!bestNight || aa.alt > bestNight.alt)) {
+                    bestNight = { date: candidate, alt: aa.alt };
+                }
+            }
+            const chosen = bestNight || bestAny;
+            if (!chosen) return;
+            simDate = chosen.date;
+            isLiveMode = false;
+            isPlaying = false;
+            stopPlaybackLoop();
+            persistSharedSimDate(simDate);
+            updatePlaybackUI();
+            updateClockUI();
+            centerOnFocusTargets(true);
         }
 
         function centerOnFocusTargets(applyZoom = true) {
