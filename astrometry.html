@@ -1256,13 +1256,36 @@
                         params.set('fovpoly', corners.map(c => `${c.ra.toFixed(4)},${c.dec.toFixed(4)}`).join(';'));
                     }
                 }
-                planiBtn.href = `planisferio.html?${params.toString()}`;
+                const hashThumb = buildHashThumbnail();
+                planiBtn.href = `planisferio.html?${params.toString()}${hashThumb ? '#thumb=' + encodeURIComponent(hashThumb) : ''}`;
                 planiBtn.classList.remove('is-disabled');
                 planiBtn.removeAttribute('aria-disabled');
             }
             const copyBtn = document.getElementById('btn-copy-coords');
             if (copyBtn) copyBtn.disabled = false;
             saveSolvedThumbnail(sol);
+        }
+
+        function buildHashThumbnail() {
+            if (!currentImage || !currentImage.naturalWidth || !currentImage.naturalHeight) return null;
+            try {
+                const tries = [
+                    { maxSide: 260, q: 0.72 },
+                    { maxSide: 180, q: 0.62 }
+                ];
+                for (const cfg of tries) {
+                    const scale = Math.min(1, cfg.maxSide / Math.max(currentImage.naturalWidth, currentImage.naturalHeight));
+                    const tw = Math.max(1, Math.round(currentImage.naturalWidth * scale));
+                    const th = Math.max(1, Math.round(currentImage.naturalHeight * scale));
+                    const c = document.createElement('canvas');
+                    c.width = tw;
+                    c.height = th;
+                    c.getContext('2d').drawImage(currentImage, 0, 0, tw, th);
+                    const dataUrl = c.toDataURL('image/jpeg', cfg.q);
+                    if (dataUrl.length <= 24000) return dataUrl;
+                }
+            } catch (_) {}
+            return null;
         }
 
         function saveSolvedThumbnail(sol) {

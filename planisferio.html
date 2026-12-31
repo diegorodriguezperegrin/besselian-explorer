@@ -2371,6 +2371,12 @@
                             ctx.globalAlpha = 0.9;
                             drawFovImage2D(ctx, activeFocusThumbImg, activeFocusFov.corners, jd, lat, lon, effCx, effCy, effR, 4);
                             ctx.restore();
+                            ctx.beginPath();
+                            projPts.forEach((pt, idx) => {
+                                if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                                else ctx.lineTo(pt.x, pt.y);
+                            });
+                            ctx.closePath();
                         } else {
                             ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
                             ctx.fill();
@@ -5435,8 +5441,12 @@
                 activeFocusThumbImg = img;
                 if (typeof THREE !== 'undefined') {
                     const tex = new THREE.Texture(img);
+                    tex.generateMipmaps = false;
+                    tex.minFilter = THREE.LinearFilter;
+                    tex.magFilter = THREE.LinearFilter;
+                    tex.wrapS = THREE.ClampToEdgeWrapping;
+                    tex.wrapT = THREE.ClampToEdgeWrapping;
                     tex.needsUpdate = true;
-                    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
                     sky3DFocusThumbTex = tex;
                 }
                 if (skyViewMode === '3d' && sky3DInitialized) rebuildSky3DScene();
@@ -6527,6 +6537,7 @@
                 };
             }
             if (isFinite(raParam) && isFinite(decParam)) {
+                let thumbFromStorage = null;
                 try {
                     const rawThumb = localStorage.getItem('cosmos_astrometry_last_thumb');
                     if (rawThumb) {
@@ -6536,12 +6547,27 @@
                             const dDec = Math.abs((saved.dec || 0) - decParam);
                             const isRecent = saved.ts && (Date.now() - saved.ts < 3600000);
                             if ((dRa < 0.2 && dDec < 0.2) || (parsedFovCorners && isRecent)) {
-                                activeFocusThumbUrl = saved.dataUrl;
-                                loadActiveFocusThumbTexture(saved.dataUrl);
+                                thumbFromStorage = saved.dataUrl;
                             }
                         }
                     }
                 } catch (_) {}
+                let thumbFromHash = null;
+                try {
+                    const hashStr = window.location.hash || '';
+                    if (hashStr.startsWith('#thumb=')) {
+                        const decoded = decodeURIComponent(hashStr.slice(7));
+                        if (decoded.startsWith('data:image/')) thumbFromHash = decoded;
+                        if (window.history && window.history.replaceState) {
+                            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                        }
+                    }
+                } catch (_) {}
+                const chosenThumb = thumbFromStorage || thumbFromHash;
+                if (chosenThumb) {
+                    activeFocusThumbUrl = chosenThumb;
+                    loadActiveFocusThumbTexture(chosenThumb);
+                }
             }
 
             setupDomeInteraction();
