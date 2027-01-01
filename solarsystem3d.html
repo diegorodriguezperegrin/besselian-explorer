@@ -12,13 +12,25 @@
     gtag('config', 'G-JFHH39TRND');
   </script>
   <title>Sistema Solar 3D — Simulador Orbital | Cosmos Mataró</title>
-  <meta name="description" content="Simulador 3D interactivo del Sistema Solar en tiempo real con planetas, lunas, planetas enanos, asteroides/NEOs, cometas, objetos interestelares y sondas espaciales. Trilingüe ES/CA/EN.">
+  <script>
+    (function() {
+      try {
+        var isEmbedded = (window.self !== window.top) ||
+          (document.referrer && (document.referrer.indexOf('cosmosmataro') !== -1 || document.referrer.indexOf('google') !== -1)) ||
+          (window.location.search && window.location.search.indexOf('embed') !== -1);
+        if (isEmbedded) document.documentElement.classList.add('is-embedded-iframe');
+      } catch(e) {
+        document.documentElement.classList.add('is-embedded-iframe');
+      }
+    })();
+  </script>
+  <meta name="description" content="Simulador 3D interactivo del Sistema Solar en tiempo real con escala física 1:1, planetas, lunas, planetas enanos, asteroides/NEOs, cometas, objetos interestelares y sondas espaciales. Trilingüe ES/CA/EN.">
   <meta name="theme-color" content="#050811">
   <meta name="author" content="Cosmos Mataró">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cosmos Mataró">
   <meta property="og:title" content="Sistema Solar 3D — Simulador Orbital | Cosmos Mataró">
-  <meta property="og:description" content="Órbitas reales de planetas, cometas, NEOs, objetos interestelares y sondas espaciales con viaje en el tiempo.">
+  <meta property="og:description" content="Órbitas reales de planetas, cometas, NEOs, objetos interestelares y sondas espaciales con escala 1:1 y viaje en el tiempo.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -49,8 +61,9 @@
 
   <!-- Sistema de diseño unificado Cosmos Mataró -->
   <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
-  <link rel="stylesheet" href="shared.css?v=20261226_v1">
-  <link rel="stylesheet" href="solar_system_3d.css?v=20270101_v1">
+  <link rel="stylesheet" href="shared.css?v=20270101_v2">
+  <link rel="stylesheet" href="solar_system_3d.css?v=20270101_v2">
+  <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
   <script src="cosmos_fullscreen.js" defer></script>
   <script src="cosmos_i18n.js"></script>
 
@@ -72,200 +85,205 @@
     <span data-i18n="exitPresentation">Sortir de presentació</span>
   </button>
 
-  <!-- Píldoras flotantes para reabrir paneles colapsados -->
-  <nav id="top-nav-bar" aria-label="Controles de navegación">
-    <button type="button" class="reopen-btn" id="btn-reopen-left" style="display:none;">
+  <!-- Barra Flotante de Paneles Minimizados (Modo miniatura estilo SEE) -->
+  <nav class="top-nav-bar" id="top-nav-bar" aria-label="Controles de navegación de paneles">
+    <button type="button" class="reopen-btn" id="btn-reopen-left" onclick="toggleSidebar(null)" data-i18n-title="pillObjects" title="Objectes i Efemèrides">
       <i class="fa-solid fa-circle-nodes" aria-hidden="true"></i>
       <span data-i18n="pillObjects">Objectes i Efemèrides</span>
     </button>
-    <button type="button" class="reopen-btn" id="btn-reopen-right" style="display:none;">
+    <button type="button" class="reopen-btn" id="btn-reopen-right" onclick="toggleSettingsPanel(null)" data-i18n-title="pillVisual" title="Visualització">
       <i class="fa-solid fa-sliders" aria-hidden="true"></i>
       <span data-i18n="pillVisual">Visualització</span>
     </button>
-    <button type="button" class="reopen-btn" id="btn-reopen-dock" style="display:none;">
-      <i class="fa-solid fa-clock" aria-hidden="true"></i>
+    <button type="button" class="reopen-btn" id="btn-reopen-dock" onclick="togglePlaybackDock(null)" data-i18n-title="pillTime" title="Temps">
+      <i class="fa-solid fa-play" aria-hidden="true"></i>
       <span data-i18n="pillTime">Temps</span>
     </button>
   </nav>
 
-  <!-- PANEL IZQUIERDO: Catálogo y Efemérides -->
-  <aside class="ss-sidebar" id="sidebar-panel" aria-label="Objectes i Efemèrides">
-    <div class="ss-panel-header">
-      <div class="ss-brand">
+  <!-- PANEL IZQUIERDO: Catálogo y Efemérides (estilo SEE arrastrable) -->
+  <div class="sidebar-panel" id="sidebar-panel" role="region" aria-label="Objectes i Efemèrides">
+    <div class="panel-header" data-i18n-title="dragPanelTitle" title="Arrossegar per moure (Doble clic per restaurar)">
+      <div>
         <h1 data-i18n="appTitle">Sistema Solar 3D</h1>
         <p>COSMOS MATARÓ</p>
       </div>
       <div class="cosmos-header-actions">
-        <button type="button" class="ss-icon-btn" id="btn-collapse-left" data-i18n-title="minimizeLabel" title="Minimitzar" aria-label="Minimitzar">
+        <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+        <button type="button" class="panel-toggle" id="btn-toggle-left" onclick="toggleSidebar(false)" data-i18n-title="minimizeLabel" title="Minimitzar" aria-label="Minimitzar">
           <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
         </button>
       </div>
     </div>
 
-    <div class="ss-panel-body">
-      <div class="ss-tabs" role="tablist">
-        <button type="button" class="ss-tab-btn active" id="tab-btn-catalog" role="tab" aria-selected="true" aria-controls="tab-pane-catalog">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <span data-i18n="tabCatalog">Catàleg</span>
-        </button>
-        <button type="button" class="ss-tab-btn" id="tab-btn-ephemeris" role="tab" aria-selected="false" aria-controls="tab-pane-ephemeris">
-          <i class="fa-solid fa-circle-dot" aria-hidden="true"></i>
-          <span data-i18n="tabEphemeris">Efemèrides</span>
+    <div class="ss-tabs" role="tablist">
+      <button type="button" class="ss-tab-btn active" id="tab-btn-catalog" role="tab" aria-selected="true" aria-controls="tab-pane-catalog">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <span data-i18n="tabCatalog">Catàleg</span>
+      </button>
+      <button type="button" class="ss-tab-btn" id="tab-btn-ephemeris" role="tab" aria-selected="false" aria-controls="tab-pane-ephemeris">
+        <i class="fa-solid fa-circle-dot" aria-hidden="true"></i>
+        <span data-i18n="tabEphemeris">Efemèrides</span>
+      </button>
+    </div>
+
+    <!-- Pestaña 1: Catálogo + Eventos -->
+    <div class="ss-tab-pane active" id="tab-pane-catalog" role="tabpanel" aria-labelledby="tab-btn-catalog">
+      <div class="ss-search-wrap">
+        <i class="fa-solid fa-magnifying-glass ss-search-icon" aria-hidden="true"></i>
+        <input type="search" class="ss-search-input" id="search-input" placeholder="Cercar planeta, cometa, asteroide…" autocomplete="off" spellcheck="false">
+        <button type="button" class="ss-search-clear" id="search-clear" title="Netejar cerca" aria-label="Netejar cerca">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
-      <!-- Pestaña 1: Catálogo + Eventos -->
-      <div class="ss-tab-pane active" id="tab-pane-catalog" role="tabpanel" aria-labelledby="tab-btn-catalog">
-        <div class="ss-search-wrap">
-          <i class="fa-solid fa-magnifying-glass ss-search-icon" aria-hidden="true"></i>
-          <input type="search" class="ss-search-input" id="search-input" placeholder="Cercar planeta, cometa, asteroide…" autocomplete="off" spellcheck="false">
-          <button type="button" class="ss-search-clear" id="search-clear" title="Netejar cerca" aria-label="Netejar cerca">
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-          </button>
-        </div>
+      <div class="ss-cat-chips" id="cat-chips" role="group" aria-label="Categories"></div>
 
-        <div class="ss-cat-chips" id="cat-chips" role="group" aria-label="Categories"></div>
+      <div class="ss-body-list" id="body-list" role="list"></div>
 
-        <div class="ss-body-list" id="body-list" role="list"></div>
-
-        <div class="ss-card">
-          <button type="button" class="ss-events-toggle ss-section-title" id="btn-toggle-events" aria-expanded="true" aria-controls="events-list">
-            <span class="ss-section-title-left">
-              <i class="fa-solid fa-star" aria-hidden="true"></i>
-              <span data-i18n="eventsTitle">Esdeveniments destacats</span>
-            </span>
-            <i class="fa-solid fa-chevron-down" id="events-chevron" aria-hidden="true"></i>
-          </button>
-          <div class="ss-events-list" id="events-list"></div>
-        </div>
-      </div>
-
-      <!-- Pestaña 2: Ficha de Efemérides del objeto seleccionado -->
-      <div class="ss-tab-pane" id="tab-pane-ephemeris" role="tabpanel" aria-labelledby="tab-btn-ephemeris">
-        <div id="ephemeris-detail"></div>
+      <div class="ss-card">
+        <button type="button" class="ss-events-toggle ss-section-title" id="btn-toggle-events" aria-expanded="true" aria-controls="events-list">
+          <span class="ss-section-title-left">
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
+            <span data-i18n="eventsTitle">Esdeveniments destacats</span>
+          </span>
+          <i class="fa-solid fa-chevron-down" id="events-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="ss-events-list" id="events-list"></div>
       </div>
     </div>
-  </aside>
 
-  <!-- PANEL DERECHO: Visualización -->
-  <aside class="ss-settings" id="settings-panel" aria-label="Visualització">
-    <div class="ss-panel-header">
-      <h2 class="ss-panel-title" data-i18n="pillVisual">Visualització</h2>
+    <!-- Pestaña 2: Ficha de Efemérides del objeto seleccionado -->
+    <div class="ss-tab-pane" id="tab-pane-ephemeris" role="tabpanel" aria-labelledby="tab-btn-ephemeris">
+      <div id="ephemeris-detail"></div>
+    </div>
+  </div>
+
+  <!-- PANEL DERECHO: Visualización (estilo SEE arrastrable) -->
+  <div class="settings-panel" id="settings-panel" role="region" aria-label="Visualització">
+    <div class="panel-header" data-i18n-title="dragPanelTitle" title="Arrossegar per moure (Doble clic per restaurar)">
+      <h2 data-i18n="pillVisual">Visualització</h2>
       <div class="cosmos-header-actions">
         <span id="gfx-fps" class="ss-fps-badge" title="FPS">-- FPS</span>
-        <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
-        <button type="button" class="ss-icon-btn" id="btn-collapse-right" data-i18n-title="minimizeLabel" title="Minimitzar" aria-label="Minimitzar">
-          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        <button type="button" class="panel-toggle" id="btn-toggle-right" onclick="toggleSettingsPanel(false)" data-i18n-title="minimizeLabel" title="Minimitzar" aria-label="Minimitzar">
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
         </button>
       </div>
     </div>
 
-    <div class="ss-panel-body">
-      <!-- Fila superior unificada: ES/CA/EN + Guía Didáctica -->
-      <div class="cosmos-panel-toprow">
-        <div class="cosmos-lang-group" id="lang-selector" role="group" aria-label="Idioma">
-          <i class="fa-solid fa-globe cosmos-lang-icon" aria-hidden="true"></i>
-          <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
-          <button type="button" class="cosmos-lang-btn lang-btn active" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
-          <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
-        </div>
-        <button type="button" class="cosmos-guide-btn" id="btn-open-guide">
-          <i class="fa-solid fa-book-open guide-icon" aria-hidden="true"></i>
-          <span data-i18n="guideBtn">Guia Didàctica</span>
-        </button>
+    <!-- Fila superior unificada: ES/CA/EN + Guía Didáctica -->
+    <div class="cosmos-panel-toprow">
+      <div class="cosmos-lang-group" id="lang-selector" role="group" aria-label="Idioma">
+        <i class="fa-solid fa-globe cosmos-lang-icon" aria-hidden="true"></i>
+        <button type="button" class="cosmos-lang-btn lang-btn" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
+        <button type="button" class="cosmos-lang-btn lang-btn active" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
+        <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
       </div>
+      <button type="button" class="cosmos-guide-btn" id="btn-open-guide">
+        <i class="fa-solid fa-book-open guide-icon" aria-hidden="true"></i>
+        <span data-i18n="guideBtn">Guia Didàctica</span>
+      </button>
+    </div>
 
-      <!-- Escala de distancias y tamaño -->
-      <div class="ss-card">
-        <div class="ss-section-title">
-          <span class="ss-section-title-left"><i class="fa-solid fa-compass" aria-hidden="true"></i><span data-i18n="scaleTitle">Escala de distàncies</span></span>
-        </div>
-        <div class="ss-seg-group" role="group" aria-label="Escala">
-          <button type="button" class="ss-seg-btn" id="btn-scale-true" data-scale="true" data-i18n="scaleTrue">Real (UA)</button>
-          <button type="button" class="ss-seg-btn active" id="btn-scale-compact" data-scale="compact" data-i18n="scaleCompact">Compacta</button>
-        </div>
-        <div class="ss-slider-row">
-          <div class="ss-slider-labels">
-            <span data-i18n="planetSizeLabel">Mida dels planetes</span>
-            <span class="ss-slider-val" id="val-planet-size">1.0×</span>
-          </div>
-          <input type="range" class="ss-range" id="slider-planet-size" min="0.4" max="2.5" step="0.1" value="1.0" aria-label="Mida dels planetes">
-        </div>
+    <!-- Escala de distancias y tamaño -->
+    <div class="ss-card">
+      <div class="ss-section-title">
+        <span class="ss-section-title-left"><i class="fa-solid fa-compass" aria-hidden="true"></i><span data-i18n="scaleTitle">Escala de distàncies</span></span>
       </div>
-
-      <!-- Presets de cámara 2×3 -->
-      <div class="ss-card">
-        <div class="ss-section-title">
-          <span class="ss-section-title-left"><i class="fa-solid fa-eye" aria-hidden="true"></i><span data-i18n="camTitle">Vistes de càmera</span></span>
-        </div>
-        <div class="ss-cam-grid" id="cam-presets">
-          <button type="button" class="ss-cam-btn" data-cam="top" data-i18n="camTop">Superior</button>
-          <button type="button" class="ss-cam-btn active" data-cam="oblique" data-i18n="camOblique">Obliqua</button>
-          <button type="button" class="ss-cam-btn" data-cam="edge" data-i18n="camEdge">De cantó</button>
-          <button type="button" class="ss-cam-btn" data-cam="inner" data-i18n="camInner">Interiors</button>
-          <button type="button" class="ss-cam-btn" data-cam="outer" data-i18n="camOuter">Exteriors</button>
-          <button type="button" class="ss-cam-btn" data-cam="earth" data-i18n="camEarth">Des de Terra</button>
-        </div>
+      <div class="ss-seg-group" role="group" aria-label="Escala">
+        <button type="button" class="ss-seg-btn" id="btn-scale-true" data-scale="true" data-i18n="scaleTrue">Real (1:1)</button>
+        <button type="button" class="ss-seg-btn active" id="btn-scale-compact" data-scale="compact" data-i18n="scaleCompact">Compacta</button>
       </div>
-
-      <!-- Capas visuales -->
-      <div class="ss-card">
-        <div class="ss-section-title">
-          <span class="ss-section-title-left"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span data-i18n="layersTitle">Capes visuals</span></span>
+      <div class="ss-slider-row" id="planet-size-control">
+        <div class="ss-slider-labels">
+          <span data-i18n="planetSizeLabel">Mida dels planetes</span>
+          <span class="ss-slider-val" id="val-planet-size">1.0×</span>
         </div>
-        <label class="ss-toggle-row"><span data-i18n="layerOrbits">Òrbites</span><input type="checkbox" data-layer="orbits" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerLabels">Etiquetes</span><input type="checkbox" data-layer="labels" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerMoons">Llunes principals</span><input type="checkbox" data-layer="moons" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerDwarfs">Planetes nans</span><input type="checkbox" data-layer="dwarfs" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerAsteroids">Asteroides i NEOs</span><input type="checkbox" data-layer="asteroids" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerComets">Cometes i cues solars</span><input type="checkbox" data-layer="comets" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerInterstellar">Interestel·lars</span><input type="checkbox" data-layer="interstellar" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerSpacecraft">Sondes espacials</span><input type="checkbox" data-layer="spacecraft" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerBelts">Cinturó asteroides i Kuiper</span><input type="checkbox" data-layer="belts" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerGrid">Graella eclíptica (UA)</span><input type="checkbox" data-layer="grid" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerZodiac">Cercle zodiacal</span><input type="checkbox" data-layer="zodiac"></label>
-        <label class="ss-toggle-row"><span data-i18n="layerElongation">Línia d’elongació</span><input type="checkbox" data-layer="elongation" checked></label>
-        <label class="ss-toggle-row"><span data-i18n="layerStars">Fons estel·lar</span><input type="checkbox" data-layer="stars" checked></label>
+        <input type="range" class="ss-range" id="slider-planet-size" min="0.4" max="2.5" step="0.1" value="1.0" aria-label="Mida dels planetes">
       </div>
-
-      <!-- Acciones -->
-      <div class="ss-action-row">
-        <button type="button" class="ss-btn" id="btn-presentation">
-          <i class="fa-solid fa-tv" aria-hidden="true"></i>
-          <span data-i18n="btnPresentation">Mode presentació</span>
-        </button>
-        <button type="button" class="ss-btn" id="btn-copy-link">
-          <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-          <span id="copy-link-label" data-i18n="btnCopyLink">Copiar enllaç</span>
-        </button>
+      <div class="ss-true-scale-note" id="true-scale-note" hidden>
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span data-i18n="trueScaleNote">Radios, òrbites i llunes a escala física 1:1. De lluny es mostren punts discrets; fes zoom o prem Centrar per veure els globus reals.</span>
       </div>
     </div>
-  </aside>
 
-  <!-- DOCK INFERIOR: Control temporal -->
-  <section class="ss-playback-dock" id="playback-dock" aria-label="Control de temps">
-    <div class="ss-dock-top">
+    <!-- Presets de cámara 2×3 -->
+    <div class="ss-card">
+      <div class="ss-section-title">
+        <span class="ss-section-title-left"><i class="fa-solid fa-eye" aria-hidden="true"></i><span data-i18n="camTitle">Vistes de càmera</span></span>
+      </div>
+      <div class="ss-cam-grid" id="cam-presets">
+        <button type="button" class="ss-cam-btn" data-cam="top" data-i18n="camTop">Superior</button>
+        <button type="button" class="ss-cam-btn active" data-cam="oblique" data-i18n="camOblique">Obliqua</button>
+        <button type="button" class="ss-cam-btn" data-cam="edge" data-i18n="camEdge">De cantó</button>
+        <button type="button" class="ss-cam-btn" data-cam="inner" data-i18n="camInner">Interiors</button>
+        <button type="button" class="ss-cam-btn" data-cam="outer" data-i18n="camOuter">Exteriors</button>
+        <button type="button" class="ss-cam-btn" data-cam="earth" data-i18n="camEarth">Des de Terra</button>
+      </div>
+    </div>
+
+    <!-- Capas visuales -->
+    <div class="ss-card">
+      <div class="ss-section-title">
+        <span class="ss-section-title-left"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span data-i18n="layersTitle">Capes visuals</span></span>
+      </div>
+      <label class="ss-toggle-row"><span data-i18n="layerOrbits">Òrbites</span><input type="checkbox" data-layer="orbits" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerLabels">Etiquetes</span><input type="checkbox" data-layer="labels" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerMoons">Llunes principals</span><input type="checkbox" data-layer="moons" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerDwarfs">Planetes nans</span><input type="checkbox" data-layer="dwarfs" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerAsteroids">Asteroides i NEOs</span><input type="checkbox" data-layer="asteroids" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerComets">Cometes i cues solars</span><input type="checkbox" data-layer="comets" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerInterstellar">Interestel·lars</span><input type="checkbox" data-layer="interstellar" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerSpacecraft">Sondes espacials</span><input type="checkbox" data-layer="spacecraft" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerBelts">Cinturó asteroides i Kuiper</span><input type="checkbox" data-layer="belts" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerGrid">Graella eclíptica (UA)</span><input type="checkbox" data-layer="grid" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerZodiac">Cercle zodiacal</span><input type="checkbox" data-layer="zodiac"></label>
+      <label class="ss-toggle-row"><span data-i18n="layerElongation">Línia d’elongació</span><input type="checkbox" data-layer="elongation" checked></label>
+      <label class="ss-toggle-row"><span data-i18n="layerStars">Fons estel·lar</span><input type="checkbox" data-layer="stars" checked></label>
+    </div>
+
+    <!-- Acciones -->
+    <div class="ss-action-row">
+      <button type="button" class="ss-btn" id="btn-presentation">
+        <i class="fa-solid fa-tv" aria-hidden="true"></i>
+        <span data-i18n="btnPresentation">Mode presentació</span>
+      </button>
+      <button type="button" class="ss-btn" id="btn-copy-link">
+        <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+        <span id="copy-link-label" data-i18n="btnCopyLink">Copiar enllaç</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- DOCK INFERIOR: Control temporal (estilo SEE arrastrable) -->
+  <aside class="playback-dock ss-dock" id="playback-dock" role="region" aria-label="Control de temps">
+    <div class="playback-dock-top" data-i18n-title="dragDockTitle" title="Arrossegar per moure reproductor (Doble clic per centrar avall)">
       <div class="ss-dock-clock">
         <input type="datetime-local" class="ss-date-input" id="date-input" aria-label="Data i hora UTC">
         <button type="button" class="ss-live-btn is-live" id="btn-live" data-i18n="liveBtn">LIVE</button>
       </div>
-      <button type="button" class="ss-icon-btn" id="btn-collapse-dock" data-i18n-title="minimizeLabel" title="Minimitzar" aria-label="Minimitzar">
-        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      <button type="button" class="panel-toggle" id="btn-toggle-dock" onclick="togglePlaybackDock(false)" data-i18n-title="minimizeLabel" title="Minimitzar" aria-label="Minimitzar" style="width: 24px; height: 24px; font-size: 0.75rem; border-radius: 6px;">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
       </button>
     </div>
-    <div class="ss-dock-bottom">
-      <span class="ss-speed-badge" id="speed-badge">1× real</span>
-      <div class="ss-transport-group" role="group" aria-label="Controls de reproducció">
-        <button type="button" class="ss-tbtn" id="btn-step-back" data-i18n-title="stepBackTitle" title="Retrocedir 1 dia" aria-label="Retrocedir 1 dia">−1d</button>
-        <button type="button" class="ss-tbtn" id="btn-slower" data-i18n-title="slowerTitle" title="Menys velocitat" aria-label="Menys velocitat"><i class="fa-solid fa-backward" aria-hidden="true"></i></button>
-        <button type="button" class="ss-tbtn ss-tbtn--play" id="btn-play-pause" data-i18n-title="playPauseTitle" title="Reproduir / Pausar" aria-label="Reproduir / Pausar"><i class="fa-solid fa-pause" id="play-pause-icon" aria-hidden="true"></i></button>
-        <button type="button" class="ss-tbtn" id="btn-faster" data-i18n-title="fasterTitle" title="Més velocitat" aria-label="Més velocitat"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
-        <button type="button" class="ss-tbtn" id="btn-step-fwd" data-i18n-title="stepFwdTitle" title="Avançar 1 dia" aria-label="Avançar 1 dia">+1d</button>
-        <button type="button" class="ss-tbtn" id="btn-reset-time" data-i18n-title="resetTimeTitle" title="Tornar a temps real" aria-label="Tornar a temps real"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+    <div class="playback-dock-bottom">
+      <div class="playback-dock-bottom-left">
+        <span class="ss-speed-badge" id="speed-badge">1× real</span>
       </div>
-      <span class="ss-utc-hint" data-i18n="utcHint">Temps UTC</span>
+      <div class="player-segmented-group" role="group" aria-label="Controls de reproducció">
+        <button type="button" class="player-segment-btn" id="btn-step-back" data-i18n-title="stepBackTitle" title="Retrocedir 1 dia" aria-label="Retrocedir 1 dia">−1d</button>
+        <button type="button" class="player-segment-btn" id="btn-slower" data-i18n-title="slowerTitle" title="Menys velocitat" aria-label="Menys velocitat"><i class="fa-solid fa-backward" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn play-main" id="btn-play-pause" data-i18n-title="playPauseTitle" title="Reproduir / Pausar" aria-label="Reproduir / Pausar"><i class="fa-solid fa-pause" id="play-pause-icon" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn" id="btn-faster" data-i18n-title="fasterTitle" title="Més velocitat" aria-label="Més velocitat"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
+        <button type="button" class="player-segment-btn" id="btn-step-fwd" data-i18n-title="stepFwdTitle" title="Avançar 1 dia" aria-label="Avançar 1 dia">+1d</button>
+      </div>
+      <div class="playback-dock-bottom-right">
+        <button type="button" class="ctrl-btn" id="btn-reset-time" data-i18n-title="resetTimeTitle" title="Tornar a temps real" aria-label="Tornar a temps real" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
-  </section>
+  </aside>
 
   <!-- Modal nativo Guía Didáctica -->
   <dialog class="ss-dialog" id="didactic-modal" closedby="any" aria-labelledby="didactic-modal-title">
@@ -284,8 +302,9 @@
   </dialog>
 
   <!-- Módulos de la simulación -->
-  <script src="solar_system_ephemeris.js?v=20270101_v1"></script>
-  <script src="i18n_solar_system.js?v=20270101_v1"></script>
-  <script src="solar_system_scene_3d.js?v=20270101_v1"></script>
+  <script src="shared_ui_panels.js"></script>
+  <script src="solar_system_ephemeris.js?v=20270101_v2"></script>
+  <script src="i18n_solar_system.js?v=20270101_v2"></script>
+  <script src="solar_system_scene_3d.js?v=20270101_v2"></script>
 </body>
 </html>

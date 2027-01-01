@@ -25,8 +25,11 @@
       crossLinkEclipse: 'Obrir Solar Eclipse Explorer',
       crossLinkJS: 'Obrir Júpiter i Saturn',
       scaleTitle: 'Escala de distàncies',
-      scaleTrue: 'Real (UA)',
+      scaleTrue: 'Real (1:1)',
       scaleCompact: 'Compacta',
+      trueScaleNote: 'Radios, òrbites i llunes a escala física 1:1. De lluny es mostren punts discrets; fes zoom o prem Centrar per veure els globus reals.',
+      dragPanelTitle: 'Arrossegar per moure (Doble clic per restaurar)',
+      dragDockTitle: 'Arrossegar per moure reproductor (Doble clic per centrar avall)',
       planetSizeLabel: 'Mida dels planetes',
       camTitle: 'Vistes de càmera',
       camTop: 'Superior',
@@ -170,8 +173,8 @@
       },
       guideHtml: `
         <section>
-          <h2><i class="fa-solid fa-compass"></i> Escala Real (UA) vs. Escala Compacta</h2>
-          <p>En <strong>escala real</strong> totes les distàncies segueixen la proporció exacta en unitats astronòmiques (1 UA ≈ 149,6 M km), ideal per apreciar el buit entre els planetes exteriors. L’<strong>escala compacta</strong> aplica una compressió radial (<code>R ∝ r<sup>0,52</sup></code>) per poder veure alhora Mercuri, els planetes gegants i el cinturó de Kuiper.</p>
+          <h2><i class="fa-solid fa-compass"></i> Escala Real (1:1) vs. Escala Compacta</h2>
+          <p>En <strong>escala real (1:1)</strong> les distàncies, els radios del Sol i els planetes, i les òrbites de les llunes segueixen la proporció física exacta (1 UA ≈ 149,6 M km). Quan un astre queda massa lluny per resoldre el seu disc, es representa amb un punt discret clicable; fes zoom o prem <em>Centrar</em> per acostar-te al globus real. L’<strong>escala compacta</strong> comprimeix les distàncies (<code>R ∝ r<sup>0,52</sup></code>) i amplia els globus per veure tot el Sistema Solar d’un sol cop d’ull.</p>
         </section>
         <section>
           <h2><i class="fa-solid fa-arrows-rotate"></i> Efemèrides i lleis de Kepler</h2>
@@ -211,8 +214,11 @@
       crossLinkEclipse: 'Abrir Solar Eclipse Explorer',
       crossLinkJS: 'Abrir Júpiter y Saturno',
       scaleTitle: 'Escala de distancias',
-      scaleTrue: 'Real (UA)',
+      scaleTrue: 'Real (1:1)',
       scaleCompact: 'Compacta',
+      trueScaleNote: 'Radios, órbitas y lunas a escala física 1:1. De lejos se muestran puntos discretos; haz zoom o pulsa Centrar para ver los globos reales.',
+      dragPanelTitle: 'Arrastrar para mover (Doble clic para restaurar)',
+      dragDockTitle: 'Arrastrar para mover reproductor (Doble clic para centrar abajo)',
       planetSizeLabel: 'Tamaño de planetas',
       camTitle: 'Vistas de cámara',
       camTop: 'Superior',
@@ -356,8 +362,8 @@
       },
       guideHtml: `
         <section>
-          <h2><i class="fa-solid fa-compass"></i> Escala Real (UA) vs. Escala Compacta</h2>
-          <p>En <strong>escala real</strong> todas las distancias mantienen su proporción exacta en unidades astronómicas (1 UA ≈ 149,6 M km). La <strong>escala compacta</strong> aplica una compresión radial (<code>R ∝ r<sup>0,52</sup></code>) para observar simultáneamente los planetas interiores, los gigantes gaseosos y el cinturón de Kuiper.</p>
+          <h2><i class="fa-solid fa-compass"></i> Escala Real (1:1) vs. Escala Compacta</h2>
+          <p>En <strong>escala real (1:1)</strong> las distancias, los radios del Sol y los planetas, y las órbitas de las lunas siguen la proporción física exacta (1 UA ≈ 149,6 M km). Cuando un astro queda demasiado lejos para resolver su disco, se muestra un punto discreto clicable; haz zoom o pulsa <em>Centrar</em> para acercarte al globo real. La <strong>escala compacta</strong> comprime las distancias (<code>R ∝ r<sup>0,52</sup></code>) y amplía los globos para contemplar todo el Sistema Solar de un vistazo.</p>
         </section>
         <section>
           <h2><i class="fa-solid fa-arrows-rotate"></i> Efemérides y leyes de Kepler</h2>
@@ -397,8 +403,11 @@
       crossLinkEclipse: 'Open Solar Eclipse Explorer',
       crossLinkJS: 'Open Jupiter & Saturn',
       scaleTitle: 'Distance scale',
-      scaleTrue: 'True (AU)',
+      scaleTrue: 'Real (1:1)',
       scaleCompact: 'Compact',
+      trueScaleNote: 'True 1:1 physical radii, orbits, and moons. Discrete markers appear at a distance; zoom in or press Center to view true globes.',
+      dragPanelTitle: 'Drag to move (Double-click to reset)',
+      dragDockTitle: 'Drag to move player (Double-click to re-center)',
       planetSizeLabel: 'Planet size',
       camTitle: 'Camera views',
       camTop: 'Top',
@@ -542,8 +551,8 @@
       },
       guideHtml: `
         <section>
-          <h2><i class="fa-solid fa-compass"></i> True Scale (AU) vs. Compact Scale</h2>
-          <p><strong>True scale</strong> preserves exact proportions in astronomical units (1 AU ≈ 149.6M km). <strong>Compact scale</strong> applies radial compression (<code>R ∝ r<sup>0.52</sup></code>) so inner planets, gas giants, and the Kuiper Belt fit together clearly.</p>
+          <h2><i class="fa-solid fa-compass"></i> True Scale (1:1) vs. Compact Scale</h2>
+          <p><strong>True scale (1:1)</strong> keeps distances, solar and planetary radii, and moon orbits at exact physical proportions (1 AU ≈ 149.6M km). Distant bodies are shown as discrete clickable markers; zoom in or click <em>Center</em> to view the true-scale globe. <strong>Compact scale</strong> compresses distances (<code>R ∝ r<sup>0.52</sup></code>) and enlarges globes so the entire Solar System fits at a glance.</p>
         </section>
         <section>
           <h2><i class="fa-solid fa-arrows-rotate"></i> Ephemeris & Kepler’s Laws</h2>

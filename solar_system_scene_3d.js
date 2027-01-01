@@ -1,8 +1,11 @@
 /* =========================================================================
    COSMOS MATARÓ - ESCENA 3D DEL SISTEMA SOLAR (solar_system_scene_3d.js)
-   Renderizador Three.js r128 con efemérides reales, colas cometarias
-   dinámicas, lunas principales, cinturones de asteroides/Kuiper, etiquetas
-   2D anti-colisión, cámara inteligente, viaje en el tiempo y deep-linking.
+   Renderizador Three.js r128 con:
+     - Escala Real (1:1) física estricta (distancias, radios y lunas) con
+       marcadores puntuales discretos al alejarse y cross-fade suave al globo
+     - Escala Compacta didáctica con ajuste de tamaño planetario
+     - Colas cometarias antisolares independientes de la escala del núcleo
+     - Paneles arrastrables y modo miniatura integrados con shared_ui_panels.js
    ========================================================================= */
 (function () {
   'use strict';
@@ -12,6 +15,7 @@
   if (!E || !DICTS || !window.THREE) return;
 
   const RAD = Math.PI / 180;
+  const TRUE_AU_UNITS = 10; // 1 UA = 10 unidades en escala Real (1:1)
 
   /* =====================================================================
      ESTADO DE LA APLICACIÓN
@@ -101,13 +105,19 @@
     return (d.bodies && d.bodies[id] && d.bodies[id].desc) || '';
   }
 
+  function notifyPanelsLayout() {
+    if (typeof window.updateTopNavButtonsState === 'function') {
+      requestAnimationFrame(() => window.updateTopNavButtonsState());
+    }
+  }
+
   /* =====================================================================
      MAPEO DE COORDENADAS ECLÍPTICAS (UA) -> ESCENA THREE.JS
      +Y = Polo Norte Eclíptico, +X = Equinoccio vernal (0°)
      ===================================================================== */
   function mapRadiusAuToScene(rAu) {
     if (rAu <= 1e-7) return 0;
-    if (State.scaleMode === 'true') return rAu * 10;
+    if (State.scaleMode === 'true') return rAu * TRUE_AU_UNITS;
     return 18 * Math.pow(rAu, 0.52);
   }
 
@@ -122,6 +132,12 @@
       return out;
     }
     return new THREE.Vector3(sx, sy, sz);
+  }
+
+  // Radio físico real 1:1 en unidades de escena (con suelo mínimo para evitar escala 0)
+  function getTrueSceneRadius(body) {
+    const r = ((body.radiusKm || 1) / E.AU_KM) * TRUE_AU_UNITS;
+    return Math.max(0.00002, r);
   }
 
   /* =====================================================================
@@ -279,7 +295,7 @@
     return createCanvasTexture(512, 32, (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
       for (let x = 0; x < w; x++) {
-        const t = x / w; // 0 interior -> 1 exterior
+        const t = x / w;
         let alpha = 0;
         let col = '226, 206, 168';
         if (t < 0.08) {
@@ -348,7 +364,8 @@
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03060f);
 
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.005, 50000);
+  // near = 0.00001 permite acercarse a globos reales 1:1 (Tierra r≈0.00043 uds.) sin recorte
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.00001, 50000);
   camera.position.set(0, 75, 130);
 
   const renderer = new THREE.WebGLRenderer({
@@ -365,7 +382,7 @@
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 0.04;
+  controls.minDistance = 0.00008;
   controls.maxDistance = 6000;
 
   // Iluminación
@@ -410,7 +427,6 @@
       let y = R * Math.sin(lat);
       let z = R * Math.cos(lat) * Math.sin(lon);
       if (inBand) {
-        // Inclinar plano galáctico ~60° respecto a eclíptica
         const tilt = 60.2 * RAD;
         const ny = y * Math.cos(tilt) - z * Math.sin(tilt);
         const nz = y * Math.sin(tilt) + z * Math.cos(tilt);
@@ -447,12 +463,12 @@
   const AU_RINGS = [1, 2, 5, 10, 20, 30, 50];
   const gridGroup = new THREE.Group();
   scene.add(gridGroup);
-  const auRingLabels = []; // { au, el }
+  const auRingLabels = [];
 
   const zodiacGroup = new THREE.Group();
   zodiacGroup.visible = State.layers.zodiac;
   scene.add(zodiacGroup);
-  const zodiacLabels = []; // { code, el }
+  const zodiacLabels = [];
   const ZODIAC_CODES = ['ari', 'tau', 'gem', 'cnc', 'leo', 'vir', 'lib', 'sco', 'sgr', 'cap', 'aqr', 'psc'];
 
   function rebuildGridAndZodiac() {
@@ -477,8 +493,7 @@
         const a = (i / 128) * Math.PI * 2;
         pts.push(new THREE.Vector3(R * Math.cos(a), 0, -R * Math.sin(a)));
       }
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      gridGroup.add(new THREE.Line(geo, au === 1 || au === 30 ? ringMatMajor : ringMat));
+      gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), au === 1 || au === 30 ? ringMatMajor : ringMat));
     });
 
     const maxR = mapRadiusAuToScene(50);
@@ -493,7 +508,6 @@
       gridGroup.add(new THREE.Line(geo, deg === 0 ? vernalMat : spokeMat));
     }
 
-    // Círculo zodiacal exterior
     const zR = mapRadiusAuToScene(58);
     const zPts = [];
     for (let i = 0; i <= 128; i++) {
@@ -570,22 +584,29 @@
       return new THREE.Points(geo, mat);
     };
 
-    beltsGroup.add(makeBelt(asteroidBeltData, 0xb8b2a6, 0.55, 0.55));
-    beltsGroup.add(makeBelt(kuiperBeltData, 0x7dd3fc, 0.42, 0.95));
+    beltsGroup.add(makeBelt(asteroidBeltData, 0xb8b2a6, 0.55, State.scaleMode === 'true' ? 0.35 : 0.55));
+    beltsGroup.add(makeBelt(kuiperBeltData, 0x7dd3fc, 0.42, State.scaleMode === 'true' ? 1.4 : 0.95));
   }
 
   /* =====================================================================
-     CUERPOS CELESTES, ÓRBITAS, COLAS Y LUNAS
+     CUERPOS CELESTES, MARCADORES PUNTUALES 1:1, ÓRBITAS, COLAS Y LUNAS
      ===================================================================== */
-  const bodyGroups = {};   // id -> THREE.Group (posicionada en escena)
-  const bodyMeshes = {};   // id -> malla clickable (para raycast y escala)
-  const bodyHitMeshes = []; // mallas para raycast
-  const bodyOrbits = {};   // id -> THREE.Line
-  const bodyLabels = {};   // id -> HTMLElement
-  const cometTails = {};   // id -> { dust, ion, coma }
-  const planetMoons = {};  // parentId -> [{ id, mesh, orbitLine }]
-  const bodySpinMeshes = {}; // id -> malla con rotación axial
-  const bodyCloudMeshes = {}; // id -> capa nubes
+  const markersGroup = new THREE.Group();
+  scene.add(markersGroup);
+
+  const tailsGroup = new THREE.Group();
+  scene.add(tailsGroup);
+
+  const bodyGroups = {};    // id -> THREE.Group (globo real / didáctico)
+  const bodyMarkers = {};   // id -> THREE.Sprite (marcador puntual en escala Real 1:1)
+  const bodyHitMeshes = []; // mallas invisibles en markersGroup para raycast fiable
+  const bodyHitById = {};   // id -> hitMesh
+  const bodyOrbits = {};    // id -> THREE.Line
+  const bodyLabels = {};    // id -> HTMLElement
+  const cometTails = {};    // id -> { group, dust, ion, coma }
+  const planetMoons = {};   // parentId -> [{ id, mesh, orbitLine, compactDist, compactRelRadius, trueDist, trueRelRadius }]
+  const bodySpinMeshes = {};
+  const bodyCloudMeshes = {};
 
   function baseVisualRadius(body) {
     if (body.id === 'sun') return 3.2;
@@ -604,7 +625,6 @@
   }
 
   function createCometTailMesh(colorHex, length, width, opacity) {
-    // Cono apuntando hacia +Y desde el origen (vértice en 0 -> se abre hacia +Y)
     const geo = new THREE.CylinderGeometry(width * 1.4, width * 0.14, length, 10, 1, true);
     geo.translate(0, length / 2, 0);
     const mat = new THREE.MeshBasicMaterial({
@@ -619,6 +639,9 @@
   }
 
   function buildBodies() {
+    const hitGeo = new THREE.SphereGeometry(1, 10, 8);
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
     E.BODIES.forEach((body) => {
       const group = new THREE.Group();
       group.userData.bodyId = body.id;
@@ -626,26 +649,24 @@
       bodyGroups[body.id] = group;
 
       const rVis = baseVisualRadius(body);
-      let mainMesh = null;
 
       if (body.id === 'sun') {
         const sunTex = createPlanetProceduralTexture('sun');
         const mat = new THREE.MeshBasicMaterial({ map: sunTex });
-        mainMesh = new THREE.Mesh(new THREE.SphereGeometry(rVis, 40, 28), mat);
-        group.add(mainMesh);
-        bodySpinMeshes.sun = mainMesh;
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(rVis, 40, 28), mat);
+        group.add(sphere);
+        bodySpinMeshes.sun = sphere;
 
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({
           map: sunGlowTex,
           color: 0xffd166,
           transparent: true,
-          opacity: 0.9,
+          opacity: 0.88,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         }));
         glow.scale.set(rVis * 6.2, rVis * 6.2, 1);
         group.add(glow);
-        group.userData.glow = glow;
       } else if (body.category === 'planet' || body.id === 'pluto') {
         const tiltGroup = new THREE.Group();
         tiltGroup.rotation.z = (body.axialTiltDeg || 0) * RAD;
@@ -668,7 +689,6 @@
         if (body.oblateness) sphere.scale.set(1, body.oblateness, 1);
         tiltGroup.add(sphere);
         bodySpinMeshes[body.id] = sphere;
-        mainMesh = tiltGroup;
 
         if (body.id === 'earth') {
           const cloudMat = new THREE.MeshStandardMaterial({
@@ -726,8 +746,10 @@
           new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
         );
         group.add(nuc);
-        mainMesh = nuc;
 
+        // Contenedor de coma y colas separado para mantener extensión real independiente del núcleo 1:1
+        const tGroup = new THREE.Group();
+        tailsGroup.add(tGroup);
         const coma = new THREE.Sprite(new THREE.SpriteMaterial({
           map: cometComaTex,
           color: 0x7dd3fc,
@@ -736,65 +758,50 @@
           blending: THREE.AdditiveBlending,
           depthWrite: false
         }));
-        coma.scale.set(rVis * 7, rVis * 7, 1);
-        group.add(coma);
+        tGroup.add(coma);
 
         const dust = createCometTailMesh(0xfef3c7, 5.5, 0.52, 0.36);
         const ion = createCometTailMesh(0x38bdf8, 8.2, 0.26, 0.42);
-        group.add(dust);
-        group.add(ion);
-        cometTails[body.id] = { dust, ion, coma };
+        tGroup.add(dust);
+        tGroup.add(ion);
+        cometTails[body.id] = { group: tGroup, dust, ion, coma };
       } else if (body.category === 'interstellar') {
-        mainMesh = new THREE.Mesh(
+        group.add(new THREE.Mesh(
           new THREE.OctahedronGeometry(rVis * 1.15, 0),
           new THREE.MeshBasicMaterial({ color: body.color })
-        );
-        group.add(mainMesh);
-        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: cometComaTex,
-          color: body.color,
-          transparent: true,
-          opacity: 0.65,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        }));
-        halo.scale.set(rVis * 6, rVis * 6, 1);
-        group.add(halo);
+        ));
       } else if (body.category === 'spacecraft') {
-        mainMesh = new THREE.Mesh(
+        group.add(new THREE.Mesh(
           new THREE.OctahedronGeometry(rVis, 0),
           new THREE.MeshBasicMaterial({ color: body.color })
-        );
-        group.add(mainMesh);
-        const beacon = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: softDotTex,
-          color: body.color,
-          transparent: true,
-          opacity: 0.85,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        }));
-        beacon.scale.set(rVis * 5, rVis * 5, 1);
-        group.add(beacon);
+        ));
       } else {
-        // Planeta enano o asteroide
-        mainMesh = new THREE.Mesh(
+        group.add(new THREE.Mesh(
           new THREE.IcosahedronGeometry(rVis, 0),
           new THREE.MeshStandardMaterial({ color: body.color, roughness: 0.9, metalness: 0.1 })
-        );
-        group.add(mainMesh);
+        ));
       }
 
-      // Hit sphere invisible para facilitar clic en cuerpos pequeños
-      const hitMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(Math.max(rVis * 2.2, 0.75), 10, 8),
-        new THREE.MeshBasicMaterial({ visible: false })
-      );
-      hitMesh.userData.bodyId = body.id;
-      group.add(hitMesh);
-      bodyHitMeshes.push(hitMesh);
+      // Marcador puntual discreto (usado en escala Real 1:1 cuando el globo es < 18 px)
+      const marker = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: body.id === 'sun' ? sunGlowTex : softDotTex,
+        color: body.color,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthTest: true,
+        depthWrite: false
+      }));
+      marker.visible = false;
+      markersGroup.add(marker);
+      bodyMarkers[body.id] = marker;
 
-      bodyMeshes[body.id] = mainMesh;
+      // Hit sphere invisible en markersGroup (tamaño mínimo en pantalla para clic fiable en 1:1)
+      const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+      hitMesh.userData.bodyId = body.id;
+      markersGroup.add(hitMesh);
+      bodyHitMeshes.push(hitMesh);
+      bodyHitById[body.id] = hitMesh;
 
       // Órbita
       if (body.id !== 'sun' && body.orbitType !== 'l2') {
@@ -832,14 +839,9 @@
       const moons = E.getMajorMoons(parentId, State.simJd);
       const rParent = baseVisualRadius(E.getBody(parentId));
       planetMoons[parentId] = moons.map((m) => {
-        const orbPts = [];
-        for (let i = 0; i <= 64; i++) {
-          const a = (i / 64) * Math.PI * 2;
-          orbPts.push(new THREE.Vector3(m.dist * rParent * Math.cos(a), 0, -m.dist * rParent * Math.sin(a)));
-        }
         const orbitLine = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(orbPts),
-          new THREE.LineBasicMaterial({ color: m.color, transparent: true, opacity: 0.25 })
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: m.color, transparent: true, opacity: 0.28 })
         );
         parentGroup.add(orbitLine);
 
@@ -847,11 +849,21 @@
         if (m.id === 'moon') {
           loadLocalTexture('moon_topo_2048.jpg', null, mMat, 'map');
         }
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(rParent * m.relRadius, 18, 12), mMat);
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(rParent, 18, 12), mMat);
         parentGroup.add(mesh);
-        return { id: m.id, mesh, orbitLine, dist: m.dist };
+        return {
+          id: m.id,
+          mesh,
+          orbitLine,
+          rParent,
+          compactDist: m.compactDist,
+          compactRelRadius: m.compactRelRadius,
+          trueDist: m.trueDist,
+          trueRelRadius: m.trueRelRadius
+        };
       });
     });
+    rebuildMoonsForScale();
 
     // Etiquetas de anillos UA y zodiaco
     AU_RINGS.forEach((au) => {
@@ -867,6 +879,24 @@
       el.style.color = 'rgba(192,132,252,0.72)';
       labelsHost.appendChild(el);
       zodiacLabels.push({ code, lonDeg: idx * 30 + 15, el });
+    });
+  }
+
+  function rebuildMoonsForScale() {
+    const isTrue = State.scaleMode === 'true';
+    Object.keys(planetMoons).forEach((parentId) => {
+      planetMoons[parentId].forEach((mObj) => {
+        const dist = isTrue ? mObj.trueDist : mObj.compactDist;
+        const relR = isTrue ? mObj.trueRelRadius : mObj.compactRelRadius;
+        mObj.mesh.scale.setScalar(relR);
+        const orbPts = [];
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * Math.PI * 2;
+          orbPts.push(new THREE.Vector3(mObj.rParent * dist * Math.cos(a), 0, -mObj.rParent * dist * Math.sin(a)));
+        }
+        mObj.orbitLine.geometry.dispose();
+        mObj.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(orbPts);
+      });
     });
   }
 
@@ -949,6 +979,7 @@
     E.BODIES.forEach((body) => {
       const catVis = isCategoryVisible(body.category) || body.id === State.selectedId;
       bodyGroups[body.id].visible = catVis;
+      if (bodyHitById[body.id]) bodyHitById[body.id].visible = catVis;
 
       const line = bodyOrbits[body.id];
       if (line) {
@@ -960,9 +991,7 @@
       }
 
       if (cometTails[body.id]) {
-        cometTails[body.id].dust.visible = State.layers.comets && catVis;
-        cometTails[body.id].ion.visible = State.layers.comets && catVis;
-        cometTails[body.id].coma.visible = State.layers.comets && catVis;
+        cometTails[body.id].group.visible = State.layers.comets && catVis;
       }
 
       if (planetMoons[body.id]) {
@@ -975,7 +1004,7 @@
   }
 
   /* =====================================================================
-     ACTUALIZACIÓN POR FRAME DE POSICIONES, COLAS, ESCALA ADAPTATIVA Y ETIQUETAS
+     ACTUALIZACIÓN POR FRAME: POSICIONES, ESCALA 1:1, MARCADORES Y COLAS
      ===================================================================== */
   const _tmpVec = new THREE.Vector3();
   const _tmpAntiSun = new THREE.Vector3();
@@ -984,28 +1013,38 @@
   const _prevTargetWorld = new THREE.Vector3();
   let _hasPrevTarget = false;
 
-  // Transición suave de cámara
+  // Transición suave de cámara (soporta targetId móvil para escala 1:1)
   let camAnim = null;
 
-  function startCameraTransition(goalPos, goalTarget, durationMs) {
+  function startCameraTransition(goalPos, goalTarget, durationMs, opts) {
     camAnim = {
       startTime: performance.now(),
       duration: durationMs || 700,
       fromPos: camera.position.clone(),
       fromTarget: controls.target.clone(),
       toPos: goalPos.clone(),
-      toTarget: goalTarget.clone()
+      toTarget: goalTarget.clone(),
+      targetId: (opts && opts.targetId) || null,
+      offset: (opts && opts.offset) ? opts.offset.clone() : null,
+      autoFollow: Boolean(opts && opts.autoFollow)
     };
   }
 
   function updateBodyPositions(dtSec) {
-    // 1. Posicionar cada cuerpo
+    const isTrue = State.scaleMode === 'true';
+    const vh = window.innerHeight || 900;
+    const tanHalfFov = Math.tan((camera.fov * RAD) / 2);
+
     const positions = {};
     E.BODIES.forEach((body) => {
       const h = E.getHelioPosition(body.id, State.simJd);
       positions[body.id] = h;
       const g = bodyGroups[body.id];
       mapHelioAuToScene(h.x, h.y, h.z, g.position);
+
+      const catVis = isCategoryVisible(body.category) || body.id === State.selectedId;
+      const rVis = baseVisualRadius(body);
+      const rTrue = getTrueSceneRadius(body);
 
       // Rotación axial sutil
       const spinMesh = bodySpinMeshes[body.id];
@@ -1017,60 +1056,107 @@
         bodyCloudMeshes.earth.rotation.y += dtSec * 0.34;
       }
 
-      // Escala adaptativa según distancia cámara-cuerpo para que los planetas nunca desaparezcan
-      if (body.id !== 'sun') {
-        const camDist = camera.position.distanceTo(g.position);
-        const rVis = baseVisualRadius(body);
-        const adaptiveMin = (body.category === 'planet' ? 0.011 : 0.0065) * camDist;
-        const desiredScale = Math.max(State.planetSizeFactor, (adaptiveMin / rVis) * (0.65 + 0.35 * State.planetSizeFactor));
-        const maxScale = body.category === 'planet' ? 5.2 : 3.6;
-        const s = Math.min(maxScale, Math.max(0.25, desiredScale));
-        g.scale.setScalar(s);
-      } else {
-        const sunScale = Math.max(0.45, Math.min(2.0, State.planetSizeFactor * 0.9));
-        g.scale.setScalar(sunScale);
-      }
+      const camDist = Math.max(1e-5, camera.position.distanceTo(g.position));
+      const worldHeightAtDist = 2 * camDist * tanHalfFov;
+      const marker = bodyMarkers[body.id];
+      const hitMesh = bodyHitById[body.id];
 
-      // Colas cometarias orientadas en dirección antisolar
-      const tail = cometTails[body.id];
-      if (tail && h.r > 1e-4) {
-        _tmpAntiSun.copy(g.position).normalize();
-        const strength = h.r < 6.0 ? Math.min(1.0, Math.pow(1.0 / Math.max(0.22, h.r), 1.05)) : 0.0;
-        const invScale = 1 / Math.max(0.25, g.scale.x);
-        const tailLenFactor = strength * (State.scaleMode === 'true' ? 1.8 : 1.0) * invScale;
-        if (strength > 0.04) {
-          tail.dust.visible = State.layers.comets && isCategoryVisible(body.category);
-          tail.ion.visible = State.layers.comets && isCategoryVisible(body.category);
-          tail.dust.quaternion.setFromUnitVectors(_upY, _tmpAntiSun);
-          tail.ion.quaternion.setFromUnitVectors(_upY, _tmpAntiSun);
-          tail.dust.scale.set(1 * invScale, Math.max(0.2, tailLenFactor * 1.15), 1 * invScale);
-          tail.ion.scale.set(1 * invScale, Math.max(0.25, tailLenFactor * 1.45), 1 * invScale);
-          tail.dust.material.opacity = Math.min(0.45, 0.42 * strength);
-          tail.ion.material.opacity = Math.min(0.55, 0.50 * strength);
+      let activeRadius = rVis;
+
+      if (isTrue) {
+        // Escala física 1:1 estricta (distancias, radios de astros y órbitas lunares)
+        activeRadius = rTrue;
+        g.scale.setScalar(rTrue / rVis);
+
+        const apparentPx = ((2 * rTrue) / worldHeightAtDist) * vh;
+        const isSel = body.id === State.selectedId;
+        const targetPx = body.id === 'sun'
+          ? 20
+          : (isSel ? 9.5 : (body.category === 'planet' ? 7.5 : 5.5));
+        const markerWorldSize = (targetPx / vh) * worldHeightAtDist;
+
+        marker.position.copy(g.position);
+        marker.scale.set(markerWorldSize, markerWorldSize, 1);
+
+        if (!catVis || apparentPx >= 18) {
+          marker.visible = false;
+        } else if (apparentPx <= 6) {
+          marker.visible = true;
+          marker.material.opacity = body.id === 'sun' ? 0.96 : 0.92;
         } else {
-          tail.dust.visible = false;
-          tail.ion.visible = false;
+          marker.visible = true;
+          const fade = 1 - (apparentPx - 6) / 12;
+          marker.material.opacity = (body.id === 'sun' ? 0.96 : 0.92) * fade;
+        }
+      } else {
+        // Escala Compacta didáctica
+        marker.visible = false;
+        if (body.id !== 'sun') {
+          const adaptiveMin = (body.category === 'planet' ? 0.011 : 0.0065) * camDist;
+          const desiredScale = Math.max(State.planetSizeFactor, (adaptiveMin / rVis) * (0.65 + 0.35 * State.planetSizeFactor));
+          const maxScale = body.category === 'planet' ? 5.2 : 3.6;
+          const s = Math.min(maxScale, Math.max(0.25, desiredScale));
+          g.scale.setScalar(s);
+          activeRadius = rVis * s;
+        } else {
+          const sunScale = Math.max(0.45, Math.min(2.0, State.planetSizeFactor * 0.9));
+          g.scale.setScalar(sunScale);
+          activeRadius = rVis * sunScale;
         }
       }
 
-      // Lunas principales
+      // Hit sphere mínimo ~15 px en pantalla para selección fácil en cualquier escala
+      hitMesh.position.copy(g.position);
+      const minHitR = (15 / vh) * worldHeightAtDist;
+      hitMesh.scale.setScalar(Math.max(activeRadius * 1.4, minHitR));
+
+      // Colas cometarias (en grupo independiente del núcleo 1:1)
+      const tail = cometTails[body.id];
+      if (tail && h.r > 1e-4) {
+        tail.group.position.copy(g.position);
+        const showTail = State.layers.comets && catVis && h.r < 6.0;
+        if (showTail) {
+          _tmpAntiSun.copy(g.position).normalize();
+          const strength = Math.min(1.0, Math.pow(1.0 / Math.max(0.22, h.r), 1.05));
+          if (strength > 0.04) {
+            tail.group.visible = true;
+            tail.dust.quaternion.setFromUnitVectors(_upY, _tmpAntiSun);
+            tail.ion.quaternion.setFromUnitVectors(_upY, _tmpAntiSun);
+            const lenMul = isTrue ? 0.45 : 1.0;
+            const widMul = isTrue ? 0.25 : 1.0;
+            tail.dust.scale.set(widMul, Math.max(0.08, strength * 1.15 * lenMul), widMul);
+            tail.ion.scale.set(widMul, Math.max(0.10, strength * 1.45 * lenMul), widMul);
+            tail.dust.material.opacity = Math.min(0.45, 0.42 * strength);
+            tail.ion.material.opacity = Math.min(0.55, 0.50 * strength);
+            const comaSize = isTrue ? Math.max(0.06, Math.min(0.42, strength * 0.32)) : 1.45;
+            tail.coma.scale.set(comaSize, comaSize, 1);
+            tail.coma.material.opacity = 0.72 * strength + 0.15;
+          } else {
+            tail.group.visible = false;
+          }
+        } else {
+          tail.group.visible = false;
+        }
+      }
+
+      // Lunas principales (en coordenadas locales del planeta padre; heredan escala 1:1 o compacta)
       if (planetMoons[body.id] && State.layers.moons) {
-        const rParent = baseVisualRadius(body);
         const moons = E.getMajorMoons(body.id, State.simJd);
         planetMoons[body.id].forEach((mObj, idx) => {
           const m = moons[idx];
           if (m) {
-            mObj.mesh.position.set(m.x * rParent, m.z * rParent, -m.y * rParent);
+            const dist = isTrue ? mObj.trueDist : mObj.compactDist;
+            const r = mObj.rParent * dist;
+            mObj.mesh.position.set(r * m.ux, r * m.uz, -r * m.uy);
           }
         });
       }
     });
 
-    // 2. Overlays del objeto seleccionado
+    // Overlays del objeto seleccionado
     const selPos = positions[State.selectedId];
     const selGroup = bodyGroups[State.selectedId];
     if (selPos && selGroup && State.selectedId !== 'sun') {
-      // Línea vertical al plano eclíptico
       if (Math.abs(selGroup.position.y) > 0.15) {
         dropLine.visible = true;
         dropLine.geometry.dispose();
@@ -1083,7 +1169,6 @@
         dropLine.visible = false;
       }
 
-      // Líneas de elongación Sol–Tierra–Objetivo
       if (State.layers.elongation && State.selectedId !== 'earth') {
         const earthPos = bodyGroups.earth.position;
         elongSunEarthLine.visible = true;
@@ -1117,7 +1202,7 @@
       if (pt) {
         mapHelioAuToScene(pt.x, pt.y, pt.z, m.position);
         const cd = camera.position.distanceTo(m.position);
-        m.scale.setScalar(Math.min(4.0, Math.max(0.45, cd * 0.012)));
+        m.scale.setScalar(Math.min(4.0, Math.max(0.015, cd * 0.012)));
         m.visible = true;
       } else {
         m.visible = false;
@@ -1125,7 +1210,7 @@
       }
     });
 
-    // 3. Modo seguimiento
+    // Modo seguimiento
     if (State.followTarget && selGroup && !camAnim) {
       if (_hasPrevTarget) {
         const delta = _tmpVec.copy(selGroup.position).sub(_prevTargetWorld);
@@ -1197,7 +1282,6 @@
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -135%)`;
     });
 
-    // Etiquetas de anillos UA
     const unitAu = dict().unitAU || 'UA';
     auRingLabels.forEach((item) => {
       if (!State.layers.grid || !State.layers.labels || State.presentationMode) {
@@ -1215,7 +1299,6 @@
       item.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`;
     });
 
-    // Etiquetas zodiacales
     const constMap = dict().constellations || {};
     zodiacLabels.forEach((item) => {
       if (!State.layers.zodiac || State.presentationMode) {
@@ -1234,7 +1317,6 @@
       item.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`;
     });
 
-    // Etiquetas de nodos y ápsides
     const d = dict();
     const nTexts = {
       perihelion: d.lblPeriShort || 'q',
@@ -1282,9 +1364,9 @@
     let pos;
     if (preset === 'top') pos = new THREE.Vector3(0, 260 * s, 0.01);
     else if (preset === 'edge') pos = new THREE.Vector3(0, 6 * s, 210 * s);
-    else if (preset === 'inner') pos = new THREE.Vector3(0, 48 * (State.scaleMode === 'true' ? 0.5 : 0.72), 68 * (State.scaleMode === 'true' ? 0.5 : 0.72));
+    else if (preset === 'inner') pos = new THREE.Vector3(0, 48 * (State.scaleMode === 'true' ? 0.45 : 0.72), 68 * (State.scaleMode === 'true' ? 0.45 : 0.72));
     else if (preset === 'outer') pos = new THREE.Vector3(-120 * s, 190 * s, 460 * s);
-    else pos = new THREE.Vector3(0, 125 * s, 225 * s); // oblique
+    else pos = new THREE.Vector3(0, 125 * s, 225 * s);
 
     startCameraTransition(pos, origin, 750);
   }
@@ -1293,10 +1375,30 @@
     const g = bodyGroups[id];
     const body = E.getBody(id);
     if (!g || !body) return;
-    const rVis = baseVisualRadius(body) * g.scale.x;
-    const dist = body.id === 'sun' ? 42 : Math.max(4.5, rVis * (body.hasRings ? 6.5 : 5.5));
+
+    let dist;
+    if (State.scaleMode === 'true') {
+      const rTrue = getTrueSceneRadius(body);
+      if (body.id === 'sun') {
+        dist = rTrue * 9.0; // encuadra la fotosfera real y su corona (~0.42 uds.)
+      } else if (body.category === 'planet' || body.id === 'pluto') {
+        dist = Math.max(0.0005, rTrue * (body.hasRings ? 6.8 : 4.6));
+      } else if (body.category === 'comet') {
+        dist = 1.8;
+      } else {
+        dist = 0.75;
+      }
+    } else {
+      const rVis = baseVisualRadius(body) * g.scale.x;
+      dist = body.id === 'sun' ? 42 : Math.max(4.5, rVis * (body.hasRings ? 6.5 : 5.5));
+    }
+
     const offset = new THREE.Vector3(dist * 0.55, dist * 0.42, dist * 0.85);
-    startCameraTransition(g.position.clone().add(offset), g.position.clone(), 700);
+    startCameraTransition(g.position.clone().add(offset), g.position.clone(), 800, {
+      targetId: id,
+      offset,
+      autoFollow: State.scaleMode === 'true' && id !== 'sun'
+    });
   }
 
   function viewFromEarth(targetId) {
@@ -1307,7 +1409,8 @@
     const ePos = bodyGroups.earth.position.clone();
     const tPos = bodyGroups[target].position.clone();
     const dir = tPos.clone().sub(ePos).normalize();
-    const camPos = ePos.clone().addScaledVector(dir, -1.2).add(new THREE.Vector3(0, 0.8, 0));
+    const backoff = State.scaleMode === 'true' ? 0.08 : 1.2;
+    const camPos = ePos.clone().addScaledVector(dir, -backoff).add(new THREE.Vector3(0, backoff * 0.55, 0));
     startCameraTransition(camPos, tPos, 850);
   }
 
@@ -1376,6 +1479,7 @@
       });
       host.appendChild(btn);
     });
+    notifyPanelsLayout();
   }
 
   function renderEventsList() {
@@ -1555,6 +1659,7 @@
     }
     const eBtn = document.getElementById('btn-detail-from-earth');
     if (eBtn) eBtn.addEventListener('click', () => viewFromEarth(State.selectedId));
+    notifyPanelsLayout();
   }
 
   function switchTab(tab) {
@@ -1565,6 +1670,7 @@
     document.getElementById('tab-btn-ephemeris').setAttribute('aria-selected', String(!isCat));
     document.getElementById('tab-pane-catalog').classList.toggle('active', isCat);
     document.getElementById('tab-pane-ephemeris').classList.toggle('active', !isCat);
+    notifyPanelsLayout();
   }
 
   function selectBody(id, opts) {
@@ -1579,7 +1685,7 @@
   }
 
   /* =====================================================================
-     RELOJ, VELOCIDAD Y PANELES
+     RELOJ, VELOCIDAD Y ESCALA
      ===================================================================== */
   function formatDateForInput(dateObj) {
     const y = dateObj.getUTCFullYear();
@@ -1615,6 +1721,16 @@
     }
   }
 
+  function syncScaleUI() {
+    const isTrue = State.scaleMode === 'true';
+    document.getElementById('btn-scale-true').classList.toggle('active', isTrue);
+    document.getElementById('btn-scale-compact').classList.toggle('active', !isTrue);
+    const sizeCtrl = document.getElementById('planet-size-control');
+    const trueNote = document.getElementById('true-scale-note');
+    if (sizeCtrl) sizeCtrl.hidden = isTrue;
+    if (trueNote) trueNote.hidden = !isTrue;
+  }
+
   function jumpToLive() {
     State.simJd = E.dateToJd(new Date());
     State.isLive = true;
@@ -1629,35 +1745,13 @@
   function setScaleMode(mode) {
     if (mode !== 'true' && mode !== 'compact') return;
     State.scaleMode = mode;
-    document.getElementById('btn-scale-true').classList.toggle('active', mode === 'true');
-    document.getElementById('btn-scale-compact').classList.toggle('active', mode === 'compact');
+    syncScaleUI();
     rebuildGridAndZodiac();
     buildBelts();
+    rebuildMoonsForScale();
     rebuildOrbits();
     updateBodyPositions(0);
     applyCameraPreset(State.cameraPreset === 'earth' ? 'oblique' : State.cameraPreset);
-  }
-
-  function syncReopenButtons() {
-    const leftCollapsed = document.getElementById('sidebar-panel').classList.contains('collapsed');
-    const rightCollapsed = document.getElementById('settings-panel').classList.contains('collapsed');
-    const dockCollapsed = document.getElementById('playback-dock').classList.contains('collapsed');
-
-    document.getElementById('btn-reopen-left').style.display = leftCollapsed ? 'inline-flex' : 'none';
-    document.getElementById('btn-reopen-right').style.display = rightCollapsed ? 'inline-flex' : 'none';
-    document.getElementById('btn-reopen-dock').style.display = dockCollapsed ? 'inline-flex' : 'none';
-    document.body.classList.toggle('ss-mobile-panel-open', window.innerWidth <= 900 && (!leftCollapsed || !rightCollapsed));
-  }
-
-  function setPanelCollapsed(id, collapsed) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.toggle('collapsed', collapsed);
-    if (window.innerWidth <= 900 && !collapsed) {
-      if (id === 'sidebar-panel') document.getElementById('settings-panel').classList.add('collapsed');
-      if (id === 'settings-panel') document.getElementById('sidebar-panel').classList.add('collapsed');
-    }
-    syncReopenButtons();
   }
 
   function togglePresentationMode(force) {
@@ -1703,6 +1797,7 @@
     renderEphemerisDetail();
     syncClockUI();
     updateGuideContent();
+    notifyPanelsLayout();
   }
 
   /* =====================================================================
@@ -1732,14 +1827,8 @@
       document.getElementById('events-list').classList.toggle('is-collapsed', !State.eventsExpanded);
       document.getElementById('btn-toggle-events').setAttribute('aria-expanded', String(State.eventsExpanded));
       document.getElementById('events-chevron').className = State.eventsExpanded ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right';
+      notifyPanelsLayout();
     });
-
-    document.getElementById('btn-collapse-left').addEventListener('click', () => setPanelCollapsed('sidebar-panel', true));
-    document.getElementById('btn-collapse-right').addEventListener('click', () => setPanelCollapsed('settings-panel', true));
-    document.getElementById('btn-collapse-dock').addEventListener('click', () => setPanelCollapsed('playback-dock', true));
-    document.getElementById('btn-reopen-left').addEventListener('click', () => setPanelCollapsed('sidebar-panel', false));
-    document.getElementById('btn-reopen-right').addEventListener('click', () => setPanelCollapsed('settings-panel', false));
-    document.getElementById('btn-reopen-dock').addEventListener('click', () => setPanelCollapsed('playback-dock', false));
 
     document.getElementById('btn-scale-true').addEventListener('click', () => setScaleMode('true'));
     document.getElementById('btn-scale-compact').addEventListener('click', () => setScaleMode('compact'));
@@ -1790,12 +1879,14 @@
       State.simJd -= 1;
       State.isLive = false;
       syncClockUI();
+      updateBodyPositions(0);
       renderEphemerisDetail();
     });
     document.getElementById('btn-step-fwd').addEventListener('click', () => {
       State.simJd += 1;
       State.isLive = false;
       syncClockUI();
+      updateBodyPositions(0);
       renderEphemerisDetail();
     });
     document.getElementById('date-input').addEventListener('change', (ev) => {
@@ -1842,7 +1933,7 @@
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const visibleHits = bodyHitMeshes.filter((m) => m.parent && m.parent.visible);
+      const visibleHits = bodyHitMeshes.filter((m) => m.visible);
       const hits = raycaster.intersectObjects(visibleHits, false);
       if (hits.length) {
         const id = hits[0].object.userData.bodyId;
@@ -1876,7 +1967,6 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Cancelar transición suave si el usuario interactúa manualmente
     controls.addEventListener('start', () => {
       camAnim = null;
     });
@@ -1895,7 +1985,6 @@
     const dtSec = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
 
-    // Avanzar reloj
     if (State.isPlaying) {
       if (State.isLive && State.speedIndex === 7) {
         State.simJd = E.dateToJd(new Date());
@@ -1904,21 +1993,32 @@
       }
     }
 
-    // Transición suave de cámara
+    // Actualizar posiciones antes de camAnim para seguir con precisión un objetivo móvil en 1:1
+    updateBodyPositions(dtSec);
+
     if (camAnim) {
       const t = Math.min(1, (now - camAnim.startTime) / camAnim.duration);
       const ease = 1 - Math.pow(1 - t, 3);
+      if (camAnim.targetId && bodyGroups[camAnim.targetId] && camAnim.offset) {
+        camAnim.toTarget.copy(bodyGroups[camAnim.targetId].position);
+        camAnim.toPos.copy(camAnim.toTarget).add(camAnim.offset);
+      }
       camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
       controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
-      if (t >= 1) camAnim = null;
+      if (t >= 1) {
+        const shouldFollow = camAnim.autoFollow;
+        camAnim = null;
+        if (shouldFollow) {
+          State.followTarget = true;
+          updateActionButtons();
+        }
+      }
     }
 
-    updateBodyPositions(dtSec);
     controls.update();
     renderer.render(scene, camera);
     updateLabels2D();
 
-    // Actualizar UI numérica cada ~400 ms
     if (now - lastUiRefresh > 400) {
       lastUiRefresh = now;
       syncClockUI();
@@ -1930,7 +2030,6 @@
       }
     }
 
-    // FPS badge
     fpsFrames++;
     if (now - fpsTimer >= 700) {
       const fps = Math.round((fpsFrames * 1000) / (now - fpsTimer));
@@ -1950,19 +2049,22 @@
   rebuildOrbits();
   applyLayerVisibility();
   bindEvents();
-
-  // Sincronizar botón escala inicial
-  document.getElementById('btn-scale-true').classList.toggle('active', State.scaleMode === 'true');
-  document.getElementById('btn-scale-compact').classList.toggle('active', State.scaleMode === 'compact');
+  syncScaleUI();
 
   // En móvil, colapsar paneles laterales al iniciar para ver la escena 3D limpia
   if (window.innerWidth <= 900) {
     document.getElementById('sidebar-panel').classList.add('collapsed');
     document.getElementById('settings-panel').classList.add('collapsed');
   }
-  syncReopenButtons();
+  document.documentElement.classList.remove('mobile-preload');
 
-  // Inicializar idioma compartido con CosmosI18n
+  if (typeof window.initDraggablePanels === 'function') {
+    window.initDraggablePanels();
+  }
+  if (typeof window.updateTopNavButtonsState === 'function') {
+    window.updateTopNavButtonsState();
+  }
+
   if (window.CosmosI18n && typeof window.CosmosI18n.initDataI18n === 'function') {
     window.CosmosI18n.initDataI18n({
       dictionaries: DICTS,

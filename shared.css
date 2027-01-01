@@ -1906,8 +1906,8 @@ html.mobile-preload #lunar-limb-panel {
         max-width: 350px !important;
         left: 15px !important;
         top: 15px !important;
-        max-height: calc(100vh - 110px) !important;
-        max-height: calc(100dvh - 110px) !important;
+        max-height: calc(100vh - 145px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 145px - env(safe-area-inset-bottom, 0px)) !important;
         z-index: var(--z-modal) !important;
     }
 
@@ -1917,8 +1917,8 @@ html.mobile-preload #lunar-limb-panel {
         left: 15px !important;
         right: auto !important;
         top: 15px !important;
-        max-height: calc(100vh - 110px) !important;
-        max-height: calc(100dvh - 110px) !important;
+        max-height: calc(100vh - 145px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 145px - env(safe-area-inset-bottom, 0px)) !important;
         z-index: var(--z-modal) !important;
     }
 
@@ -1928,9 +1928,25 @@ html.mobile-preload #lunar-limb-panel {
         left: 15px !important;
         right: auto !important;
         top: 15px !important;
-        max-height: calc(100vh - 110px) !important;
-        max-height: calc(100dvh - 110px) !important;
+        max-height: calc(100vh - 145px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 145px - env(safe-area-inset-bottom, 0px)) !important;
         z-index: var(--z-modal) !important;
+    }
+
+    /* En móvil, aprovechar todo el alto cuando el dock temporal está minimizado o ausente */
+    body:not(:has(.playback-dock:not(.collapsed))) .sidebar-panel,
+    body:not(:has(.playback-dock:not(.collapsed))) .settings-panel,
+    body:not(:has(.playback-dock:not(.collapsed))) #lunar-limb-panel {
+        max-height: calc(100vh - 30px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 30px - env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* En iframes embebidos (donde el dock sube a bottom: 75px) reservar espacio extra */
+    html.is-embedded-iframe body:has(.playback-dock:not(.collapsed)) .sidebar-panel,
+    html.is-embedded-iframe body:has(.playback-dock:not(.collapsed)) .settings-panel,
+    html.is-embedded-iframe body:has(.playback-dock:not(.collapsed)) #lunar-limb-panel {
+        max-height: calc(100vh - 196px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 196px - env(safe-area-inset-bottom, 0px)) !important;
     }
 
     .sidebar-panel.collapsed,

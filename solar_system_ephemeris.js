@@ -791,7 +791,7 @@
     return { perihelion, aphelion, ascNode, descNode };
   }
 
-  // Lunas principales en el plano ecuatorial/eclíptico local del planeta padre (unidades relativas en R_planeta)
+  // Lunas principales en el plano ecuatorial/eclíptico local del planeta padre (unidades en R_planeta)
   function getMajorMoons(parentId, jd) {
     const d = jd - J2000_JD;
     if (parentId === 'earth') {
@@ -802,32 +802,52 @@
       const F = norm360(93.2720950 + 483202.0175233 * T) * RAD;
       const lon = (L + 6.289 * Math.sin(Mprime)) * RAD;
       const lat = 5.128 * Math.sin(F) * RAD;
-      const dist = 3.2; // distancia visual legible respecto al radio renderizado de la Tierra
+      const ux = Math.cos(lat) * Math.cos(lon);
+      const uy = Math.cos(lat) * Math.sin(lon);
+      const uz = Math.sin(lat);
+      const compactDist = 3.2;
       return [{
-        id: 'moon', color: '#cbd5e1', relRadius: 0.27, dist,
-        x: dist * Math.cos(lat) * Math.cos(lon),
-        y: dist * Math.cos(lat) * Math.sin(lon),
-        z: dist * Math.sin(lat)
+        id: 'moon', color: '#cbd5e1',
+        compactDist, compactRelRadius: 0.27,
+        trueDist: 60.34, trueRelRadius: 0.2727,
+        dist: compactDist, relRadius: 0.27,
+        ux, uy, uz,
+        x: compactDist * ux, y: compactDist * uy, z: compactDist * uz
       }];
     }
     if (parentId === 'jupiter') {
       const moons = [
-        { id: 'io',       color: '#facc15', relRadius: 0.10, dist: 1.9, L0: 200.39, n: 203.4889538 },
-        { id: 'europa',   color: '#e2e8f0', relRadius: 0.085, dist: 2.5, L0: 141.72, n: 101.3747235 },
-        { id: 'ganymede', color: '#cbd5e1', relRadius: 0.13, dist: 3.3, L0: 162.87, n: 50.3176081 },
-        { id: 'callisto', color: '#94a3b8', relRadius: 0.12, dist: 4.3, L0: 181.20, n: 21.5710715 }
+        { id: 'io',       color: '#facc15', compactRelRadius: 0.10,  compactDist: 1.9, trueRelRadius: 0.0255, trueDist: 5.90,  L0: 200.39, n: 203.4889538 },
+        { id: 'europa',   color: '#e2e8f0', compactRelRadius: 0.085, compactDist: 2.5, trueRelRadius: 0.0218, trueDist: 9.40,  L0: 141.72, n: 101.3747235 },
+        { id: 'ganymede', color: '#cbd5e1', compactRelRadius: 0.13,  compactDist: 3.3, trueRelRadius: 0.0368, trueDist: 14.97, L0: 162.87, n: 50.3176081 },
+        { id: 'callisto', color: '#94a3b8', compactRelRadius: 0.12,  compactDist: 4.3, trueRelRadius: 0.0337, trueDist: 26.33, L0: 181.20, n: 21.5710715 }
       ];
       return moons.map((m) => {
         const ang = norm360(m.L0 + m.n * d) * RAD;
-        return { id: m.id, color: m.color, relRadius: m.relRadius, dist: m.dist, x: m.dist * Math.cos(ang), y: m.dist * Math.sin(ang), z: 0 };
+        const ux = Math.cos(ang);
+        const uy = Math.sin(ang);
+        return {
+          id: m.id, color: m.color,
+          compactDist: m.compactDist, compactRelRadius: m.compactRelRadius,
+          trueDist: m.trueDist, trueRelRadius: m.trueRelRadius,
+          dist: m.compactDist, relRadius: m.compactRelRadius,
+          ux, uy, uz: 0,
+          x: m.compactDist * ux, y: m.compactDist * uy, z: 0
+        };
       });
     }
     if (parentId === 'saturn') {
       const ang = norm360(186.5855 + 22.5769768 * d) * RAD;
-      const dist = 3.8;
+      const ux = Math.cos(ang);
+      const uy = Math.sin(ang);
+      const compactDist = 3.8;
       return [{
-        id: 'titan', color: '#f59e0b', relRadius: 0.15, dist,
-        x: dist * Math.cos(ang), y: dist * Math.sin(ang), z: 0
+        id: 'titan', color: '#f59e0b',
+        compactDist, compactRelRadius: 0.15,
+        trueDist: 20.27, trueRelRadius: 0.044,
+        dist: compactDist, relRadius: 0.15,
+        ux, uy, uz: 0,
+        x: compactDist * ux, y: compactDist * uy, z: 0
       }];
     }
     return [];
