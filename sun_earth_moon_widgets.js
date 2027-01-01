@@ -665,13 +665,13 @@
             }
 
             handle.addEventListener('dblclick', (e) => {
-                if (e.target.closest('button, .panel-toggle')) return;
+                if (e.target.closest('button, .panel-toggle, a')) return;
                 resetDockPosition();
             });
 
             let lastTapTime = 0;
             handle.addEventListener('touchend', (e) => {
-                if (e.target.closest('button, .panel-toggle')) return;
+                if (e.target.closest('button, .panel-toggle, a')) return;
                 const now = Date.now();
                 if (now - lastTapTime < 350) {
                     resetDockPosition();
@@ -683,7 +683,7 @@
 
             let dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
             handle.addEventListener('pointerdown', (e) => {
-                if (e.target.closest('button, .panel-toggle')) return;
+                if (e.target.closest('button, .panel-toggle, a')) return;
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 const rect = dock.getBoundingClientRect();
                 sx = e.clientX; sy = e.clientY;
@@ -853,13 +853,13 @@
             });
 
             header.addEventListener('dblclick', (e) => {
-                if (e.target.closest('.panel-toggle')) return;
+                if (e.target.closest('.panel-toggle, button, a')) return;
                 resetTourCardPosition(true);
             });
 
             let lastTapTime = 0;
             header.addEventListener('touchend', (e) => {
-                if (e.target.closest('.panel-toggle')) return;
+                if (e.target.closest('.panel-toggle, button, a')) return;
                 const now = Date.now();
                 if (now - lastTapTime < 350) {
                     resetTourCardPosition(true);

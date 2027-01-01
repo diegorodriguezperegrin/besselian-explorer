@@ -57,6 +57,9 @@
     // Botones de cabecera
     'Oscuro': 'Fosc',
     'Claro': 'Clar',
+    'Inicio (Portal Cosmos Mataró)': 'Inici (Portal Cosmos Mataró)',
+    'Planisferio': 'Planisferi',
+    'Astrometría': 'Astrometria',
     'Info': 'Info',
     'Exportar CSV': 'Exportar CSV',
     'Alternar color de fondo (#EFEDE4 / Negro)': 'Alternar color de fons (#EFEDE4 / Negre)',
@@ -141,6 +144,9 @@
     // Botones de cabecera
     'Oscuro': 'Dark',
     'Claro': 'Light',
+    'Inicio (Portal Cosmos Mataró)': 'Home (Cosmos Mataró Portal)',
+    'Planisferio': 'Planisphere',
+    'Astrometría': 'Astrometry',
     'Info': 'Info',
     'Exportar CSV': 'Export CSV',
     'Alternar color de fondo (#EFEDE4 / Negro)': 'Toggle background color (#EFEDE4 / Black)',

@@ -47,6 +47,12 @@
     }
   };
 
+  const HOME_LABELS = {
+    es: 'Inicio (Portal Cosmos Mataró)',
+    ca: 'Inici (Portal Cosmos Mataró)',
+    en: 'Home (Cosmos Mataró Portal)'
+  };
+
   function getLang() {
     const l = (document.documentElement.lang || 'es').toLowerCase().slice(0, 2);
     return LABELS[l] ? l : 'es';
@@ -89,6 +95,12 @@
       btn.setAttribute('aria-label', label);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       btn.classList.toggle('is-fullscreen', active);
+    });
+
+    const homeLabel = HOME_LABELS[getLang()] || HOME_LABELS.es;
+    document.querySelectorAll('.cosmos-home-btn').forEach((link) => {
+      link.title = homeLabel;
+      link.setAttribute('aria-label', homeLabel);
     });
   }
 

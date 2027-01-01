@@ -309,6 +309,10 @@
       const k = el.getAttribute('data-i18n-title');
       if (dict[k] !== undefined) el.title = dict[k];
     });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-aria-label');
+      if (dict[k] !== undefined) el.setAttribute('aria-label', dict[k]);
+    });
   }
 
   function setLanguage(lang) {

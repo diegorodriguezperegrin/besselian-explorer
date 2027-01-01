@@ -26,11 +26,11 @@
     <link rel="preload" as="image" href="moon_topo_2048.jpg" crossorigin="anonymous">
 
     <!-- Tokens de diseño y tipografías locales compartidas -->
-    <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
+    <link rel="stylesheet" href="cosmos_theme.css?v=20270101_v2">
     <link rel="stylesheet" href="shared.css?v=20261226_v1">
 
     <link rel="stylesheet" href="sun_earth_moon_3d.css?v=20261226_v1">
-    <script src="cosmos_fullscreen.js" defer></script>
+    <script src="cosmos_fullscreen.js?v=20270101_v2" defer></script>
     <script src="cosmos_i18n.js" defer></script>
     <script src="i18n_sun_earth_moon.js?v=20261218_v4" defer></script>
 
@@ -156,7 +156,7 @@
                 <p>COSMOS MATARÓ</p>
             </div>
             <div class="cosmos-header-actions">
-                <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                <a class="cosmos-home-btn" href="index.html" title="Inicio (Portal Cosmos Mataró)" aria-label="Inicio (Portal Cosmos Mataró)" data-no-i18n><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a>
                 <div class="panel-toggle" id="btn-toggle-left" onclick="closeLeftPanel()" title="Ocultar Panel"><i class="fa-solid fa-chevron-left"></i></div>
             </div>
         </div>
@@ -240,7 +240,10 @@
         <div class="settings-panel" id="settings-panel">
             <div class="panel-header">
                 <h1>Visualización</h1>
-                <div class="panel-toggle" id="btn-toggle-right" onclick="closeRightPanel()" title="Ocultar Panel"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+                <div class="cosmos-header-actions">
+                    <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                    <div class="panel-toggle" id="btn-toggle-right" onclick="closeRightPanel()" title="Ocultar Panel"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+                </div>
             </div>
 
             <!-- Fila superior unificada: Idioma (ES/CA/EN) + Guía de Fenómenos -->
@@ -420,7 +423,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
     <script src="sun_earth_moon_engine.js?v=20261218_v3"></script>
-    <script src="sun_earth_moon_widgets.js?v=20261218_v3"></script>
+    <script src="sun_earth_moon_widgets.js?v=20270101_v2"></script>
 
     <!-- App Logic -->
     <script>

@@ -298,6 +298,30 @@
   border-color: rgba(56, 189, 248, 0.45);
 }
 
+.cosmos-home-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--cosmos-border);
+  color: var(--cosmos-text-secondary);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.cosmos-home-btn:hover {
+  color: var(--cosmos-accent-blue);
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.35);
+  transform: scale(1.06);
+}
+
 /* =========================================================================
    MODO CLARO COMPARTIDO (Alertas Vera Rubin: #EFEDE4 / #FAF9F5 / #5b289c)
    ========================================================================= */

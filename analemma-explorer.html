@@ -24,13 +24,13 @@
   <!-- Font Awesome (CDN con SRI y Fallback local offline) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
   <!-- Sistema de diseño y tipografías locales unificadas Cosmos Mataró / SEE -->
-  <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
+  <link rel="stylesheet" href="cosmos_theme.css?v=20270101_v2">
   <link rel="stylesheet" href="shared.css?v=20261226_v1">
   <!-- Three.js (CDN con SRI y Fallback local offline) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
   <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
   <script src="cosmos_i18n.js"></script>
-  <script src="cosmos_fullscreen.js" defer></script>
+  <script src="cosmos_fullscreen.js?v=20270101_v2" defer></script>
   <script src="cosmos_ephemeris.js"></script>
   <script src="observer_locations.js"></script>
   <script src="analemma_engine.js?v=20261221_v7"></script>
@@ -1330,7 +1330,7 @@
         <p>COSMOS MATARÓ</p>
       </div>
       <div class="cosmos-header-actions">
-        <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" data-i18n-title="fullscreenTitle" title="Pantalla completa" aria-label="Pantalla completa"></button>
+        <a class="cosmos-home-btn" href="index.html" title="Inicio (Portal Cosmos Mataró)" aria-label="Inicio (Portal Cosmos Mataró)" data-no-i18n><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a>
         <div class="panel-toggle" id="btn-toggle-left" onclick="toggleSidebar(false)" role="button" tabindex="0" data-i18n-title="minimizeTitle" title="Minimizar panel" aria-label="Minimizar panel"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
       </div>
     </div>
@@ -1482,7 +1482,10 @@
   <aside class="settings-panel" id="settings-panel" role="region" aria-label="Panel de Visualización">
     <div class="panel-header">
       <h2 data-i18n="visTitle">Visualización</h2>
-      <div class="panel-toggle" id="btn-toggle-right" onclick="toggleSettingsPanel(false)" role="button" tabindex="0" data-i18n-title="minimizeTitle" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+      <div class="cosmos-header-actions">
+        <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" data-i18n-title="fullscreenTitle" title="Pantalla completa" aria-label="Pantalla completa"></button>
+        <div class="panel-toggle" id="btn-toggle-right" onclick="toggleSettingsPanel(false)" role="button" tabindex="0" data-i18n-title="minimizeTitle" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+      </div>
     </div>
 
     <div class="cosmos-panel-toprow">

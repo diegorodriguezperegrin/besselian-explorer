@@ -60,7 +60,7 @@
     }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';" />
-    <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1" />
+    <link rel="stylesheet" href="cosmos_theme.css?v=20270101_v2" />
     <style>
         * { box-sizing: border-box; }
         html, body {
@@ -2079,7 +2079,7 @@
                 <p data-no-i18n>COSMOS MATARÓ</p>
             </div>
             <div class="cosmos-header-actions">
-                <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                <a class="cosmos-home-btn" href="index.html" title="Inicio (Portal Cosmos Mataró)" aria-label="Inicio (Portal Cosmos Mataró)" data-no-i18n><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a>
                 <button type="button" class="panel-toggle" id="btn-hide-panel" title="Minimizar panel" aria-label="Minimizar panel principal"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
             </div>
         </div>
@@ -2245,7 +2245,10 @@
     <aside id="viz-panel" class="cosmos-scroll" role="region" aria-label="Panel de Visualización">
         <div class="panel-header">
             <h2>Visualización</h2>
-            <button type="button" class="panel-toggle" id="btn-hide-viz-panel" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <div class="cosmos-header-actions">
+                <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                <button type="button" class="panel-toggle" id="btn-hide-viz-panel" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            </div>
         </div>
 
         <div class="sidebar-body cosmos-scroll">
@@ -2436,7 +2439,7 @@
     <script src="lunar_ephemeris.js?v=20261211_v3"></script>
     <script src="lunar_catalog_poc.js?v=20261211_v2"></script>
     <script src="lunar_hd_patches.js"></script>
-    <script src="cosmos_fullscreen.js" defer></script>
+    <script src="cosmos_fullscreen.js?v=20270101_v2" defer></script>
     <script src="cosmos_i18n.js"></script>
     <script src="i18n_lunar_terminator.js?v=20261225_v1"></script>
     <script>

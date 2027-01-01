@@ -335,6 +335,28 @@
             flex-wrap: wrap;
         }
 
+        .links-nav-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.42rem 0.65rem;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: var(--radius-sm);
+            color: var(--title-color);
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1;
+            text-decoration: none;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .links-nav-pill:hover {
+            background: var(--hover-bg);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
         /* Adaptación del conmutador de idioma unificado a la paleta clara */
         .cosmos-lang-group {
             background: var(--input-bg);
@@ -741,6 +763,8 @@
         </div>
 
         <div class="header-actions">
+            <a class="links-nav-pill" href="index.html" data-i18n-title="navHomeTitle" data-i18n-aria-label="navHomeTitle" title="Inici (Portal Cosmos Mataró)" aria-label="Inici (Portal Cosmos Mataró)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a>
+            <a class="links-nav-pill" href="sky-calendar.html" data-i18n="footerSkycal">Calendari Cel</a>
             <div class="search-box">
                 <i class="fa-solid fa-magnifying-glass"></i>
                 <input type="text" id="search-input" class="search-input" placeholder="Filtrar per URL, nom o descripció..." autocomplete="off">
@@ -792,7 +816,7 @@
             Pàgina allotjada a GitHub Pages · Verificació periòdica automàtica amb GitHub Actions
         </p>
         <p style="margin-top: 0.35rem;">
-            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener">www.cosmosmataro.org</a> · <a href="sky-calendar.html" data-i18n="footerSkycal">Calendari Cel</a> · <a href="solar-eclipse-explorer.html">Solar Explorer</a> · <a href="lunar-eclipse-explorer.html">Lunar Explorer</a>
+            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener">www.cosmosmataro.org</a> · <a href="index.html" data-i18n-title="navHomeTitle" data-i18n-aria-label="navHomeTitle" title="Inici (Portal Cosmos Mataró)" aria-label="Inici (Portal Cosmos Mataró)" style="display:inline-flex;align-items:center;vertical-align:middle;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a> · <a href="sky-calendar.html" data-i18n="footerSkycal">Calendari Cel</a>
         </p>
     </footer>
 
@@ -999,6 +1023,7 @@
                 footerOrg: "<strong>Cosmos, Grup d'Astronomia de Mataró</strong> (Fundado en 1958)",
                 footerHosting: "Página alojada en GitHub Pages · Verificación periódica automática con GitHub Actions",
                 footerSkycal: "Calendario Cielo",
+                navHomeTitle: "Inicio (Portal Cosmos Mataró)",
                 toastCopied: "¡Enlace copiado al portapapeles!",
                 wafTitle: "Protegido por WAF/Cloudflare (activo en el navegador)",
                 offline: "Inactivo",
@@ -1030,6 +1055,7 @@
                 footerOrg: "<strong>Cosmos, Grup d'Astronomia de Mataró</strong> (Fundat el 1958)",
                 footerHosting: "Pàgina allotjada a GitHub Pages · Verificació periòdica automàtica amb GitHub Actions",
                 footerSkycal: "Calendari Cel",
+                navHomeTitle: "Inici (Portal Cosmos Mataró)",
                 toastCopied: "Enllaç copiat al porta-retalls!",
                 wafTitle: "Protegit per WAF/Cloudflare (actiu al navegador)",
                 offline: "Inactiu",
@@ -1061,6 +1087,7 @@
                 footerOrg: "<strong>Cosmos, Grup d'Astronomia de Mataró</strong> (Founded in 1958)",
                 footerHosting: "Hosted on GitHub Pages · Automated periodic verification with GitHub Actions",
                 footerSkycal: "Sky Calendar",
+                navHomeTitle: "Home (Cosmos Mataró Portal)",
                 toastCopied: "Link copied to clipboard!",
                 wafTitle: "Protected by WAF/Cloudflare (active in browser)",
                 offline: "Offline",
