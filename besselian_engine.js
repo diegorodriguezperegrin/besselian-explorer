@@ -1175,7 +1175,7 @@ function precomputeEclipseGeometry(eclipse) {
             sunriseLoop = (ptSrOuter ? [ptSrOuter] : [])
                 .concat(srLimb.branch3)
                 .concat(ptSrInner ? [ptSrInner] : [])
-                .concat(srLimb.branch4.slice().reverse());
+                .concat(srLimb.branch4.toReversed());
             if (ptSrOuter && sunriseLoop.length > 0) sunriseLoop.push(ptSrOuter);
         }
 
@@ -1183,7 +1183,7 @@ function precomputeEclipseGeometry(eclipse) {
             sunsetLoop = (ptSsInner ? [ptSsInner] : [])
                 .concat(ssLimb.branch3)
                 .concat(ptSsOuter ? [ptSsOuter] : [])
-                .concat(ssLimb.branch4.slice().reverse());
+                .concat(ssLimb.branch4.toReversed());
             if (ptSsInner && sunsetLoop.length > 0) sunsetLoop.push(ptSsInner);
         }
     } else {
@@ -1196,7 +1196,7 @@ function precomputeEclipseGeometry(eclipse) {
         const contour = (ptSrOuter ? [ptSrOuter] : [])
             .concat(allLimb.branch3)
             .concat(ptSsOuter ? [ptSsOuter] : [])
-            .concat(allLimb.branch4.slice().reverse());
+            .concat(allLimb.branch4.toReversed());
 
         // Clasificación astronómica canónica y rigurosa en el plano fundamental de Bessel:
         // En el plano fundamental, el eje X apunta al este. El limbo oeste (x < 0) corresponde
@@ -1229,19 +1229,19 @@ function precomputeEclipseGeometry(eclipse) {
     let espenakSunsetPart = [];
 
     if (entersCompletely) {
-        espenakSunrisePart = srB.slice().reverse().concat(srA);
-        espenakSunsetPart = ssA.concat(ssB.slice().reverse());
+        espenakSunrisePart = srB.toReversed().concat(srA);
+        espenakSunsetPart = ssA.concat(ssB.toReversed());
     } else {
         // En eclipses que no entran completamente (rasantes o polares):
         // Identificar qué rama (A o B) recorre el cuerpo principal hacia tClosest,
         // y qué rama contiene los extremos que conectan con los lóbulos de penumbra (d = l1)
         // a través del punto de inflexión en el limbo (h = 0).
         if (srA.length >= srB.length) {
-            espenakSunrisePart = srB.slice().reverse().concat(srA);
-            espenakSunsetPart = ssA.concat(ssB.slice().reverse());
+            espenakSunrisePart = srB.toReversed().concat(srA);
+            espenakSunsetPart = ssA.concat(ssB.toReversed());
         } else {
-            espenakSunrisePart = srA.slice().reverse().concat(srB);
-            espenakSunsetPart = ssB.concat(ssA.slice().reverse());
+            espenakSunrisePart = srA.toReversed().concat(srB);
+            espenakSunsetPart = ssB.concat(ssA.toReversed());
         }
     }
 
@@ -1356,7 +1356,7 @@ function precomputeEclipseGeometry(eclipse) {
         corridorLoop = [
             ...totNorthCoords.map(p => ({ lat: p.lat, lng: p.lng != null ? p.lng : p.lon, t: p.t })),
             ...sunsetIntermediates.map(p => ({ lat: p.lat, lng: p.lng != null ? p.lng : p.lon, t: p.t })),
-            ...totSouthCoords.slice().reverse().map(p => ({ lat: p.lat, lng: p.lng != null ? p.lng : p.lon, t: p.t })),
+            ...totSouthCoords.toReversed().map(p => ({ lat: p.lat, lng: p.lng != null ? p.lng : p.lon, t: p.t })),
             ...sunriseIntermediates.map(p => ({ lat: p.lat, lng: p.lng != null ? p.lng : p.lon, t: p.t }))
         ];
 

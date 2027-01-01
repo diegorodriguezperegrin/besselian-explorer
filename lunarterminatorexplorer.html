@@ -3175,7 +3175,7 @@
 
                 if (!rawQ) {
                     const catalog = window.OBSERVER_LOCATIONS_CATALOG || [];
-                    obsDropdown.innerHTML = '';
+                    obsDropdown.replaceChildren();
                     let lastCat = null;
                     catalog.slice(0, 60).forEach((loc) => {
                         if (loc.category && loc.category !== lastCat) {
@@ -3674,7 +3674,7 @@
                     }
 
                     rows.sort((a, b) => a.date.getTime() - b.date.getTime());
-                    listEl.innerHTML = '';
+                    listEl.replaceChildren();
 
                     if (rows.length === 0) {
                         const empty = document.createElement('div');
@@ -3892,7 +3892,7 @@
                     filtered.sort((a, b) => b.rank.score - a.rank.score);
                 }
 
-                listEl.innerHTML = '';
+                listEl.replaceChildren();
                 if (filtered.length === 0) {
                     const empty = document.createElement('div');
                     empty.style.cssText = 'padding:10px;font-size:0.72rem;color:#94a3b8;text-align:center;';

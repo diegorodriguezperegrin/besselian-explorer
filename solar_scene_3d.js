@@ -2243,7 +2243,7 @@ var cloudsMesh = null;
                     ...srPts,
                     ...iso0.isoNorthCoords,
                     ...ssPts,
-                    ...iso0.isoSouthCoords.slice().reverse()
+                    ...iso0.isoSouthCoords.toReversed()
                 ];
             } else if (hasSouth && !hasNorth) {
                 // Eclipse polar norte (ej. 12 de agosto de 2026):
@@ -2252,7 +2252,7 @@ var cloudsMesh = null;
                 rawPoly = [
                     ...srPts,
                     ...ssPts,
-                    ...iso0.isoSouthCoords.slice().reverse()
+                    ...iso0.isoSouthCoords.toReversed()
                 ];
                 poleLat = 90;
             } else if (hasNorth && !hasSouth) {
@@ -2261,7 +2261,7 @@ var cloudsMesh = null;
                 rawPoly = [
                     ...srPts,
                     ...ssPts,
-                    ...iso0.isoNorthCoords.slice().reverse()
+                    ...iso0.isoNorthCoords.toReversed()
                 ];
                 poleLat = -90;
             }

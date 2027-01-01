@@ -7,9 +7,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
+  <meta name="color-scheme" content="light dark">
   <title>Alertas astronómicas ALeRCE</title>
   <style>
     :root {
+      color-scheme: light dark;
       --bg-color: #EFEDE4;
       --surface-color: #EFEDE4;
       --text-color: #222222;
@@ -24,6 +26,14 @@
       --input-border: #bcb7aa;
       --title-color: #151515;
       --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
     }
 
     body.theme-dark {
@@ -1089,6 +1099,8 @@
 
     function applyTheme(isDark) {
       const lang = window.CosmosI18n ? window.CosmosI18n.getLang() : 'ca';
+      const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+      if (schemeMeta) schemeMeta.content = isDark ? 'dark' : 'light';
       if (isDark) {
         document.body.classList.add('theme-dark');
         const label = lang === 'ca' ? 'Fosc' : (lang === 'en' ? 'Dark' : 'Oscuro');
@@ -1762,7 +1774,7 @@ Glosario de clasificación:
       });
 
       // 4. Dibujo HTML
-      tbody.innerHTML = '';
+      tbody.replaceChildren();
       if (displayData.length === 0) {
         const currentMagLimit = limitMagInput.value || 21;
         tbody.innerHTML = `<tr><td colspan="8" class="no-data"><span class="no-data-text">No hay alertas visibles con los filtros actuales (Mag &le; ${currentMagLimit}).</span></td></tr>`;

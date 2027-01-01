@@ -2097,7 +2097,7 @@
         function filterObserverDropdown(query = '', showMenu = true) {
             const menu = getDOM('observer-dropdown-menu');
             if (!menu) return;
-            menu.innerHTML = '';
+            menu.replaceChildren();
             menu.style.display = showMenu ? 'block' : 'none';
 
             const trimmed = (query || '').trim();
@@ -2600,6 +2600,7 @@
 
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
+                    if (e.isComposing || e.keyCode === 229) return;
                     const val = input.value.trim();
                     const parsedCoords = (typeof parseCoordinatesInput === 'function')
                         ? parseCoordinatesInput(val)
@@ -5482,7 +5483,7 @@
         function renderCenturyDropdownItems() {
             const menu = getDOM('century-dropdown-menu');
             if (!menu) return;
-            menu.innerHTML = '';
+            menu.replaceChildren();
 
             for (let c = -20; c <= 30; c++) {
                 if (c === 0) continue;
@@ -5621,7 +5622,7 @@
                 return;
             }
 
-            eclipseSelect.innerHTML = '';
+            eclipseSelect.replaceChildren();
             visibleList.forEach(({ eclipse: e, circ }) => {
                 const opt = document.createElement('option');
                 opt.value = e.cat_no;
@@ -5655,7 +5656,7 @@
         }
 
         function populateSelect(list) {
-            eclipseSelect.innerHTML = '';
+            eclipseSelect.replaceChildren();
             list.forEach((e, idx) => {
                 const opt = document.createElement('option');
                 const mName = MONTH_NAMES[(e.month || 1) - 1] || e.month;
@@ -7056,7 +7057,7 @@
                 const next = moments.find(m => m.t > curT + EPS);
                 targetT = next ? next.t : parseFloat(timeSlider.max);
             } else {
-                const prev = [...moments].reverse().find(m => m.t < curT - EPS);
+                const prev = moments.findLast(m => m.t < curT - EPS);
                 targetT = prev ? prev.t : parseFloat(timeSlider.min);
             }
 

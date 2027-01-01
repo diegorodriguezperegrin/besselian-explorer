@@ -109,7 +109,7 @@ function _getDOM(id) {
         function filterObserverDropdown(query = '', showMenu = true) {
             const menu = document.getElementById('observer-dropdown-menu');
             if (!menu) return;
-            menu.innerHTML = '';
+            menu.replaceChildren();
             menu.style.display = showMenu ? 'block' : 'none';
 
             const cleanQuery = (query || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -976,6 +976,7 @@ function _getDOM(id) {
 
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
+                    if (e.isComposing || e.keyCode === 229) return;
                     const val = input.value.trim();
                     const parsedCoords = (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function')
                         ? window.parseCoordinatesInput(val)

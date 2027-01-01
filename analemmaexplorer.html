@@ -5558,7 +5558,7 @@
             const next = events.find(h => h > cur + 0.25);
             state.obsHour = next !== undefined ? next : events[0];
           } else {
-            const prev = [...events].reverse().find(h => h < cur - 0.25);
+            const prev = events.findLast(h => h < cur - 0.25);
             state.obsHour = prev !== undefined ? prev : events[events.length - 1];
           }
         } else {
@@ -5578,7 +5578,7 @@
         const next = seasonDays.find(d => d > cur + 1.5);
         state.dayOfYear = next !== undefined ? next : seasonDays[0];
       } else {
-        const prev = [...seasonDays].reverse().find(d => d < cur - 1.5);
+        const prev = seasonDays.findLast(d => d < cur - 1.5);
         state.dayOfYear = prev !== undefined ? prev : seasonDays[seasonDays.length - 1];
       }
       document.getElementById('daySlider').value = state.dayOfYear;

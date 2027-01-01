@@ -598,7 +598,7 @@
                 msgEl.textContent = d.openAllDone.replace('{n}', totalCount);
                 retryBtn.style.display = 'none';
                 linksEl.style.display = 'none';
-                linksEl.innerHTML = '';
+                linksEl.replaceChildren();
                 return;
             }
 
@@ -610,7 +610,7 @@
                     .replace('{blocked}', blockedPages.length);
             retryBtn.textContent = d.openAllRetry.replace('{n}', blockedPages.length);
             retryBtn.style.display = 'inline-flex';
-            linksEl.innerHTML = '';
+            linksEl.replaceChildren();
             blockedPages.forEach(p => {
                 const a = document.createElement('a');
                 a.className = 'open-all-chip';

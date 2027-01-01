@@ -12,8 +12,8 @@
       gtag('config', 'G-JFHH39TRND');
     </script>
     <title>Sistema Sol-Tierra-Luna - Cosmos Mataró</title>
-    <!-- FontAwesome (CDN con Fallback local offline) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onerror="this.onerror=null;this.href='vendor/fontawesome/css/all.min.css';">
+    <!-- FontAwesome (CDN con SRI y Fallback local offline) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
     
     <!-- Meta tags for sharing & PWA -->
     <meta name="description" content="Simulador de Órbitas 3D Tierra-Luna-Sol interactivo con física orbital, estaciones, precesión axial y nodal, nutación, meses lunares y eclipses - Cosmos Mataró.">
@@ -414,10 +414,10 @@
 
 
 
-    <!-- Three.js Library and OrbitControls (CDN con Fallback local offline) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js Library and OrbitControls (CDN con SRI y Fallback local offline) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
     <script src="simulador3d_engine.js?v=20261218_v3"></script>
     <script src="simulador3d_widgets.js?v=20261218_v3"></script>

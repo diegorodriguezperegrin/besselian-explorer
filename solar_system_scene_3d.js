@@ -1423,7 +1423,7 @@
     const host = document.getElementById('cat-chips');
     if (!host) return;
     const cats = dict().cats || {};
-    host.innerHTML = '';
+    host.replaceChildren();
     CATEGORY_ORDER.forEach((cat) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1457,7 +1457,7 @@
       return;
     }
 
-    host.innerHTML = '';
+    host.replaceChildren();
     filtered.forEach((b) => {
       const h = E.getHelioPosition(b.id, State.simJd);
       const btn = document.createElement('button');
@@ -1486,7 +1486,7 @@
     const host = document.getElementById('events-list');
     if (!host) return;
     const evDict = dict().events || {};
-    host.innerHTML = '';
+    host.replaceChildren();
     E.EVENTS.forEach((ev) => {
       const btn = document.createElement('button');
       btn.type = 'button';

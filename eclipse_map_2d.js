@@ -391,7 +391,7 @@ const EclipseMap2D = (() => {
         return [
             ...nUnwrapped,
             ...sunsetInter,
-            ...sUnwrapped.slice().reverse(),
+            ...sUnwrapped.toReversed(),
             ...sunriseInter
         ];
     }
@@ -1452,6 +1452,7 @@ const EclipseMap2D = (() => {
 
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+                if (e.isComposing || e.keyCode === 229) return;
                 const val = input.value.trim();
                 const parsedCoords = (typeof window !== 'undefined' && typeof window.parseCoordinatesInput === 'function')
                     ? window.parseCoordinatesInput(val)

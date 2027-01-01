@@ -1171,7 +1171,7 @@
             const tbody = document.getElementById('links-list');
             const wrapper = document.getElementById('spreadsheet-wrapper');
             const empty = document.getElementById('empty-state');
-            tbody.innerHTML = '';
+            tbody.replaceChildren();
 
             const q = searchQuery.toLowerCase().trim();
 

@@ -849,7 +849,7 @@
                     .replace('{h}', p.h);
             } else {
                 card.style.display = 'none';
-                card.innerHTML = '';
+                card.replaceChildren();
             }
         }
 

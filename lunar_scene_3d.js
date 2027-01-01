@@ -434,7 +434,7 @@ var SUN_DIST = 149598.0;      // Distancia Tierra-Sol (1 UA): 149.597.870 km
         function initThreeJS() {
             const container = document.getElementById('webgl-container');
             if (!container) return;
-            container.innerHTML = '';
+            container.replaceChildren();
             const w = window.innerWidth, h = window.innerHeight;
 
             scene3D = new THREE.Scene();

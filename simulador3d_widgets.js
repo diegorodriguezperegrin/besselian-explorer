@@ -32,7 +32,7 @@
         // Clear the entire event log
         function clearEventLog() {
             if (!_eventLogContainerEl) _eventLogContainerEl = document.getElementById('event-log-container');
-            if (_eventLogContainerEl) _eventLogContainerEl.innerHTML = "";
+            if (_eventLogContainerEl) _eventLogContainerEl.replaceChildren();
             lastMoonPhase = "";
             lastEclipseState = "Ninguno";
         }

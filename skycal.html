@@ -3677,17 +3677,17 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             if (!box) return;
             if (!window.CosmosPlanetary || !ev) {
                 box.style.display = 'none';
-                box.innerHTML = '';
+                box.replaceChildren();
                 return;
             }
             const targets = getEventFocusTargets(ev.typeCode) || [];
             const planetary = targets.filter(tok => tok === 'Jupiter' || tok === 'Saturn');
             if (planetary.length === 0) {
                 box.style.display = 'none';
-                box.innerHTML = '';
+                box.replaceChildren();
                 return;
             }
-            box.innerHTML = '';
+            box.replaceChildren();
             const iso = ev.dateObj.toISOString();
             const obs = (typeof ACTIVE_LOC !== 'undefined') ? ACTIVE_LOC : null;
             planetary.forEach(planetKey => {
@@ -3743,7 +3743,7 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             const url = buildPlanisphereUrl(activeSelectedEvent.dateObj, targets, activeSelectedEvent.name);
             window.open(url, '_blank', 'noopener');
         }
-        function closeModal() { document.getElementById('event-modal').classList.remove('open'); const pBox = document.getElementById('modal-planetary-preview'); if (pBox) { pBox.style.display = 'none'; pBox.innerHTML = ''; } activeSelectedEvent = null; }
+        function closeModal() { document.getElementById('event-modal').classList.remove('open'); const pBox = document.getElementById('modal-planetary-preview'); if (pBox) { pBox.style.display = 'none'; pBox.replaceChildren(); } activeSelectedEvent = null; }
         function closeModalOnOverlay(e) { if (e.target === document.getElementById('event-modal')) closeModal(); }
         function exportToICal() {
             if (!activeSelectedEvent) return; const ev = activeSelectedEvent, start = ev.dateObj, end = new Date(start.getTime() + 3600000), pad = (n) => String(n).padStart(2, '0');
@@ -4013,6 +4013,7 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
                 input.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape') collapseLocSearch();
                     if (e.key === 'Enter') {
+                        if (e.isComposing || e.keyCode === 229) return;
                         const first = document.querySelector('#loc-search-dropdown .loc-dropdown-item');
                         if (first) first.click();
                     }
