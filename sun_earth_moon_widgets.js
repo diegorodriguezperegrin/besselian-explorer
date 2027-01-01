@@ -1,5 +1,5 @@
 /* =========================================================================
-   COSMOS MATARÓ - WIDGETS E INTERFAZ DE USUARIO 3D (simulador3d_widgets.js)
+   COSMOS MATARÓ - WIDGETS E INTERFAZ DE USUARIO 3D (sun_earth_moon_widgets.js)
    Itinerario guiado (Tour de meses lunares), widgets de resonancia orbital
    (Saros y Exeligmos), registro de eventos astronómicos, sliders de velocidad,
    diales orbitales y control colapsable de paneles laterales.

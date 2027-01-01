@@ -34,7 +34,7 @@ SQM_CACHE_INTERVAL_SEC = 900
 _cache_lock = threading.Lock()
 _last_cache_write_ts = 0.0
 
-FRONTEND_URL = "https://diegorodriguezperegrin.github.io/besselian-explorer/telemetria.html"
+FRONTEND_URL = "https://diegorodriguezperegrin.github.io/besselian-explorer/telemetry.html"
 
 ALLOWED_ORIGINS = (
     "https://diegorodriguezperegrin.github.io",

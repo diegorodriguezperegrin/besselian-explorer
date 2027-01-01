@@ -5,7 +5,7 @@ scratch/
 * - copia*
 *.backup.*
 audit_report.json
-revisar_modo_envivo_con_modelo_local.py
+review_live_mode_local_model.py
 ephemeris_cache/
 *.bsp
 __pycache__/

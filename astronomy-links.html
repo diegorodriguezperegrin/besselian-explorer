@@ -792,7 +792,7 @@
             Pàgina allotjada a GitHub Pages · Verificació periòdica automàtica amb GitHub Actions
         </p>
         <p style="margin-top: 0.35rem;">
-            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener">www.cosmosmataro.org</a> · <a href="skycal.html" data-i18n="footerSkycal">Calendari Cel</a> · <a href="solareclipseexplorer.html">Solar Explorer</a> · <a href="lunareclipseexplorer.html">Lunar Explorer</a>
+            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener">www.cosmosmataro.org</a> · <a href="sky-calendar.html" data-i18n="footerSkycal">Calendari Cel</a> · <a href="solar-eclipse-explorer.html">Solar Explorer</a> · <a href="lunar-eclipse-explorer.html">Lunar Explorer</a>
         </p>
     </footer>
 
@@ -1248,7 +1248,7 @@
         // LOAD JSON FILE IF AVAILABLE
         async function fetchStatusData() {
             try {
-                const res = await fetch('enllacos_astronomia_status.json', { cache: 'no-store' });
+                const res = await fetch('astronomy_links_status.json', { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.links && data.links.length > 0) {

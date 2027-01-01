@@ -26,7 +26,7 @@
         aOuter: 2.269
     });
 
-    // Elementos orbitales medios heliocentricos J2000 (JPL, iguales a planisferio.html)
+    // Elementos orbitales medios heliocentricos J2000 (JPL, iguales a planisphere.html)
     const ORBITAL_ELEMENTS = {
         Earth: {
             a: 1.00000261, da: 0.00000562,

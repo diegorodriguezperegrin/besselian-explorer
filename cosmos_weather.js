@@ -4,7 +4,7 @@
  * Módulo clásico (sin ES modules) compatible con file:///, servidor local y GitHub Pages.
  * Unifica caché (memoria + localStorage con TTL), deduplicación de peticiones en vuelo
  * y extracción de capas de nubosidad / vientos en altura (850 / 500 / 250 hPa).
- * Compartido entre planisferio.html, skycal.html y lunarterminatorexplorer.html.
+ * Compartido entre planisphere.html, sky-calendar.html y lunar-terminator-explorer.html.
  */
 (function (global) {
     'use strict';

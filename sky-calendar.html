@@ -1229,7 +1229,7 @@
             --cosmos-accent-blue: #5b289c;
         }
 
-        /* Reglas específicas de skycal.html en modo claro (base compartida en cosmos_theme.css) */
+        /* Reglas específicas de sky-calendar.html en modo claro (base compartida en cosmos_theme.css) */
         html[data-theme="light"] .brand-title h1 {
             color: #151515;
         }
@@ -1662,7 +1662,7 @@
                 </div>
             </div>
             <div class="header-nav-links">
-                <a class="nav-pill-link" id="nav-link-planisferio" href="planisferio.html" target="_blank" rel="noopener" onclick="updatePlanisphereHeaderLink(this)" data-i18n="navPlanisphere">Planisferio</a>
+                <a class="nav-pill-link" id="nav-link-planisferio" href="planisphere.html" target="_blank" rel="noopener" onclick="updatePlanisphereHeaderLink(this)" data-i18n="navPlanisphere">Planisferio</a>
                 <div id="loc-pill-container" class="loc-pill-container">
                     <div class="loc-pill-box">
                         <button type="button" class="loc-pill-toggle" id="loc-pill-toggle" onclick="expandLocSearch()" title="Cambiar ubicación o buscar municipio / coordenadas">
@@ -3356,7 +3356,7 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
                 params.set('event', eventLabel);
             }
             const qs = params.toString();
-            return qs ? `planisferio.html?${qs}` : 'planisferio.html';
+            return qs ? `planisphere.html?${qs}` : 'planisphere.html';
         }
 
         function updatePlanisphereHeaderLink(linkEl = document.getElementById('nav-link-planisferio')) {
@@ -3366,7 +3366,7 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
             if (selYmd !== todayYmd) {
                 linkEl.href = buildPlanisphereUrl(selectedChartDate);
             } else {
-                linkEl.href = 'planisferio.html';
+                linkEl.href = 'planisphere.html';
             }
         }
 
@@ -3718,7 +3718,7 @@ const RAW_SKYCAL_EVENTS = [[2459215.7951,67,-25],[2459216,136,-202],[2459216.874
 
                 const link = document.createElement('a');
                 link.className = 'modal-planetary-link';
-                link.href = `jupitersaturnexplorer.html?planet=${planetKey}&t=${encodeURIComponent(iso)}`;
+                link.href = `jupiter-saturn-explorer.html?planet=${planetKey}&t=${encodeURIComponent(iso)}`;
                 link.target = '_blank';
                 link.rel = 'noopener';
                 link.textContent = t('modalOpenPlanetary');

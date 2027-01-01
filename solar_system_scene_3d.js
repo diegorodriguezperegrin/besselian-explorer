@@ -1535,10 +1535,10 @@
     const s = tel.summary;
     const crossLinks = [];
     if (body.id === 'earth') {
-      crossLinks.push(`<a class="ss-cross-link" href="solareclipseexplorer.html?lang=${State.lang}"><span><i class="fa-solid fa-sun"></i> ${d.crossLinkEclipse}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`);
+      crossLinks.push(`<a class="ss-cross-link" href="solar-eclipse-explorer.html?lang=${State.lang}"><span><i class="fa-solid fa-sun"></i> ${d.crossLinkEclipse}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`);
     }
     if (body.id === 'jupiter' || body.id === 'saturn') {
-      crossLinks.push(`<a class="ss-cross-link" href="jupitersaturnexplorer.html?lang=${State.lang}"><span><i class="fa-solid fa-circle-dot"></i> ${d.crossLinkJS}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`);
+      crossLinks.push(`<a class="ss-cross-link" href="jupiter-saturn-explorer.html?lang=${State.lang}"><span><i class="fa-solid fa-circle-dot"></i> ${d.crossLinkJS}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`);
     }
 
     host.innerHTML = `

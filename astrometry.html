@@ -585,8 +585,8 @@
             </div>
             <div class="header-nav-links">
                 <a class="nav-pill-link" href="index.html" data-i18n="navPortal">Portal</a>
-                <a class="nav-pill-link" href="planisferio.html" data-i18n="navPlanisphere">Planisferio</a>
-                <a class="nav-pill-link" href="skycal.html" data-i18n="navSkycal">Efemérides</a>
+                <a class="nav-pill-link" href="planisphere.html" data-i18n="navPlanisphere">Planisferio</a>
+                <a class="nav-pill-link" href="sky-calendar.html" data-i18n="navSkycal">Efemérides</a>
                 <button type="button" class="theme-toggle-btn" id="btn-guide" onclick="openGuideModal()">
                     <i class="fa-solid fa-book-open" aria-hidden="true"></i>
                     <span data-i18n="btnGuide">Guía</span>
@@ -692,7 +692,7 @@
                         <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
                         <span data-i18n="btnAladin">Abrir en Aladin Lite</span>
                     </a>
-                    <a class="ctrl-btn is-disabled" id="btn-open-planisferio" href="planisferio.html" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <a class="ctrl-btn is-disabled" id="btn-open-planisferio" href="planisphere.html" target="_blank" rel="noopener noreferrer" aria-disabled="true">
                         <i class="fa-solid fa-star" aria-hidden="true"></i>
                         <span data-i18n="btnPlanisferio">Ver en planisferio</span>
                     </a>
@@ -1299,7 +1299,7 @@
             const aladinBtn = document.getElementById('btn-open-aladin');
             if (aladinBtn) { aladinBtn.href = '#'; aladinBtn.classList.add('is-disabled'); aladinBtn.setAttribute('aria-disabled', 'true'); }
             const planiBtn = document.getElementById('btn-open-planisferio');
-            if (planiBtn) { planiBtn.href = 'planisferio.html'; planiBtn.classList.add('is-disabled'); planiBtn.setAttribute('aria-disabled', 'true'); }
+            if (planiBtn) { planiBtn.href = 'planisphere.html'; planiBtn.classList.add('is-disabled'); planiBtn.setAttribute('aria-disabled', 'true'); }
             const copyBtn = document.getElementById('btn-copy-coords');
             if (copyBtn) copyBtn.disabled = true;
             renderObjectsList();
@@ -1534,7 +1534,7 @@
                     }
                 }
                 const hashThumb = buildHashThumbnail();
-                planiBtn.href = `planisferio.html?${params.toString()}${hashThumb ? '#thumb=' + encodeURIComponent(hashThumb) : ''}`;
+                planiBtn.href = `planisphere.html?${params.toString()}${hashThumb ? '#thumb=' + encodeURIComponent(hashThumb) : ''}`;
                 planiBtn.classList.remove('is-disabled');
                 planiBtn.removeAttribute('aria-disabled');
             }

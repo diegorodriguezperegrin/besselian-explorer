@@ -2,7 +2,7 @@
  * Efemérides y utilidades compartidas de ubicación (Cosmos Mataró)
  *
  * Módulo clásico (sin ES modules) compatible con carga por <script> en file:/// y GitHub Pages.
- * Compartido entre skycal.html y planisferio.html.
+ * Compartido entre sky-calendar.html y planisphere.html.
  */
 (function (global) {
     'use strict';

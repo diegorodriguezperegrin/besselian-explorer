@@ -1209,8 +1209,8 @@
                 <p>COSMOS MATARÓ</p>
             </div>
             <div class="header-nav-links">
-                <a class="nav-pill-link" id="nav-link-skycal" href="skycal.html" target="_blank" rel="noopener" onclick="updateSkycalHeaderLink(this)" data-i18n="navSkycal">Efemérides</a>
-                <a class="nav-pill-link" href="calculadora.html" data-i18n="navCalc">Calculadora</a>
+                <a class="nav-pill-link" id="nav-link-skycal" href="sky-calendar.html" target="_blank" rel="noopener" onclick="updateSkycalHeaderLink(this)" data-i18n="navSkycal">Efemérides</a>
+                <a class="nav-pill-link" href="sensor-calculator.html" data-i18n="navCalc">Calculadora</a>
                 <div id="loc-pill-container" class="loc-pill-container">
                     <div class="loc-pill-box">
                         <button type="button" class="loc-pill-toggle" id="loc-pill-toggle" onclick="expandLocSearch()">
@@ -1278,7 +1278,7 @@
                     <span class="focus-banner-status" id="focus-banner-status"></span>
                 </div>
                 <div class="focus-banner-actions">
-                    <a class="focus-banner-btn" id="btn-focus-planetary" href="jupitersaturnexplorer.html" target="_blank" rel="noopener" style="display: none;" data-i18n="focusPlanetary">🔭 Vista telescópica</a>
+                    <a class="focus-banner-btn" id="btn-focus-planetary" href="jupiter-saturn-explorer.html" target="_blank" rel="noopener" style="display: none;" data-i18n="focusPlanetary">🔭 Vista telescópica</a>
                     <button type="button" class="focus-banner-btn" id="btn-focus-visible-time" onclick="jumpToFocusVisibleTime()" style="display: none;" data-i18n="focusVisibleTime">Ir a hora visible</button>
                     <button type="button" class="focus-banner-btn" id="btn-focus-center" onclick="centerOnFocusTargets(true)" data-i18n="focusCenter">Centrar</button>
                     <button type="button" class="focus-banner-btn focus-clear" id="btn-focus-clear" onclick="clearFocusTargets()" data-i18n-title="focusClearTitle" title="Quitar resaltado" aria-label="Quitar resaltado">✕</button>
@@ -2700,7 +2700,7 @@
 
         // =========================================================================
         // MODO 3D OPCIONAL — ESFERA CELESTE SEMIESFÉRICA (THREE.JS r128)
-        // Reutiliza geometría/cámara de analemmaexplorer.html y efemérides locales
+        // Reutiliza geometría/cámara de analemma-explorer.html y efemérides locales
         // =========================================================================
         const DOME_RADIUS = 11.6;
         const PLATFORM_RADIUS = 11.6;
@@ -3945,7 +3945,7 @@
             tmpProj3D = new THREE.Vector3();
             tmpFwd3D = new THREE.Vector3();
 
-            // Iluminación suave reutilizada de analemmaexplorer.html
+            // Iluminación suave reutilizada de analemma-explorer.html
             const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.85);
             sky3DScene.add(hemiLight);
             const dirLight = new THREE.DirectionalLight(0xfffaed, 0.85);
@@ -5693,7 +5693,7 @@
             if (planetaryBtn) {
                 const planetaryFocus = activeFocusTokens.find(tok => tok === 'Jupiter' || tok === 'Saturn');
                 if (planetaryFocus) {
-                    planetaryBtn.href = `jupitersaturnexplorer.html?planet=${planetaryFocus}&t=${encodeURIComponent(simDate.toISOString())}`;
+                    planetaryBtn.href = `jupiter-saturn-explorer.html?planet=${planetaryFocus}&t=${encodeURIComponent(simDate.toISOString())}`;
                     planetaryBtn.style.display = '';
                 } else {
                     planetaryBtn.style.display = 'none';
@@ -5924,9 +5924,9 @@
         function updateSkycalHeaderLink(linkEl = document.getElementById('nav-link-skycal')) {
             if (!linkEl) return;
             if (!isLiveMode && simDate && !isNaN(simDate.getTime())) {
-                linkEl.href = `skycal.html?date=${encodeURIComponent(getLocalYmd(simDate))}`;
+                linkEl.href = `sky-calendar.html?date=${encodeURIComponent(getLocalYmd(simDate))}`;
             } else {
-                linkEl.href = 'skycal.html';
+                linkEl.href = 'sky-calendar.html';
             }
         }
 

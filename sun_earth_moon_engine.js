@@ -1,5 +1,5 @@
 /* =========================================================================
-   COSMOS MATARÓ - MOTOR 3D Y FÍSICA ORBITAL (simulador3d_engine.js)
+   COSMOS MATARÓ - MOTOR 3D Y FÍSICA ORBITAL (sun_earth_moon_engine.js)
    Shaders PCSS de sombras suaves, texturas procedimentales (Sol, Tierra, Luna),
    renderizador WebGL Three.js, mallas planetarias, constelaciones zodiacales,
    sectores de estaciones de eclipses, precesión axial/nodal y cinemática orbital.
@@ -2509,7 +2509,7 @@
             }
         }
 
-        // [Registro de Eventos] Extraído a simulador3d_widgets.js
+        // [Registro de Eventos] Extraído a sun_earth_moon_widgets.js
 
         var currentCameraPreset = 'sun';
 

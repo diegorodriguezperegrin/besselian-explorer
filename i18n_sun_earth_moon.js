@@ -1,6 +1,6 @@
 /* =========================================================================
    COSMOS MATARÓ - DICCIONARIO i18n (ES / CA / EN)
-   Para sistema_sol-tierra-luna.html (+ simulador3d_engine.js / widgets.js)
+   Para sun-earth-moon-3d.html (+ sun_earth_moon_engine.js / widgets.js)
    ========================================================================= */
 (function () {
   'use strict';

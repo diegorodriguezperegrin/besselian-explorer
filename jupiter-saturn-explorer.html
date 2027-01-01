@@ -794,8 +794,8 @@
             </div>
             <div class="jse-nav-links">
                 <a class="jse-nav-link" href="index.html" data-i18n="navPortal">Portal</a>
-                <a class="jse-nav-link" id="nav-link-planisferio" href="planisferio.html" onclick="updatePlanisphereLink(this)" data-i18n="navPlanisphere">Planisferio</a>
-                <a class="jse-nav-link" href="skycal.html" data-i18n="navSkycal">Efemérides</a>
+                <a class="jse-nav-link" id="nav-link-planisferio" href="planisphere.html" onclick="updatePlanisphereLink(this)" data-i18n="navPlanisphere">Planisferio</a>
+                <a class="jse-nav-link" href="sky-calendar.html" data-i18n="navSkycal">Efemérides</a>
             </div>
         </div>
     </aside>
@@ -1395,7 +1395,7 @@
             const params = new URLSearchParams();
             if (!isLiveMode && simDate && !isNaN(simDate.getTime())) params.set('t', simDate.toISOString());
             params.set('focus', activePlanet);
-            linkEl.href = `planisferio.html?${params.toString()}`;
+            linkEl.href = `planisphere.html?${params.toString()}`;
         }
 
         function cycleSpeed() {

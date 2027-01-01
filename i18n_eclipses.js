@@ -1,6 +1,6 @@
 /* =========================================================================
    COSMOS MATARÓ - DICCIONARIO i18n COMPARTIDO (ES / CA / EN)
-   Para solareclipseexplorer.html y lunareclipseexplorer.html
+   Para solar-eclipse-explorer.html y lunar-eclipse-explorer.html
    ========================================================================= */
 (function () {
   'use strict';

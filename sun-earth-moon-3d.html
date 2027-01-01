@@ -29,10 +29,10 @@
     <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
     <link rel="stylesheet" href="shared.css?v=20261226_v1">
 
-    <link rel="stylesheet" href="simulador3d.css?v=20261226_v1">
+    <link rel="stylesheet" href="sun_earth_moon_3d.css?v=20261226_v1">
     <script src="cosmos_fullscreen.js" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_sol_tierra_luna.js?v=20261218_v4" defer></script>
+    <script src="i18n_sun_earth_moon.js?v=20261218_v4" defer></script>
 
 </head>
 <body>
@@ -419,14 +419,14 @@
     <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>')</script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
-    <script src="simulador3d_engine.js?v=20261218_v3"></script>
-    <script src="simulador3d_widgets.js?v=20261218_v3"></script>
+    <script src="sun_earth_moon_engine.js?v=20261218_v3"></script>
+    <script src="sun_earth_moon_widgets.js?v=20261218_v3"></script>
 
     <!-- App Logic -->
     <script>
-        // [Motor 3D, Shaders PCSS y Física Orbital] Extraído a simulador3d_engine.js
+        // [Motor 3D, Shaders PCSS y Física Orbital] Extraído a sun_earth_moon_engine.js
 
-        // [Interfaz de Usuario, Tour y Widgets] Extraído a simulador3d_widgets.js
+        // [Interfaz de Usuario, Tour y Widgets] Extraído a sun_earth_moon_widgets.js
 
         // Init simulation on page load
         window.onload = function() {

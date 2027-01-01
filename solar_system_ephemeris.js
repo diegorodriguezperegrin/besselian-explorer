@@ -191,7 +191,7 @@
       textureKey: 'sun', H: -26.74, G: 0.15, priority: 100
     },
 
-    // --- 8 PLANETAS MAYORES (JPL J2000 secular, idénticos a planisferio.html) ---
+    // --- 8 PLANETAS MAYORES (JPL J2000 secular, idénticos a planisphere.html) ---
     {
       id: 'mercury', category: 'planet', desig: 'Sol I', symbol: '☿',
       color: '#a8a29e', radiusKm: 2439.7, axialTiltDeg: 0.03, rotPeriodHours: 1407.6,
@@ -210,7 +210,7 @@
       id: 'earth', category: 'planet', desig: 'Sol III', symbol: '⊕',
       color: '#38bdf8', radiusKm: 6371.0, axialTiltDeg: 23.439, rotPeriodHours: 23.9345,
       textureKey: 'earth', H: -3.99, G: 0.15, priority: 95,
-      crossLink: 'solareclipseexplorer.html',
+      crossLink: 'solar-eclipse-explorer.html',
       orbitType: 'secular',
       el: { a: 1.00000261, da: 0.00000562, e: 0.01671123, de: -0.00004392, I: -0.00001531, dI: -0.01294668, L: 100.46457166, dL: 35999.37244981, wbar: 102.93768193, dwbar: 0.32327364, O: 0.0, dO: 0.0 }
     },
@@ -225,7 +225,7 @@
       id: 'jupiter', category: 'planet', desig: 'Sol V', symbol: '♃',
       color: '#f59e0b', radiusKm: 69911, oblateness: 0.93513, axialTiltDeg: 3.13, rotPeriodHours: 9.925,
       textureKey: 'jupiter', H: -9.40, G: 0.15, priority: 92,
-      crossLink: 'jupitersaturnexplorer.html',
+      crossLink: 'jupiter-saturn-explorer.html',
       orbitType: 'secular',
       el: { a: 5.20288700, da: -0.00011607, e: 0.04838624, de: -0.00013253, I: 1.30439695, dI: -0.00183714, L: 34.39644051, dL: 3034.74612775, wbar: 14.72847983, dwbar: 0.21252668, O: 100.47390909, dO: 0.20469106 }
     },
@@ -233,7 +233,7 @@
       id: 'saturn', category: 'planet', desig: 'Sol VI', symbol: '♄',
       color: '#fde047', radiusKm: 58232, oblateness: 0.90204, axialTiltDeg: 26.73, rotPeriodHours: 10.656,
       hasRings: 'saturn', textureKey: 'saturn', H: -8.91, G: 0.15, priority: 92,
-      crossLink: 'jupitersaturnexplorer.html',
+      crossLink: 'jupiter-saturn-explorer.html',
       orbitType: 'secular',
       el: { a: 9.53667594, da: -0.00125060, e: 0.05386179, de: -0.00050991, I: 2.48599187, dI: 0.00193609, L: 49.95424423, dL: 1222.49362201, wbar: 92.59887831, dwbar: -0.41897216, O: 113.66242448, dO: -0.28867794 }
     },

@@ -1,6 +1,6 @@
 /* =========================================================================
    COSMOS MATARÓ - DICCIONARIO i18n (ES / CA / EN)
-   Para la aplicación de Alertas Vera C. Rubin / ZTF (verarubin.html)
+   Para la aplicación de Alertas Vera C. Rubin / ZTF (vera-rubin-alerts.html)
    ========================================================================= */
 (function () {
   'use strict';

@@ -266,7 +266,7 @@ def check_all():
         "links": results
     }
 
-    output_path = os.path.join(os.path.dirname(__file__), "enllacos_astronomia_status.json")
+    output_path = os.path.join(os.path.dirname(__file__), "astronomy_links_status.json")
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 

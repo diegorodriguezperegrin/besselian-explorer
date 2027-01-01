@@ -1,6 +1,6 @@
 /* =========================================================================
  * COSMOS MATARÓ - MOTOR ASTRONÓMICO DEL ANALEMA Y ECUACIÓN DEL TIEMPO
- * (analema_engine.js)
+ * (analemma_engine.js)
  *
  * Módulo clásico (sin ES modules) compatible con <script> en file:/// y
  * GitHub Pages. Expone window.AnalemaEngine.
