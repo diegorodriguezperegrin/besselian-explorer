@@ -61,8 +61,8 @@
 
   <!-- Sistema de diseño unificado Cosmos Mataró -->
   <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
-  <link rel="stylesheet" href="shared.css?v=20270101_v2">
-  <link rel="stylesheet" href="solar_system_3d.css?v=20270101_v3">
+  <link rel="stylesheet" href="shared.css?v=20270101_v3">
+  <link rel="stylesheet" href="solar_system_3d.css?v=20270101_v4">
   <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
   <script src="cosmos_fullscreen.js" defer></script>
   <script src="cosmos_i18n.js"></script>
@@ -236,7 +236,15 @@
       <label class="ss-toggle-row"><span data-i18n="layerInterstellar">Interestel·lars</span><input type="checkbox" data-layer="interstellar" checked></label>
       <label class="ss-toggle-row"><span data-i18n="layerSpacecraft">Sondes espacials</span><input type="checkbox" data-layer="spacecraft" checked></label>
       <label class="ss-toggle-row"><span data-i18n="layerBelts">Cinturó asteroides i Kuiper</span><input type="checkbox" data-layer="belts" checked></label>
-      <label class="ss-toggle-row"><span data-i18n="layerGrid">Graella eclíptica (UA)</span><input type="checkbox" data-layer="grid" checked></label>
+      <div class="ss-toggle-slider-row">
+        <label class="ss-toggle-row" for="chk-layer-grid" data-i18n-title="layerGridTitle" title="Quadrícula i pla inercial de l'Eclíptica">
+          <span data-i18n="layerGrid">Pla eclíptic</span>
+        </label>
+        <div class="ss-toggle-slider-controls">
+          <input type="range" id="slider-ecliptic-intensity" min="0.05" max="1.0" step="0.05" value="0.35" class="mini-layer-slider" data-i18n-title="eclipticIntensityTitle" title="Intensitat i brillantor del pla eclíptic" aria-label="Intensitat del pla eclíptic">
+          <input type="checkbox" id="chk-layer-grid" class="ss-switch-input" data-layer="grid" checked>
+        </div>
+      </div>
       <label class="ss-toggle-row"><span data-i18n="layerZodiac">Cercle zodiacal</span><input type="checkbox" data-layer="zodiac"></label>
       <label class="ss-toggle-row"><span data-i18n="layerElongation">Línia d’elongació</span><input type="checkbox" data-layer="elongation" checked></label>
       <label class="ss-toggle-row"><span data-i18n="layerStars">Fons estel·lar</span><input type="checkbox" data-layer="stars" checked></label>
@@ -304,7 +312,7 @@
   <!-- Módulos de la simulación -->
   <script src="shared_ui_panels.js"></script>
   <script src="solar_system_ephemeris.js?v=20270101_v2"></script>
-  <script src="i18n_solar_system.js?v=20270101_v3"></script>
-  <script src="solar_system_scene_3d.js?v=20270101_v3"></script>
+  <script src="i18n_solar_system.js?v=20270101_v4"></script>
+  <script src="solar_system_scene_3d.js?v=20270101_v4"></script>
 </body>
 </html>

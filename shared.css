@@ -2330,4 +2330,51 @@ body.view-telescopic #visibility-profile-card {
     display: block;
 }
 
+/* Deslizadores compactos de intensidad en Capas y Opciones (compartidos SEE / Sistema Solar 3D) */
+.mini-layer-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 56px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 2px;
+    outline: none;
+    accent-color: var(--accent-blue, #38bdf8);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+    margin: 0;
+    padding: 0;
+}
+
+.mini-layer-slider:hover {
+    background: rgba(56, 189, 248, 0.35);
+}
+
+.mini-layer-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #38bdf8;
+    cursor: pointer;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+    transition: transform 0.1s ease;
+}
+
+.mini-layer-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.25);
+}
+
+.mini-layer-slider::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #38bdf8;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+
 

@@ -42,6 +42,7 @@
     lang: 'ca',
     scaleMode: 'compact', // 'compact' | 'true'
     planetSizeFactor: 1.0,
+    eclipticIntensity: 0.35,
     selectedId: 'earth',
     followTarget: false,
     cameraPreset: 'oblique',
@@ -472,12 +473,11 @@
   })();
 
   /* =====================================================================
-     REJILLA ECLÍPTICA (UA) Y CÍRCULO ZODIACAL
+     PLANO ECLÍPTICO 3D (estilo SEE: GridHelper dorado/ámbar + fade radial)
+     Y CÍRCULO ZODIACAL
      ===================================================================== */
-  const AU_RINGS = [1, 2, 5, 10, 20, 30, 50];
   const gridGroup = new THREE.Group();
   scene.add(gridGroup);
-  const auRingLabels = [];
 
   const zodiacGroup = new THREE.Group();
   zodiacGroup.visible = State.layers.zodiac;
@@ -485,42 +485,79 @@
   const zodiacLabels = [];
   const ZODIAC_CODES = ['ari', 'tau', 'gem', 'cnc', 'leo', 'vir', 'lib', 'sco', 'sgr', 'cap', 'aqr', 'psc'];
 
+  function updateEclipticIntensity(factor) {
+    const val = Number.isFinite(factor) ? factor : State.eclipticIntensity;
+    State.eclipticIntensity = Math.max(0.05, Math.min(1.0, val));
+    gridGroup.traverse((child) => {
+      if (child.material) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => { m.opacity = State.eclipticIntensity; });
+        } else {
+          child.material.opacity = State.eclipticIntensity;
+        }
+      }
+    });
+  }
+
   function rebuildGridAndZodiac() {
     while (gridGroup.children.length) {
       const ch = gridGroup.children.pop();
       if (ch.geometry) ch.geometry.dispose();
-      if (ch.material) ch.material.dispose();
+      if (ch.material) {
+        if (Array.isArray(ch.material)) ch.material.forEach((m) => m.dispose());
+        else ch.material.dispose();
+      }
     }
     while (zodiacGroup.children.length) {
       const ch = zodiacGroup.children.pop();
       if (ch.geometry) ch.geometry.dispose();
-      if (ch.material) ch.material.dispose();
-    }
-
-    const ringMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.42 });
-    const ringMatMajor = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.3 });
-
-    AU_RINGS.forEach((au) => {
-      const R = mapRadiusAuToScene(au);
-      const pts = [];
-      for (let i = 0; i <= 128; i++) {
-        const a = (i / 128) * Math.PI * 2;
-        pts.push(new THREE.Vector3(R * Math.cos(a), 0, -R * Math.sin(a)));
+      if (ch.material) {
+        if (Array.isArray(ch.material)) ch.material.forEach((m) => m.dispose());
+        else ch.material.dispose();
       }
-      gridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), au === 1 || au === 30 ? ringMatMajor : ringMat));
-    });
-
-    const maxR = mapRadiusAuToScene(50);
-    const spokeMat = new THREE.LineBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.55 });
-    const vernalMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
-    for (let deg = 0; deg < 360; deg += 30) {
-      const a = deg * RAD;
-      const geo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(maxR * Math.cos(a), 0, -maxR * Math.sin(a))
-      ]);
-      gridGroup.add(new THREE.Line(geo, deg === 0 ? vernalMat : spokeMat));
     }
+
+    const isTrue = State.scaleMode === 'true';
+    // En Real (1:1): 1200 uds / 120 = 10 uds = exactamente 1.0 UA por celda
+    const gridSize = isTrue ? 1200 : 360;
+    const divisions = isTrue ? 120 : 72;
+    const fadeStart = isTrue ? 320.0 : 95.0;
+    const fadeEnd = isTrue ? 580.0 : 175.0;
+
+    const gridHelper = new THREE.GridHelper(gridSize, divisions, 0xfacc15, 0xa16207);
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = State.eclipticIntensity;
+    gridHelper.material.depthWrite = false;
+    gridHelper.material.customProgramCacheKey = () => 'ecliptic_grid_' + (isTrue ? 'true' : 'compact');
+
+    // Difuminado radial suave (mismo shader GLSL que SEE solar_scene_3d.js)
+    gridHelper.material.onBeforeCompile = (shader) => {
+      shader.vertexShader = `
+        varying vec3 vWorldPos;
+        ${shader.vertexShader}
+      `.replace(
+        '#include <begin_vertex>',
+        `
+        #include <begin_vertex>
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+        `
+      );
+
+      shader.fragmentShader = `
+        varying vec3 vWorldPos;
+        ${shader.fragmentShader}
+      `.replace(
+        '#include <dithering_fragment>',
+        `
+        #include <dithering_fragment>
+        float dist = length(vWorldPos.xz);
+        float fade = 1.0 - smoothstep(${fadeStart.toFixed(1)}, ${fadeEnd.toFixed(1)}, dist);
+        gl_FragColor.a *= fade;
+        `
+      );
+    };
+
+    gridGroup.add(gridHelper);
 
     const zR = mapRadiusAuToScene(58);
     const zPts = [];
@@ -1059,14 +1096,7 @@
     });
     rebuildMoonsForScale();
 
-    // Etiquetas de anillos UA y zodiaco
-    AU_RINGS.forEach((au) => {
-      const el = document.createElement('span');
-      el.className = 'ss-label ss-label--au-ring';
-      labelsHost.appendChild(el);
-      auRingLabels.push({ au, el });
-    });
-
+    // Etiquetas del zodiaco
     ZODIAC_CODES.forEach((code, idx) => {
       const el = document.createElement('span');
       el.className = 'ss-label ss-label--au-ring';
@@ -1514,23 +1544,6 @@
       placedBoxes.push(box);
       el.style.display = 'block';
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -135%)`;
-    });
-
-    const unitAu = dict().unitAU || 'UA';
-    auRingLabels.forEach((item) => {
-      if (!State.layers.grid || !State.layers.labels || State.presentationMode) {
-        item.el.style.display = 'none';
-        return;
-      }
-      const R = mapRadiusAuToScene(item.au);
-      const p = projectToScreen(_tmpVec.set(R, 0, 0), w, h);
-      if (!p) {
-        item.el.style.display = 'none';
-        return;
-      }
-      item.el.textContent = `${item.au} ${unitAu}`;
-      item.el.style.display = 'block';
-      item.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`;
     });
 
     const constMap = dict().constellations || {};
@@ -2026,6 +2039,8 @@
     if (sInput) sInput.placeholder = d.searchPlaceholder;
     const sClear = document.getElementById('search-clear');
     if (sClear) { sClear.title = d.clearSearch; sClear.setAttribute('aria-label', d.clearSearch); }
+    const ecSlider = document.getElementById('slider-ecliptic-intensity');
+    if (ecSlider && d.eclipticIntensityLabel) ecSlider.setAttribute('aria-label', d.eclipticIntensityLabel);
     renderCategoryChips();
     renderBodyList();
     renderEventsList();
@@ -2085,6 +2100,20 @@
         applyLayerVisibility();
       });
     });
+
+    const eclipticSlider = document.getElementById('slider-ecliptic-intensity');
+    if (eclipticSlider) {
+      eclipticSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        const chk = document.getElementById('chk-layer-grid');
+        if (chk && !chk.checked) {
+          chk.checked = true;
+          State.layers.grid = true;
+          applyLayerVisibility();
+        }
+        updateEclipticIntensity(val);
+      });
+    }
 
     document.getElementById('btn-presentation').addEventListener('click', () => togglePresentationMode(true));
     document.getElementById('exit-presentation-btn').addEventListener('click', () => togglePresentationMode(false));

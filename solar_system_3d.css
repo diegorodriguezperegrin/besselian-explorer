@@ -878,7 +878,8 @@ input[type="range"].ss-range {
   padding: 1px 0;
 }
 
-.ss-toggle-row input[type="checkbox"] {
+.ss-toggle-row input[type="checkbox"],
+.ss-switch-input {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -892,7 +893,8 @@ input[type="range"].ss-range {
   transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.ss-toggle-row input[type="checkbox"]::after {
+.ss-toggle-row input[type="checkbox"]::after,
+.ss-switch-input::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -904,14 +906,37 @@ input[type="range"].ss-range {
   transition: transform 0.18s ease;
 }
 
-.ss-toggle-row input[type="checkbox"]:checked {
+.ss-toggle-row input[type="checkbox"]:checked,
+.ss-switch-input:checked {
   background: rgba(56, 189, 248, 0.35);
   border-color: rgba(56, 189, 248, 0.7);
 }
 
-.ss-toggle-row input[type="checkbox"]:checked::after {
+.ss-toggle-row input[type="checkbox"]:checked::after,
+.ss-switch-input:checked::after {
   transform: translateX(14px);
   background: #38bdf8;
+}
+
+.ss-toggle-slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.ss-toggle-slider-row .ss-toggle-row {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.ss-toggle-slider-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 /* Ajustes compactos del dock temporal heredado de shared.css */
