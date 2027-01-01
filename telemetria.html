@@ -953,7 +953,8 @@
             const allskyAge = data.allsky && isFinite(data.allsky.ageSec) ? data.allsky.ageSec : 99999;
             const sqmAge = data.sqm && isFinite(data.sqm.ageSec) ? data.sqm.ageSec : 99999;
             const minAge = Math.min(allskyAge, sqmAge);
-            if (minAge <= 600) {
+            // Both Allsky and PySQM normally pause during daytime until dusk, so allow up to 18h
+            if (minAge <= 18 * 3600) {
                 dot.className = 'status-dot online';
                 txt.textContent = t('srvOnline');
             } else {

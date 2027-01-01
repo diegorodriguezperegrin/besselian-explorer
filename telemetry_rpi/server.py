@@ -33,9 +33,10 @@ ALLOWED_ORIGINS = (
     "https://telemetria.cosmosmataro.org",
 )
 
-_jpeg_lock = threading.Lock()
-_last_good_jpeg = None
-_last_good_jpeg_mtime = 0.0
+_img_lock = threading.Lock()
+_last_good_img = None
+_last_good_img_mtime = 0.0
+_last_good_img_ctype = "image/jpeg"
 
 
 def _iso_from_mtime(ts):
@@ -57,25 +58,32 @@ def _file_info(path):
         return {"available": False, "mtime": None, "mtimeIso": None, "ageSec": None, "sizeBytes": 0}
 
 
-def _read_safe_jpeg(path):
-    """Lee Cosmos.jpg verificando cabecera SOI/EOI para evitar servir fotogramas a medio escribir."""
-    global _last_good_jpeg, _last_good_jpeg_mtime
+def _read_safe_image(path):
+    """Lee la imagen Allsky detectando su formato real (JPEG o PNG) y cacheando el ultimo fotograma valido."""
+    global _last_good_img, _last_good_img_mtime, _last_good_img_ctype
     try:
         st = os.stat(path)
-        with _jpeg_lock:
-            if _last_good_jpeg is not None and st.st_mtime == _last_good_jpeg_mtime:
-                return _last_good_jpeg, _last_good_jpeg_mtime
+        with _img_lock:
+            if _last_good_img is not None and st.st_mtime == _last_good_img_mtime:
+                return _last_good_img, _last_good_img_mtime, _last_good_img_ctype
         with open(path, "rb") as f:
             data = f.read()
-        if len(data) > 1024 and data[:2] == b"\xff\xd8" and b"\xff\xd9" in data[-64:]:
-            with _jpeg_lock:
-                _last_good_jpeg = data
-                _last_good_jpeg_mtime = st.st_mtime
-            return data, st.st_mtime
+        if len(data) > 1024:
+            if data[:8] == b"\x89PNG\r\n\x1a\n":
+                ctype = "image/png"
+            elif data[:2] == b"\xff\xd8":
+                ctype = "image/jpeg"
+            else:
+                ctype = "image/jpeg"
+            with _img_lock:
+                _last_good_img = data
+                _last_good_img_mtime = st.st_mtime
+                _last_good_img_ctype = ctype
+            return data, st.st_mtime, ctype
     except OSError:
         pass
-    with _jpeg_lock:
-        return _last_good_jpeg, _last_good_jpeg_mtime
+    with _img_lock:
+        return _last_good_img, _last_good_img_mtime, _last_good_img_ctype
 
 
 def _msas_to_bortle(msas):
@@ -320,7 +328,7 @@ class TelemetryHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/allsky.jpg":
-            data, mtime = _read_safe_jpeg(ALLSKY_PATH)
+            data, mtime, ctype = _read_safe_image(ALLSKY_PATH)
             if not data:
                 self.send_response(503)
                 self._send_common_headers("application/json; charset=utf-8")
@@ -328,7 +336,7 @@ class TelemetryHandler(BaseHTTPRequestHandler):
                 self.wfile.write(b'{"ok":false,"detail":"Allsky image unavailable"}')
                 return
             self.send_response(200)
-            self._send_common_headers("image/jpeg", len(data), "no-cache, max-age=15")
+            self._send_common_headers(ctype, len(data), "no-cache, max-age=15")
             if mtime:
                 self.send_header("X-Image-Mtime", _iso_from_mtime(mtime))
             self.end_headers()
