@@ -26,6 +26,14 @@ SQM_CURRENT_DAT = os.path.join(SQM_DIR, "SQM_Cosmos-Mataro.dat")
 SQM_CURRENT_PNG = os.path.join(SQM_DIR, "SQM_Cosmos-Mataro.png")
 SQM_DATA_DIR = os.path.join(SQM_DIR, "data")
 
+CACHE_DIR = os.environ.get("TELEMETRIA_CACHE_DIR", os.path.dirname(os.path.abspath(__file__)))
+SQM_CACHE_JSON = os.path.join(CACHE_DIR, "last_sqm_cache.json")
+SQM_CACHE_PNG = os.path.join(CACHE_DIR, "last_sqm_plot.png")
+SQM_CACHE_INTERVAL_SEC = 900
+
+_cache_lock = threading.Lock()
+_last_cache_write_ts = 0.0
+
 FRONTEND_URL = "https://diegorodriguezperegrin.github.io/besselian-explorer/telemetria.html"
 
 ALLOWED_ORIGINS = (
@@ -253,6 +261,55 @@ def _find_latest_daily_sqm_file():
         return None
 
 
+def _atomic_write_bytes(path, data):
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "wb") as f:
+        f.write(data)
+    os.replace(tmp_path, path)
+
+
+def _save_sqm_cache_if_needed(latest, night_summary, series_source, compact_series, mtime_iso):
+    """Guarda periodicamenta la ultima noche SQM fuera de /tmp para sobrevivir al reinicio de las 15:03."""
+    global _last_cache_write_ts
+    if not night_summary:
+        return
+    now = time.time()
+    with _cache_lock:
+        if _last_cache_write_ts > 0.0 and (now - _last_cache_write_ts) < SQM_CACHE_INTERVAL_SEC:
+            return
+        _last_cache_write_ts = now
+    try:
+        if not os.path.isdir(CACHE_DIR):
+            os.makedirs(CACHE_DIR)
+        cache_obj = {
+            "savedUtc": _iso_from_mtime(now),
+            "mtimeIso": mtime_iso,
+            "latest": latest,
+            "nightSummary": night_summary,
+            "seriesSource": series_source,
+            "series": compact_series,
+        }
+        _atomic_write_bytes(SQM_CACHE_JSON, json.dumps(cache_obj).encode("utf-8"))
+        if os.path.isfile(SQM_CURRENT_PNG):
+            with open(SQM_CURRENT_PNG, "rb") as f:
+                png_bytes = f.read()
+            if len(png_bytes) > 100:
+                _atomic_write_bytes(SQM_CACHE_PNG, png_bytes)
+    except OSError:
+        pass
+
+
+def _load_sqm_cache():
+    try:
+        with open(SQM_CACHE_JSON, "r", encoding="utf-8") as f:
+            obj = json.load(f)
+        if isinstance(obj, dict) and obj.get("nightSummary"):
+            return obj
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def _downsample(rows, max_points=260):
     n = len(rows)
     if n <= max_points:
@@ -327,6 +384,25 @@ def _build_status_payload():
         for r in _downsample(series_rows, 260)
     ]
 
+    used_cache = False
+    if night_summary:
+        _save_sqm_cache_if_needed(latest, night_summary, series_source, compact_series, sqm_info["mtimeIso"])
+    else:
+        cached = _load_sqm_cache()
+        if cached:
+            used_cache = True
+            if latest is None:
+                latest = cached.get("latest")
+            night_summary = cached.get("nightSummary")
+            series_source = cached.get("seriesSource") or series_source
+            compact_series = cached.get("series") or []
+            if not sqm_info["available"] and cached.get("mtimeIso"):
+                sqm_info["mtimeIso"] = cached.get("mtimeIso")
+
+    effective_plot_info = plot_info
+    if not plot_info["available"] and os.path.isfile(SQM_CACHE_PNG):
+        effective_plot_info = _file_info(SQM_CACHE_PNG)
+
     return {
         "ok": True,
         "generatedUtc": _iso_from_mtime(time.time()),
@@ -341,14 +417,15 @@ def _build_status_payload():
         "allsky": allsky_info,
         "environment": _build_environment_payload(),
         "sqm": {
-            "available": sqm_info["available"],
+            "available": sqm_info["available"] or used_cache,
+            "cached": used_cache,
             "mtimeIso": sqm_info["mtimeIso"],
             "ageSec": sqm_info["ageSec"],
             "latest": latest,
             "nightSummary": night_summary,
             "seriesSource": series_source,
             "series": compact_series,
-            "plot": plot_info,
+            "plot": effective_plot_info,
         },
     }
 
@@ -442,10 +519,16 @@ class TelemetryHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/sqm.png":
-            try:
-                with open(SQM_CURRENT_PNG, "rb") as f:
-                    data = f.read()
-            except OSError:
+            data = None
+            for candidate in (SQM_CURRENT_PNG, SQM_CACHE_PNG):
+                try:
+                    with open(candidate, "rb") as f:
+                        data = f.read()
+                    if data:
+                        break
+                except OSError:
+                    continue
+            if not data:
                 self.send_response(404)
                 self._send_common_headers("application/json; charset=utf-8")
                 self.end_headers()
@@ -463,7 +546,18 @@ class TelemetryHandler(BaseHTTPRequestHandler):
         self.wfile.write(b'{"ok":false,"detail":"Not found"}')
 
 
+def _cache_refresh_loop():
+    while True:
+        try:
+            _build_status_payload()
+        except Exception:
+            pass
+        time.sleep(SQM_CACHE_INTERVAL_SEC)
+
+
 def main():
+    t = threading.Thread(target=_cache_refresh_loop, daemon=True)
+    t.start()
     httpd = ThreadingHTTPServer((HOST, PORT), TelemetryHandler)
     print("Cosmos Telemetria escuchando en http://%s:%d" % (HOST, PORT), flush=True)
     try:

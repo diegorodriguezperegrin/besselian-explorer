@@ -282,7 +282,7 @@
         }
         .allsky-badge {
             position: absolute;
-            top: 10px;
+            bottom: 10px;
             left: 10px;
             background: rgba(5, 8, 17, 0.8);
             border: 1px solid rgba(56, 189, 248, 0.4);
@@ -337,7 +337,7 @@
         }
         .env-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 0.95fr) minmax(0, 1.55fr);
             gap: 0.5rem;
         }
         @media (max-width: 680px) {
@@ -367,37 +367,59 @@
             align-items: baseline;
             gap: 0.22rem;
         }
-        .ctrl-pills {
+        .ctrl-inline {
             display: flex;
-            flex-wrap: wrap;
-            gap: 0.28rem;
-            margin-top: 0.1rem;
-        }
-        .mini-pill {
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 0.45rem;
+            white-space: nowrap;
             font-family: var(--font-mono);
-            font-size: 0.63rem;
-            font-weight: 700;
-            padding: 0.1rem 0.36rem;
-            border-radius: 5px;
-            border: 1px solid var(--border-subtle);
+            font-size: 0.77rem;
+            font-weight: 600;
             color: var(--text-muted);
-            background: rgba(255, 255, 255, 0.03);
+            line-height: 1.4;
         }
-        .mini-pill.is-on {
+        .ctrl-sep {
+            opacity: 0.45;
+        }
+        .ctrl-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+        }
+        .ctrl-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            opacity: 0.5;
+            flex-shrink: 0;
+        }
+        .ctrl-item.is-on {
             color: #34d399;
-            border-color: rgba(52, 211, 153, 0.48);
-            background: rgba(52, 211, 153, 0.14);
         }
-        .mini-pill.is-heat {
+        .ctrl-item.is-on .ctrl-dot {
+            background: #34d399;
+            opacity: 1;
+        }
+        .ctrl-item.is-heat {
             color: #fbbf24;
-            border-color: rgba(251, 191, 36, 0.5);
-            background: rgba(251, 191, 36, 0.15);
         }
-        :root[data-theme="light"] .mini-pill.is-on {
+        .ctrl-item.is-heat .ctrl-dot {
+            background: #fbbf24;
+            opacity: 1;
+        }
+        :root[data-theme="light"] .ctrl-item.is-on {
             color: #047857;
         }
-        :root[data-theme="light"] .mini-pill.is-heat {
+        :root[data-theme="light"] .ctrl-item.is-on .ctrl-dot {
+            background: #047857;
+        }
+        :root[data-theme="light"] .ctrl-item.is-heat {
             color: #92400e;
+        }
+        :root[data-theme="light"] .ctrl-item.is-heat .ctrl-dot {
+            background: #92400e;
         }
         .stat-box {
             padding: 0.68rem 0.82rem;
@@ -733,7 +755,7 @@
                     </div>
                     <div class="env-box">
                         <div class="stat-lbl" id="env-ctrl-lbl" data-i18n="envCtrl">Control</div>
-                        <div class="ctrl-pills" id="env-ctrl-pills"></div>
+                        <div class="ctrl-inline" id="env-ctrl-pills"></div>
                     </div>
                 </div>
 
@@ -1105,11 +1127,12 @@
                     document.getElementById('env-dew-val').innerHTML = isFinite(envData.dewPointC) ? `${envData.dewPointC.toFixed(1)} <span class="stat-unit">°C</span>` : '—';
                     const modeLbl = envData.mode === 'DIA' ? t('envDay') : (envData.mode === 'NOCHE' ? t('envNight') : '');
                     document.getElementById('env-ctrl-lbl').textContent = modeLbl ? `${t('envCtrl')} · ${modeLbl}` : t('envCtrl');
-                    const fanCls = envData.fanOn ? 'mini-pill is-on' : 'mini-pill';
-                    const heatCls = envData.heaterOn ? 'mini-pill is-heat' : 'mini-pill';
+                    const fanCls = envData.fanOn ? 'ctrl-item is-on' : 'ctrl-item';
+                    const heatCls = envData.heaterOn ? 'ctrl-item is-heat' : 'ctrl-item';
                     document.getElementById('env-ctrl-pills').innerHTML =
-                        `<span class="${fanCls}">${t('envFan')} ${envData.fanOn ? 'ON' : 'OFF'}</span>` +
-                        `<span class="${heatCls}">${t('envHeater')} ${envData.heaterOn ? 'ON' : 'OFF'}</span>`;
+                        `<span class="${fanCls}"><span class="ctrl-dot"></span>${t('envFan')} ${envData.fanOn ? 'ON' : 'OFF'}</span>` +
+                        `<span class="ctrl-sep">·</span>` +
+                        `<span class="${heatCls}"><span class="ctrl-dot"></span>${t('envHeater')} ${envData.heaterOn ? 'ON' : 'OFF'}</span>`;
                 } else {
                     envGrid.style.display = 'none';
                 }
