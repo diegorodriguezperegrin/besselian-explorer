@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmos Mataró — Telemetría (Allsky y SQM)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
+    <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
+    <script src="cosmos_theme_toggle.js" defer></script>
+    <script src="cosmos_i18n.js" defer></script>
+    <style>
+        :root {
+            --bg-deep: var(--cosmos-bg-space, #050811);
+            --bg-surface: var(--cosmos-bg-panel, rgba(12, 16, 25, 0.94));
+            --bg-card: var(--cosmos-bg-card, rgba(13, 18, 28, 0.85));
+            --bg-subtle: rgba(255, 255, 255, 0.04);
+            --border-subtle: var(--cosmos-border, rgba(255, 255, 255, 0.1));
+            --primary: var(--cosmos-accent-blue, #38bdf8);
+            --accent-green: var(--cosmos-accent-green, #34d399);
+            --accent-amber: var(--cosmos-accent-amber, #f59e0b);
+            --accent-rose: var(--cosmos-accent-rose, #fb7185);
+            --text-main: var(--cosmos-text-primary, #f8fafc);
+            --text-muted: var(--cosmos-text-secondary, #94a3b8);
+            --text-dim: var(--cosmos-text-dim, #64748b);
+            --font-heading: var(--cosmos-font-heading, 'Outfit', sans-serif);
+            --font-body: var(--cosmos-font-body, 'Plus Jakarta Sans', sans-serif);
+            --font-mono: var(--cosmos-font-mono, 'JetBrains Mono', monospace);
+            --radius-lg: var(--cosmos-radius-panel, 16px);
+            --radius-md: var(--cosmos-radius-card, 12px);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.08) 0%, transparent 42%),
+                radial-gradient(circle at 86% 84%, rgba(52, 211, 153, 0.06) 0%, transparent 42%);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .app-container {
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.25rem 1.25rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+            flex: 1;
+        }
+        header.app-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem 1rem;
+            padding: 0.9rem 1.2rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+        }
+        .brand-title h1 {
+            font-family: var(--font-heading);
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+            line-height: 1.15;
+        }
+        .brand-sub {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--primary);
+        }
+        .header-nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .header-link-btn, .theme-toggle-btn, .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.38rem 0.72rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .header-link-btn:hover, .theme-toggle-btn:hover, .ctrl-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: rgba(56, 189, 248, 0.12);
+        }
+        .ctrl-btn.active {
+            border-color: var(--primary);
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--text-main);
+        }
+        :root[data-theme="light"] .header-link-btn,
+        :root[data-theme="light"] .theme-toggle-btn,
+        :root[data-theme="light"] .ctrl-btn {
+            background: rgba(15, 23, 42, 0.04);
+        }
+        :root[data-theme="light"] .ctrl-btn.active {
+            background: rgba(91, 40, 156, 0.12);
+            border-color: rgba(91, 40, 156, 0.45);
+            color: #4c1d95;
+        }
+
+        /* Barra superior de estado */
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem 1rem;
+            padding: 0.7rem 1rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            font-size: 0.8rem;
+        }
+        .status-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.55rem 0.85rem;
+            min-width: 0;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.42rem;
+            font-weight: 700;
+        }
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            flex-shrink: 0;
+        }
+        .status-dot.online {
+            background: var(--accent-green);
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+        }
+        .status-dot.warn {
+            background: var(--accent-amber);
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+        }
+        .status-dot.offline {
+            background: var(--accent-rose);
+            box-shadow: 0 0 8px rgba(251, 113, 133, 0.6);
+        }
+        .status-meta {
+            font-family: var(--font-mono);
+            font-size: 0.73rem;
+            color: var(--text-muted);
+        }
+        .status-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .auto-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+        .auto-check input {
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* Cuadricula principal */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 1.15rem;
+            align-items: stretch;
+        }
+        @media (max-width: 980px) {
+            .dashboard-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        .panel-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+        }
+        .card-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .section-heading {
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-main);
+        }
+        .section-heading i {
+            color: var(--primary);
+        }
+        .network-badge {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.18rem 0.52rem;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: var(--primary);
+        }
+        :root[data-theme="light"] .network-badge {
+            background: rgba(91, 40, 156, 0.08);
+            border-color: rgba(91, 40, 156, 0.3);
+            color: #5b289c;
+        }
+
+        /* Visor Allsky */
+        .allsky-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #03050c;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .allsky-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            cursor: zoom-in;
+        }
+        .allsky-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            padding: 1.5rem;
+            text-align: center;
+            color: rgba(203, 213, 225, 0.8);
+            font-size: 0.84rem;
+            background: linear-gradient(160deg, #040711, #0a1224);
+        }
+        .allsky-placeholder i {
+            font-size: 1.8rem;
+            opacity: 0.65;
+            color: var(--primary);
+        }
+        .allsky-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(5, 8, 17, 0.8);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #f1f5f9;
+            border-radius: 999px;
+            padding: 3px 11px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            backdrop-filter: blur(6px);
+        }
+        .allsky-expand-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(5, 8, 17, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #f1f5f9;
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 0.74rem;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: background 0.15s ease;
+        }
+        .allsky-expand-btn:hover {
+            background: rgba(56, 189, 248, 0.35);
+        }
+        .card-foot-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.35rem 0.75rem;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+        .card-foot-meta code {
+            font-family: var(--font-mono);
+            font-size: 0.71rem;
+        }
+
+        /* Metricas SQM */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        .stat-box {
+            padding: 0.68rem 0.82rem;
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+        :root[data-theme="light"] .stat-box {
+            background: rgba(15, 23, 42, 0.03);
+        }
+        .stat-lbl {
+            font-size: 0.69rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .stat-val {
+            font-family: var(--font-mono);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.35rem;
+        }
+        .stat-unit {
+            font-size: 0.71rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+        .stat-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+        .bortle-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.08rem 0.42rem;
+            border-radius: 999px;
+            font-size: 0.67rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            border: 1px solid transparent;
+        }
+        .daylight-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-family: var(--font-body);
+            font-weight: 700;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.42);
+            color: #fbbf24;
+        }
+        :root[data-theme="light"] .daylight-badge {
+            color: #92400e;
+        }
+
+        /* Selector de grafico SQM */
+        .chart-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+        }
+        .segmented {
+            display: inline-flex;
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 2px;
+            background: var(--bg-subtle);
+            gap: 2px;
+        }
+        .segmented .ctrl-btn {
+            border: none;
+            background: transparent;
+            padding: 0.28rem 0.6rem;
+            font-size: 0.73rem;
+            border-radius: 7px;
+        }
+        .segmented .ctrl-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--text-main);
+        }
+        :root[data-theme="light"] .segmented .ctrl-btn.active {
+            background: rgba(91, 40, 156, 0.14);
+            color: #4c1d95;
+        }
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 270px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            background: rgba(5, 8, 17, 0.55);
+            overflow: hidden;
+            flex: 1;
+            min-height: 245px;
+        }
+        :root[data-theme="light"] .chart-wrap {
+            background: #f8fafc;
+        }
+        #sqm-chart {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+        #sqm-pysqm-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #ffffff;
+            cursor: zoom-in;
+        }
+        .chart-tooltip {
+            position: absolute;
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+            padding: 0.38rem 0.58rem;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #f8fafc;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            line-height: 1.4;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            white-space: nowrap;
+        }
+        .chart-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.2rem;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        /* Notice offline */
+        .offline-banner {
+            display: none;
+            padding: 0.7rem 0.95rem;
+            border-radius: var(--radius-md);
+            background: rgba(251, 113, 133, 0.1);
+            border: 1px solid rgba(251, 113, 133, 0.38);
+            color: var(--text-main);
+            font-size: 0.8rem;
+            line-height: 1.45;
+        }
+        .offline-banner.visible {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+        .offline-banner i {
+            color: var(--accent-rose);
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: rgba(2, 6, 23, 0.86);
+            backdrop-filter: blur(8px);
+            cursor: zoom-out;
+        }
+        .lightbox.open {
+            display: flex;
+        }
+        .lightbox-inner {
+            max-width: min(94vw, 1180px);
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .lightbox-inner img {
+            max-width: 100%;
+            max-height: 82vh;
+            border-radius: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+        }
+        .lightbox-caption {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: #e2e8f0;
+        }
+
+        /* Bortle mini-escala */
+        .bortle-bar {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 2px;
+            margin-top: 0.25rem;
+        }
+        .bortle-seg {
+            height: 6px;
+            border-radius: 2px;
+            opacity: 0.35;
+        }
+        .bortle-seg.active {
+            opacity: 1;
+            box-shadow: 0 0 6px currentColor;
+            transform: scaleY(1.35);
+        }
+
+        footer.portal-footer {
+            margin-top: auto;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            padding: 0.75rem 0 0.25rem;
+        }
+        footer.portal-footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        footer.portal-footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="brand-title">
+                <h1 data-i18n="appTitle">Telemetría (Allsky y SQM)</h1>
+                <div class="brand-sub">Cosmos Mataró</div>
+            </div>
+            <div class="header-nav-links">
+                <a class="header-link-btn" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i> <span data-i18n="navPortal">Portal</span></a>
+                <a class="header-link-btn" href="planisferio.html"><i class="fa-solid fa-star" aria-hidden="true"></i> <span data-i18n="navPlanisphere">Planisferio</span></a>
+                <a class="header-link-btn" href="skycal.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> <span data-i18n="navSkycal">Efemérides</span></a>
+                <a class="header-link-btn" href="astrometry.html"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> <span data-i18n="navAstrometry">Astrometría</span></a>
+                <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="Tema">
+                    <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
+                    <span id="theme-toggle-label">Oscuro</span>
+                </button>
+                <div class="cosmos-lang-group" id="lang-selector" role="group" aria-label="Idioma">
+                    <i class="fa-solid fa-globe cosmos-lang-icon" aria-hidden="true"></i>
+                    <button type="button" class="cosmos-lang-btn lang-btn active" data-lang="es" onclick="setLanguage('es')" title="Español">ES</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="ca" onclick="setLanguage('ca')" title="Català">CA</button>
+                    <button type="button" class="cosmos-lang-btn lang-btn" data-lang="en" onclick="setLanguage('en')" title="English">EN</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="status-bar">
+            <div class="status-left">
+                <span class="status-pill">
+                    <span class="status-dot" id="srv-dot"></span>
+                    <span id="srv-text" data-i18n="srvChecking">Comprobando estación...</span>
+                </span>
+                <span class="status-meta" id="station-meta">Casal Nova Aliança · Mataró</span>
+                <span class="status-meta" id="last-refresh-meta"></span>
+            </div>
+            <div class="status-actions">
+                <label class="auto-check">
+                    <input type="checkbox" id="chk-auto-refresh" checked onchange="toggleAutoRefresh(this.checked)">
+                    <span data-i18n="autoRefresh">Auto 60 s</span>
+                </label>
+                <button type="button" class="ctrl-btn" id="btn-refresh" onclick="refreshAll()">
+                    <i class="fa-solid fa-rotate" id="refresh-icon" aria-hidden="true"></i>
+                    <span data-i18n="btnRefresh">Actualizar</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="offline-banner" id="offline-banner" role="status" aria-live="polite">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span id="offline-banner-text" data-i18n="offlineMsg">No se pudo conectar con la estación en telemetria.cosmosmataro.org. Es posible que el túnel de la Raspberry Pi aún no esté iniciado o esté en su reinicio diario (15:03).</span>
+        </div>
+
+        <main class="dashboard-grid">
+            <!-- Panel izquierdo: Camara Allsky (MeteoroSMA) -->
+            <section class="panel-card">
+                <div class="card-head">
+                    <h2 class="section-heading">
+                        <i class="fa-solid fa-video" aria-hidden="true"></i>
+                        <span data-i18n="secAllsky">Cámara Allsky</span>
+                    </h2>
+                    <span class="network-badge">MeteoroSMA</span>
+                </div>
+
+                <div class="allsky-frame">
+                    <img id="allsky-img" alt="Imagen Allsky Cosmos Mataró" style="display:none;" onclick="openLightbox('allsky')">
+                    <div class="allsky-placeholder" id="allsky-placeholder">
+                        <i class="fa-regular fa-image" aria-hidden="true"></i>
+                        <span id="allsky-placeholder-text" data-i18n="allskyWaiting">Esperando imagen en directo de la cámara Allsky...</span>
+                    </div>
+                    <div class="allsky-badge" id="allsky-badge" style="display:none;">—</div>
+                    <button type="button" class="allsky-expand-btn" id="btn-allsky-expand" style="display:none;" onclick="openLightbox('allsky')" aria-label="Ampliar imagen">
+                        <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="card-foot-meta">
+                    <span id="allsky-hw">ZWO ASI224MC · 2.1 mm (150°) · MeteoroSMA</span>
+                    <span id="allsky-age-text">—</span>
+                </div>
+            </section>
+
+            <!-- Panel derecho: Detector SQM (Cel Fosc) -->
+            <section class="panel-card">
+                <div class="card-head">
+                    <h2 class="section-heading">
+                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                        <span data-i18n="secSqm">Calidad del cielo (SQM)</span>
+                    </h2>
+                    <span class="network-badge">Cel Fosc</span>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-lbl" data-i18n="stNow">Lectura actual</div>
+                        <div class="stat-val" id="sqm-now-val">—</div>
+                        <div class="stat-sub" id="sqm-now-sub">—</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-lbl" data-i18n="stDarkest">Máxima oscuridad</div>
+                        <div class="stat-val" id="sqm-dark-val">—</div>
+                        <div class="stat-sub" id="sqm-dark-sub">—</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-lbl" data-i18n="stMedian">Mediana nocturna</div>
+                        <div class="stat-val" id="sqm-med-val">—</div>
+                        <div class="bortle-bar" id="bortle-bar" aria-hidden="true"></div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-lbl" data-i18n="stTemp">Temperatura sensor</div>
+                        <div class="stat-val" id="sqm-temp-val">—</div>
+                        <div class="stat-sub" id="sqm-temp-sub">—</div>
+                    </div>
+                </div>
+
+                <div class="chart-toolbar">
+                    <span class="status-meta" id="sqm-series-title" data-i18n="chartTitle">Evolución de la noche (mag/arcsec²)</span>
+                    <div class="segmented" role="group" aria-label="Tipo de gráfico">
+                        <button type="button" class="ctrl-btn active" id="btn-chart-interactive" onclick="setChartMode('interactive')" data-i18n="modeInteractive">Interactivo</button>
+                        <button type="button" class="ctrl-btn" id="btn-chart-pysqm" onclick="setChartMode('pysqm')" data-i18n="modePysqm">Gráfica PySQM</button>
+                    </div>
+                </div>
+
+                <div class="chart-wrap" id="chart-wrap">
+                    <canvas id="sqm-chart"></canvas>
+                    <img id="sqm-pysqm-img" alt="Gráfica PySQM" style="display:none;" onclick="openLightbox('pysqm')">
+                    <div class="chart-tooltip" id="chart-tooltip"></div>
+                    <div class="chart-empty" id="chart-empty" data-i18n="chartWaiting">Sin lecturas SQM disponibles todavía.</div>
+                </div>
+
+                <div class="card-foot-meta">
+                    <span id="sqm-window">—</span>
+                    <span id="sqm-source">—</span>
+                </div>
+            </section>
+        </main>
+
+        <footer class="portal-footer">
+            <span data-i18n="footerText">Cosmos, Grup d'Astronomia de Mataró · Estación Allsky (MeteoroSMA) y SQM (Cel Fosc)</span> ·
+            <a href="https://www.cosmosmataro.org" target="_blank" rel="noopener noreferrer">www.cosmosmataro.org</a>
+        </footer>
+    </div>
+
+    <div class="lightbox" id="lightbox" onclick="closeLightbox()" role="dialog" aria-modal="true">
+        <div class="lightbox-inner" onclick="event.stopPropagation(); closeLightbox();">
+            <img id="lightbox-img" alt="">
+            <div class="lightbox-caption" id="lightbox-caption"></div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_API = 'https://telemetria.cosmosmataro.org';
+        const urlOverride = new URLSearchParams(window.location.search).get('api');
+        const API_BASE = (urlOverride && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(urlOverride.trim()))
+            ? urlOverride.trim().replace(/\/+$/, '')
+            : DEFAULT_API;
+
+        const BORTLE_COLORS = [
+            '#1e1b4b', '#312e81', '#1d4ed8', '#0284c7',
+            '#16a34a', '#ca8a04', '#ea580c', '#dc2626', '#f43f5e'
+        ];
+
+        const I18N = {
+            es: {
+                pageTitle: "Cosmos Mataró — Telemetría (Allsky y SQM)",
+                appTitle: "Telemetría (Allsky y SQM)",
+                navPortal: "Portal",
+                navPlanisphere: "Planisferio",
+                navSkycal: "Efemérides",
+                navAstrometry: "Astrometría",
+                srvChecking: "Comprobando estación...",
+                srvOnline: "Estación en línea",
+                srvStale: "Datos antiguos",
+                srvOffline: "Estación desconectada",
+                autoRefresh: "Auto 60 s",
+                btnRefresh: "Actualizar",
+                offlineMsg: "No se pudo conectar con la estación en telemetria.cosmosmataro.org. Es posible que el túnel de la Raspberry Pi aún no esté iniciado o esté en su reinicio diario (15:03).",
+                secAllsky: "Cámara Allsky",
+                allskyWaiting: "Esperando imagen en directo de la cámara Allsky...",
+                allskyUnavailable: "Imagen Allsky no disponible en este momento.",
+                secSqm: "Calidad del cielo (SQM)",
+                stNow: "Lectura actual",
+                stDarkest: "Máxima oscuridad",
+                stMedian: "Mediana nocturna",
+                stTemp: "Temperatura sensor",
+                daylightBadge: "Luz diurna (saturado)",
+                bortleLabel: "Bortle",
+                samplesLabel: "muestras",
+                avgLabel: "Media",
+                chartTitle: "Evolución de la noche (mag/arcsec²)",
+                chartTitlePrev: "Última noche registrada (mag/arcsec²)",
+                modeInteractive: "Interactivo",
+                modePysqm: "Gráfica PySQM",
+                chartWaiting: "Sin lecturas SQM disponibles todavía.",
+                pysqmUnavailable: "Gráfica PySQM no disponible en este momento.",
+                updatedLabel: "Actualizado",
+                agoSec: "hace {n} s",
+                agoMin: "hace {n} min",
+                agoHour: "hace {n} h",
+                lastFrame: "Última captura",
+                footerText: "Cosmos, Grup d'Astronomia de Mataró · Estación Allsky (MeteoroSMA) y SQM (Cel Fosc)"
+            },
+            ca: {
+                pageTitle: "Cosmos Mataró — Telemetria (Allsky i SQM)",
+                appTitle: "Telemetria (Allsky i SQM)",
+                navPortal: "Portal",
+                navPlanisphere: "Planisferi",
+                navSkycal: "Efemèrides",
+                navAstrometry: "Astrometria",
+                srvChecking: "Comprovant estació...",
+                srvOnline: "Estació en línia",
+                srvStale: "Dades antigues",
+                srvOffline: "Estació desconnectada",
+                autoRefresh: "Auto 60 s",
+                btnRefresh: "Actualitzar",
+                offlineMsg: "No s'ha pogut connectar amb l'estació a telemetria.cosmosmataro.org. És possible que el túnel de la Raspberry Pi encara no estigui iniciat o estigui al reinici diari (15:03).",
+                secAllsky: "Càmera Allsky",
+                allskyWaiting: "Esperant imatge en directe de la càmera Allsky...",
+                allskyUnavailable: "Imatge Allsky no disponible ara mateix.",
+                secSqm: "Qualitat del cel (SQM)",
+                stNow: "Lectura actual",
+                stDarkest: "Màxima foscor",
+                stMedian: "Mediana nocturna",
+                stTemp: "Temperatura sensor",
+                daylightBadge: "Llum diürna (saturat)",
+                bortleLabel: "Bortle",
+                samplesLabel: "mostres",
+                avgLabel: "Mitjana",
+                chartTitle: "Evolució de la nit (mag/arcsec²)",
+                chartTitlePrev: "Última nit registrada (mag/arcsec²)",
+                modeInteractive: "Interactiu",
+                modePysqm: "Gràfica PySQM",
+                chartWaiting: "Sense lectures SQM disponibles encara.",
+                pysqmUnavailable: "Gràfica PySQM no disponible ara mateix.",
+                updatedLabel: "Actualitzat",
+                agoSec: "fa {n} s",
+                agoMin: "fa {n} min",
+                agoHour: "fa {n} h",
+                lastFrame: "Última captura",
+                footerText: "Cosmos, Grup d'Astronomia de Mataró · Estació Allsky (MeteoroSMA) i SQM (Cel Fosc)"
+            },
+            en: {
+                pageTitle: "Cosmos Mataró — Telemetry (Allsky & SQM)",
+                appTitle: "Telemetry (Allsky & SQM)",
+                navPortal: "Portal",
+                navPlanisphere: "Planisphere",
+                navSkycal: "Ephemeris",
+                navAstrometry: "Astrometry",
+                srvChecking: "Checking station...",
+                srvOnline: "Station online",
+                srvStale: "Stale data",
+                srvOffline: "Station offline",
+                autoRefresh: "Auto 60 s",
+                btnRefresh: "Refresh",
+                offlineMsg: "Could not reach the station at telemetria.cosmosmataro.org. The Raspberry Pi tunnel may not be started yet or may be in its daily reboot (15:03).",
+                secAllsky: "Allsky Camera",
+                allskyWaiting: "Waiting for live Allsky camera frame...",
+                allskyUnavailable: "Allsky frame currently unavailable.",
+                secSqm: "Sky Quality (SQM)",
+                stNow: "Current Reading",
+                stDarkest: "Darkest Reading",
+                stMedian: "Night Median",
+                stTemp: "Sensor Temperature",
+                daylightBadge: "Daylight (saturated)",
+                bortleLabel: "Bortle",
+                samplesLabel: "samples",
+                avgLabel: "Avg",
+                chartTitle: "Night Sky Curve (mag/arcsec²)",
+                chartTitlePrev: "Last Recorded Night (mag/arcsec²)",
+                modeInteractive: "Interactive",
+                modePysqm: "PySQM Plot",
+                chartWaiting: "No SQM readings available yet.",
+                pysqmUnavailable: "PySQM plot currently unavailable.",
+                updatedLabel: "Updated",
+                agoSec: "{n} s ago",
+                agoMin: "{n} min ago",
+                agoHour: "{n} h ago",
+                lastFrame: "Last frame",
+                footerText: "Cosmos, Grup d'Astronomia de Mataró · Allsky (MeteoroSMA) & SQM (Cel Fosc) Station"
+            }
+        };
+
+        let currentLang = 'es';
+        let chartMode = 'interactive';
+        let lastStatus = null;
+        let chartPoints = [];
+        let autoTimer = null;
+        let lastAllskySrc = '';
+        let lastPysqmSrc = '';
+
+        function t(k) {
+            return (I18N[currentLang] && I18N[currentLang][k] !== undefined)
+                ? I18N[currentLang][k]
+                : (I18N.es[k] || k);
+        }
+
+        function formatAge(sec) {
+            if (!isFinite(sec) || sec < 0) return '—';
+            if (sec < 90) return t('agoSec').replace('{n}', String(Math.round(sec)));
+            if (sec < 5400) return t('agoMin').replace('{n}', String(Math.round(sec / 60)));
+            return t('agoHour').replace('{n}', (sec / 3600).toFixed(1));
+        }
+
+        function formatShortTime(isoStr) {
+            if (!isoStr) return '—';
+            const m = String(isoStr).match(/T(\d{2}:\d{2})/);
+            return m ? m[1] : isoStr;
+        }
+
+        function formatLocalDateTime(isoUtc) {
+            if (!isoUtc) return '—';
+            const d = new Date(isoUtc);
+            if (isNaN(d.getTime())) return isoUtc;
+            const loc = currentLang === 'ca' ? 'ca-ES' : (currentLang === 'en' ? 'en-GB' : 'es-ES');
+            return d.toLocaleString(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: '2-digit' });
+        }
+
+        function renderBortleBar(bortle) {
+            const bar = document.getElementById('bortle-bar');
+            if (!bar) return;
+            bar.innerHTML = BORTLE_COLORS.map((col, idx) => {
+                const lvl = idx + 1;
+                const active = bortle === lvl ? ' active' : '';
+                return `<span class="bortle-seg${active}" style="background:${col};color:${col};" title="${t('bortleLabel')} ${lvl}"></span>`;
+            }).join('');
+        }
+
+        function setChartMode(mode) {
+            chartMode = mode === 'pysqm' ? 'pysqm' : 'interactive';
+            const btnI = document.getElementById('btn-chart-interactive');
+            const btnP = document.getElementById('btn-chart-pysqm');
+            if (btnI) btnI.classList.toggle('active', chartMode === 'interactive');
+            if (btnP) btnP.classList.toggle('active', chartMode === 'pysqm');
+            const canvas = document.getElementById('sqm-chart');
+            const img = document.getElementById('sqm-pysqm-img');
+            const tip = document.getElementById('chart-tooltip');
+            if (tip) tip.style.display = 'none';
+            if (chartMode === 'interactive') {
+                if (img) img.style.display = 'none';
+                if (canvas) canvas.style.display = 'block';
+                renderSqmChart();
+            } else {
+                if (canvas) canvas.style.display = 'none';
+                const emptyEl = document.getElementById('chart-empty');
+                if (lastStatus && lastStatus.sqm && lastStatus.sqm.plot && lastStatus.sqm.plot.available) {
+                    if (emptyEl) emptyEl.style.display = 'none';
+                    if (img) img.style.display = 'block';
+                } else {
+                    if (img) img.style.display = 'none';
+                    if (emptyEl) {
+                        emptyEl.textContent = t('pysqmUnavailable');
+                        emptyEl.style.display = 'flex';
+                    }
+                }
+            }
+        }
+
+        function renderStatusUI(data) {
+            lastStatus = data;
+            const dot = document.getElementById('srv-dot');
+            const txt = document.getElementById('srv-text');
+            const offBanner = document.getElementById('offline-banner');
+            if (offBanner) offBanner.classList.remove('visible');
+
+            const allskyAge = data.allsky && isFinite(data.allsky.ageSec) ? data.allsky.ageSec : 99999;
+            const sqmAge = data.sqm && isFinite(data.sqm.ageSec) ? data.sqm.ageSec : 99999;
+            const minAge = Math.min(allskyAge, sqmAge);
+            if (minAge <= 600) {
+                dot.className = 'status-dot online';
+                txt.textContent = t('srvOnline');
+            } else {
+                dot.className = 'status-dot warn';
+                txt.textContent = t('srvStale');
+            }
+
+            if (data.station && data.station.location) {
+                document.getElementById('station-meta').textContent = data.station.location;
+            }
+            document.getElementById('last-refresh-meta').textContent = `${t('updatedLabel')}: ${formatLocalDateTime(data.generatedUtc)}`;
+
+            // Allsky
+            const img = document.getElementById('allsky-img');
+            const ph = document.getElementById('allsky-placeholder');
+            const badge = document.getElementById('allsky-badge');
+            const expandBtn = document.getElementById('btn-allsky-expand');
+            if (data.station && data.station.allskyHardware) {
+                document.getElementById('allsky-hw').textContent = data.station.allskyHardware;
+            }
+            if (data.allsky && data.allsky.available) {
+                const stamp = Math.round(data.allsky.mtime || Date.now() / 1000);
+                lastAllskySrc = `${API_BASE}/api/allsky.jpg?t=${stamp}`;
+                if (img.getAttribute('data-stamp') !== String(stamp)) {
+                    img.setAttribute('data-stamp', String(stamp));
+                    img.src = lastAllskySrc;
+                }
+                badge.textContent = `${t('lastFrame')}: ${formatLocalDateTime(data.allsky.mtimeIso)}`;
+                badge.style.display = 'inline-block';
+                document.getElementById('allsky-age-text').textContent = formatAge(data.allsky.ageSec);
+            } else {
+                img.style.display = 'none';
+                badge.style.display = 'none';
+                expandBtn.style.display = 'none';
+                document.getElementById('allsky-placeholder-text').textContent = t('allskyUnavailable');
+                ph.style.display = 'flex';
+                document.getElementById('allsky-age-text').textContent = '—';
+            }
+
+            // SQM metricas
+            const latest = data.sqm ? data.sqm.latest : null;
+            const ns = data.sqm ? data.sqm.nightSummary : null;
+            const nowVal = document.getElementById('sqm-now-val');
+            const nowSub = document.getElementById('sqm-now-sub');
+            if (latest) {
+                if (latest.isDaylight) {
+                    nowVal.innerHTML = `<span class="daylight-badge"><i class="fa-solid fa-sun" aria-hidden="true"></i> ${t('daylightBadge')}</span>`;
+                    nowSub.textContent = `${formatShortTime(latest.local)} · ${formatAge(data.sqm.ageSec)}`;
+                } else {
+                    const bCol = latest.bortle ? BORTLE_COLORS[latest.bortle - 1] : '#38bdf8';
+                    const bPill = latest.bortle ? `<span class="bortle-pill" style="background:${bCol}26;border-color:${bCol}80;color:${bCol};">${t('bortleLabel')} ${latest.bortle}</span>` : '';
+                    nowVal.innerHTML = `${latest.msas.toFixed(2)} <span class="stat-unit">mag/arcsec²</span> ${bPill}`;
+                    nowSub.textContent = `${formatShortTime(latest.local)} · ${formatAge(data.sqm.ageSec)}`;
+                }
+            } else {
+                nowVal.textContent = '—';
+                nowSub.textContent = '—';
+            }
+
+            const darkVal = document.getElementById('sqm-dark-val');
+            const darkSub = document.getElementById('sqm-dark-sub');
+            const medVal = document.getElementById('sqm-med-val');
+            if (ns) {
+                darkVal.innerHTML = `${ns.darkestMsas.toFixed(2)} <span class="stat-unit">mag/arcsec²</span>`;
+                darkSub.textContent = `${ns.samples} ${t('samplesLabel')}`;
+                const bCol = ns.bortle ? BORTLE_COLORS[ns.bortle - 1] : '#38bdf8';
+                const bPill = ns.bortle ? `<span class="bortle-pill" style="background:${bCol}26;border-color:${bCol}80;color:${bCol};">${t('bortleLabel')} ${ns.bortle}</span>` : '';
+                medVal.innerHTML = `${ns.medianMsas.toFixed(2)} <span class="stat-unit">mag/arcsec²</span> ${bPill}`;
+                renderBortleBar(ns.bortle);
+                document.getElementById('sqm-window').textContent = `${formatShortTime(ns.startLocal)} → ${formatShortTime(ns.endLocal)}`;
+            } else {
+                darkVal.textContent = '—';
+                darkSub.textContent = '—';
+                medVal.textContent = '—';
+                renderBortleBar(null);
+                document.getElementById('sqm-window').textContent = '—';
+            }
+
+            const tempVal = document.getElementById('sqm-temp-val');
+            const tempSub = document.getElementById('sqm-temp-sub');
+            if (latest && isFinite(latest.tempC)) {
+                tempVal.innerHTML = `${latest.tempC.toFixed(1)} <span class="stat-unit">°C</span>`;
+                tempSub.textContent = ns && isFinite(ns.avgTempC) ? `${t('avgLabel')}: ${ns.avgTempC.toFixed(1)} °C` : '—';
+            } else {
+                tempVal.textContent = '—';
+                tempSub.textContent = '—';
+            }
+
+            const isPrevNight = latest && latest.isDaylight && ns && ns.sourceFile && ns.sourceFile !== 'SQM_Cosmos-Mataro.dat';
+            document.getElementById('sqm-series-title').textContent = isPrevNight ? t('chartTitlePrev') : t('chartTitle');
+            document.getElementById('sqm-source').textContent = (data.sqm && data.sqm.seriesSource) ? data.sqm.seriesSource : '—';
+
+            // Plot PySQM PNG
+            const pyImg = document.getElementById('sqm-pysqm-img');
+            if (data.sqm && data.sqm.plot && data.sqm.plot.available) {
+                const pStamp = Math.round(data.sqm.plot.mtime || Date.now() / 1000);
+                lastPysqmSrc = `${API_BASE}/api/sqm.png?t=${pStamp}`;
+                if (pyImg.getAttribute('data-stamp') !== String(pStamp)) {
+                    pyImg.setAttribute('data-stamp', String(pStamp));
+                    pyImg.src = lastPysqmSrc;
+                }
+            }
+
+            if (chartMode === 'interactive') {
+                renderSqmChart();
+            } else {
+                setChartMode('pysqm');
+            }
+        }
+
+        function renderOfflineUI() {
+            const dot = document.getElementById('srv-dot');
+            const txt = document.getElementById('srv-text');
+            dot.className = 'status-dot offline';
+            txt.textContent = t('srvOffline');
+            const offBanner = document.getElementById('offline-banner');
+            if (offBanner) offBanner.classList.add('visible');
+        }
+
+        function renderSqmChart() {
+            const canvas = document.getElementById('sqm-chart');
+            const emptyEl = document.getElementById('chart-empty');
+            if (!canvas || chartMode !== 'interactive') return;
+
+            const series = (lastStatus && lastStatus.sqm && Array.isArray(lastStatus.sqm.series))
+                ? lastStatus.sqm.series.filter(p => p && isFinite(p.m) && p.m >= 5.0)
+                : [];
+            chartPoints = [];
+
+            if (series.length < 2) {
+                const ctx = canvas.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (emptyEl) {
+                    emptyEl.textContent = t('chartWaiting');
+                    emptyEl.style.display = 'flex';
+                }
+                return;
+            }
+            if (emptyEl) emptyEl.style.display = 'none';
+
+            const wrap = canvas.parentElement.getBoundingClientRect();
+            const w = Math.max(260, Math.round(wrap.width));
+            const h = Math.max(200, Math.round(wrap.height));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const gridCol = isLight ? 'rgba(15, 23, 42, 0.09)' : 'rgba(148, 163, 184, 0.16)';
+            const axisText = isLight ? '#475569' : '#94a3b8';
+            const lineCol = isLight ? '#5b289c' : '#38bdf8';
+            const fillTop = isLight ? 'rgba(91, 40, 156, 0.22)' : 'rgba(56, 189, 248, 0.28)';
+            const fillBot = isLight ? 'rgba(91, 40, 156, 0.01)' : 'rgba(56, 189, 248, 0.01)';
+
+            const padL = 44, padR = 24, padT = 16, padB = 28;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            const vals = series.map(p => p.m);
+            const rawMin = Math.min(...vals);
+            const rawMax = Math.max(...vals);
+            const yMin = Math.floor(Math.min(rawMin, rawMax - 0.8) * 2) / 2;
+            const yMax = Math.ceil(Math.max(rawMax, yMin + 1.0) * 2) / 2;
+            const ySpan = Math.max(0.5, yMax - yMin);
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Rejilla horizontal
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            const ySteps = Math.max(2, Math.min(6, Math.round(ySpan / 0.5)));
+            for (let i = 0; i <= ySteps; i++) {
+                const v = yMin + (ySpan * i) / ySteps;
+                const y = padT + plotH - ((v - yMin) / ySpan) * plotH;
+                ctx.strokeStyle = gridCol;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(padL + plotW, y);
+                ctx.stroke();
+                ctx.fillStyle = axisText;
+                ctx.fillText(v.toFixed(1), padL - 6, y);
+            }
+
+            // Etiquetas temporales eje X
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            const xTicks = Math.min(5, series.length);
+            for (let i = 0; i < xTicks; i++) {
+                const idx = Math.round(((series.length - 1) * i) / Math.max(1, xTicks - 1));
+                const x = padL + (plotW * idx) / Math.max(1, series.length - 1);
+                ctx.fillStyle = axisText;
+                ctx.fillText(formatShortTime(series[idx].t), x, padT + plotH + 8);
+            }
+
+            // Puntos proyectados
+            for (let i = 0; i < series.length; i++) {
+                const x = padL + (plotW * i) / Math.max(1, series.length - 1);
+                const y = padT + plotH - ((series[i].m - yMin) / ySpan) * plotH;
+                chartPoints.push({ x, y, data: series[i] });
+            }
+
+            // Area rellena
+            const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+            grad.addColorStop(0, fillTop);
+            grad.addColorStop(1, fillBot);
+            ctx.beginPath();
+            ctx.moveTo(chartPoints[0].x, padT + plotH);
+            chartPoints.forEach(pt => ctx.lineTo(pt.x, pt.y));
+            ctx.lineTo(chartPoints[chartPoints.length - 1].x, padT + plotH);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Linea principal
+            ctx.beginPath();
+            chartPoints.forEach((pt, idx) => {
+                if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.strokeStyle = lineCol;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Punto final
+            const lastPt = chartPoints[chartPoints.length - 1];
+            ctx.beginPath();
+            ctx.arc(lastPt.x, lastPt.y, 3.6, 0, Math.PI * 2);
+            ctx.fillStyle = lineCol;
+            ctx.fill();
+        }
+
+        function handleChartHover(ev) {
+            const tip = document.getElementById('chart-tooltip');
+            const canvas = document.getElementById('sqm-chart');
+            if (!tip || !canvas || chartPoints.length < 2 || chartMode !== 'interactive') return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = ev.clientX - rect.left;
+            let best = null;
+            let bestDx = Infinity;
+            for (let i = 0; i < chartPoints.length; i++) {
+                const dx = Math.abs(chartPoints[i].x - mx);
+                if (dx < bestDx) { bestDx = dx; best = chartPoints[i]; }
+            }
+            if (!best || bestDx > 36) {
+                tip.style.display = 'none';
+                return;
+            }
+            const d = best.data;
+            tip.innerHTML = `${formatShortTime(d.t)} · <strong>${d.m.toFixed(2)}</strong> mag/arcsec²<br>${isFinite(d.c) ? d.c.toFixed(1) + ' °C' : ''}`;
+            tip.style.display = 'block';
+            const left = Math.min(rect.width - 145, Math.max(8, best.x - 58));
+            const top = Math.max(8, best.y - 44);
+            tip.style.left = `${left}px`;
+            tip.style.top = `${top}px`;
+        }
+
+        function openLightbox(kind) {
+            const lb = document.getElementById('lightbox');
+            const img = document.getElementById('lightbox-img');
+            const cap = document.getElementById('lightbox-caption');
+            if (!lb || !img) return;
+            if (kind === 'allsky' && lastAllskySrc) {
+                img.src = lastAllskySrc;
+                cap.textContent = document.getElementById('allsky-badge').textContent || 'Allsky Cosmos Mataró';
+                lb.classList.add('open');
+            } else if (kind === 'pysqm' && lastPysqmSrc) {
+                img.src = lastPysqmSrc;
+                cap.textContent = 'PySQM · Cosmos Mataró';
+                lb.classList.add('open');
+            }
+        }
+
+        function closeLightbox() {
+            const lb = document.getElementById('lightbox');
+            if (lb) lb.classList.remove('open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        async function refreshAll() {
+            const icon = document.getElementById('refresh-icon');
+            const btn = document.getElementById('btn-refresh');
+            if (icon) icon.classList.add('fa-spin');
+            if (btn) btn.disabled = true;
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 5000);
+                const res = await fetch(`${API_BASE}/api/status`, { signal: ctrl.signal, cache: 'no-store' });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                renderStatusUI(data);
+            } catch (_) {
+                renderOfflineUI();
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function toggleAutoRefresh(enabled) {
+            if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+            if (enabled) {
+                autoTimer = setInterval(refreshAll, 60000);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.CosmosTheme) CosmosTheme.init();
+
+            const allskyImg = document.getElementById('allsky-img');
+            allskyImg.addEventListener('load', () => {
+                allskyImg.style.display = 'block';
+                document.getElementById('allsky-placeholder').style.display = 'none';
+                document.getElementById('btn-allsky-expand').style.display = 'inline-flex';
+            });
+            allskyImg.addEventListener('error', () => {
+                allskyImg.style.display = 'none';
+                document.getElementById('allsky-placeholder-text').textContent = t('allskyUnavailable');
+                document.getElementById('allsky-placeholder').style.display = 'flex';
+                document.getElementById('btn-allsky-expand').style.display = 'none';
+            });
+
+            const chartCanvas = document.getElementById('sqm-chart');
+            chartCanvas.addEventListener('mousemove', handleChartHover);
+            chartCanvas.addEventListener('mouseleave', () => {
+                const tip = document.getElementById('chart-tooltip');
+                if (tip) tip.style.display = 'none';
+            });
+
+            window.addEventListener('resize', renderSqmChart);
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.closest('#btn-theme-toggle')) {
+                    setTimeout(renderSqmChart, 40);
+                }
+            });
+
+            if (window.CosmosI18n) {
+                CosmosI18n.initDataI18n({
+                    dictionaries: I18N,
+                    defaultLang: 'es',
+                    onApply: (lang) => {
+                        currentLang = lang;
+                        if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
+                        if (lastStatus) renderStatusUI(lastStatus);
+                        renderSqmChart();
+                    }
+                });
+            }
+
+            renderBortleBar(null);
+            refreshAll();
+            toggleAutoRefresh(true);
+        });
+    </script>
+</body>
+</html>
