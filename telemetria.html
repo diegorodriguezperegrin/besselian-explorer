@@ -235,18 +235,10 @@
         }
         .network-badge {
             font-family: var(--font-mono);
-            font-size: 0.68rem;
-            font-weight: 700;
-            padding: 0.18rem 0.52rem;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: var(--primary);
-        }
-        :root[data-theme="light"] .network-badge {
-            background: rgba(91, 40, 156, 0.08);
-            border-color: rgba(91, 40, 156, 0.3);
-            color: #5b289c;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: var(--text-muted);
         }
 
         /* Visor Allsky */
@@ -342,6 +334,70 @@
             .stats-grid {
                 grid-template-columns: minmax(0, 1fr);
             }
+        }
+        .env-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+        @media (max-width: 680px) {
+            .env-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        .env-box {
+            padding: 0.55rem 0.68rem;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 0.16rem;
+        }
+        :root[data-theme="light"] .env-box {
+            background: rgba(15, 23, 42, 0.03);
+        }
+        .env-val {
+            font-family: var(--font-mono);
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.22rem;
+        }
+        .ctrl-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.28rem;
+            margin-top: 0.1rem;
+        }
+        .mini-pill {
+            font-family: var(--font-mono);
+            font-size: 0.63rem;
+            font-weight: 700;
+            padding: 0.1rem 0.36rem;
+            border-radius: 5px;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .mini-pill.is-on {
+            color: #34d399;
+            border-color: rgba(52, 211, 153, 0.48);
+            background: rgba(52, 211, 153, 0.14);
+        }
+        .mini-pill.is-heat {
+            color: #fbbf24;
+            border-color: rgba(251, 191, 36, 0.5);
+            background: rgba(251, 191, 36, 0.15);
+        }
+        :root[data-theme="light"] .mini-pill.is-on {
+            color: #047857;
+        }
+        :root[data-theme="light"] .mini-pill.is-heat {
+            color: #92400e;
         }
         .stat-box {
             padding: 0.68rem 0.82rem;
@@ -662,6 +718,25 @@
                     </button>
                 </div>
 
+                <div class="env-grid" id="env-grid" style="display:none;">
+                    <div class="env-box">
+                        <div class="stat-lbl" data-i18n="envTemp">Temp. cúpula</div>
+                        <div class="env-val" id="env-temp-val">—</div>
+                    </div>
+                    <div class="env-box">
+                        <div class="stat-lbl" data-i18n="envHum">Humedad</div>
+                        <div class="env-val" id="env-hum-val">—</div>
+                    </div>
+                    <div class="env-box">
+                        <div class="stat-lbl" data-i18n="envDew">Punto de rocío</div>
+                        <div class="env-val" id="env-dew-val">—</div>
+                    </div>
+                    <div class="env-box">
+                        <div class="stat-lbl" id="env-ctrl-lbl" data-i18n="envCtrl">Control</div>
+                        <div class="ctrl-pills" id="env-ctrl-pills"></div>
+                    </div>
+                </div>
+
                 <div class="card-foot-meta">
                     <span id="allsky-hw">ZWO ASI224MC · 2.1 mm (150°) · MeteoroSMA</span>
                     <span id="allsky-age-text">—</span>
@@ -766,6 +841,14 @@
                 secAllsky: "Cámara Allsky",
                 allskyWaiting: "Esperando imagen en directo de la cámara Allsky...",
                 allskyUnavailable: "Imagen Allsky no disponible en este momento.",
+                envTemp: "Temp. cúpula",
+                envHum: "Humedad",
+                envDew: "Punto de rocío",
+                envCtrl: "Control",
+                envFan: "Vent.",
+                envHeater: "Calef.",
+                envDay: "Día",
+                envNight: "Noche",
                 secSqm: "Calidad del cielo (SQM)",
                 stNow: "Lectura actual",
                 stDarkest: "Máxima oscuridad",
@@ -805,6 +888,14 @@
                 secAllsky: "Càmera Allsky",
                 allskyWaiting: "Esperant imatge en directe de la càmera Allsky...",
                 allskyUnavailable: "Imatge Allsky no disponible ara mateix.",
+                envTemp: "Temp. cúpula",
+                envHum: "Humitat",
+                envDew: "Punt de rosada",
+                envCtrl: "Control",
+                envFan: "Vent.",
+                envHeater: "Calef.",
+                envDay: "Dia",
+                envNight: "Nit",
                 secSqm: "Qualitat del cel (SQM)",
                 stNow: "Lectura actual",
                 stDarkest: "Màxima foscor",
@@ -844,6 +935,14 @@
                 secAllsky: "Allsky Camera",
                 allskyWaiting: "Waiting for live Allsky camera frame...",
                 allskyUnavailable: "Allsky frame currently unavailable.",
+                envTemp: "Dome Temp.",
+                envHum: "Humidity",
+                envDew: "Dew Point",
+                envCtrl: "Control",
+                envFan: "Fan",
+                envHeater: "Heater",
+                envDay: "Day",
+                envNight: "Night",
                 secSqm: "Sky Quality (SQM)",
                 stNow: "Current Reading",
                 stDarkest: "Darkest Reading",
@@ -951,8 +1050,9 @@
             if (offBanner) offBanner.classList.remove('visible');
 
             const allskyAge = data.allsky && isFinite(data.allsky.ageSec) ? data.allsky.ageSec : 99999;
+            const envAge = data.environment && isFinite(data.environment.ageSec) ? data.environment.ageSec : 99999;
             const sqmAge = data.sqm && isFinite(data.sqm.ageSec) ? data.sqm.ageSec : 99999;
-            const minAge = Math.min(allskyAge, sqmAge);
+            const minAge = Math.min(allskyAge, envAge, sqmAge);
             // Both Allsky and PySQM normally pause during daytime until dusk, so allow up to 18h
             if (minAge <= 18 * 3600) {
                 dot.className = 'status-dot online';
@@ -992,6 +1092,27 @@
                 document.getElementById('allsky-placeholder-text').textContent = t('allskyUnavailable');
                 ph.style.display = 'flex';
                 document.getElementById('allsky-age-text').textContent = '—';
+            }
+
+            // Sensores ambientales de la cupula Allsky (/home/pi/Rocio/*.log)
+            const envGrid = document.getElementById('env-grid');
+            const envData = data.environment && data.environment.available ? data.environment.latest : null;
+            if (envGrid) {
+                if (envData) {
+                    envGrid.style.display = 'grid';
+                    document.getElementById('env-temp-val').innerHTML = isFinite(envData.tempC) ? `${envData.tempC.toFixed(1)} <span class="stat-unit">°C</span>` : '—';
+                    document.getElementById('env-hum-val').innerHTML = isFinite(envData.humidityPct) ? `${envData.humidityPct.toFixed(1)} <span class="stat-unit">%</span>` : '—';
+                    document.getElementById('env-dew-val').innerHTML = isFinite(envData.dewPointC) ? `${envData.dewPointC.toFixed(1)} <span class="stat-unit">°C</span>` : '—';
+                    const modeLbl = envData.mode === 'DIA' ? t('envDay') : (envData.mode === 'NOCHE' ? t('envNight') : '');
+                    document.getElementById('env-ctrl-lbl').textContent = modeLbl ? `${t('envCtrl')} · ${modeLbl}` : t('envCtrl');
+                    const fanCls = envData.fanOn ? 'mini-pill is-on' : 'mini-pill';
+                    const heatCls = envData.heaterOn ? 'mini-pill is-heat' : 'mini-pill';
+                    document.getElementById('env-ctrl-pills').innerHTML =
+                        `<span class="${fanCls}">${t('envFan')} ${envData.fanOn ? 'ON' : 'OFF'}</span>` +
+                        `<span class="${heatCls}">${t('envHeater')} ${envData.heaterOn ? 'ON' : 'OFF'}</span>`;
+                } else {
+                    envGrid.style.display = 'none';
+                }
             }
 
             // SQM metricas

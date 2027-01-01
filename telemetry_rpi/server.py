@@ -9,6 +9,7 @@ Escucha unicamente en 127.0.0.1:8085 para ser publicado mediante Cloudflare Tunn
 import datetime
 import json
 import os
+import re
 import statistics
 import threading
 import time
@@ -19,6 +20,7 @@ HOST = os.environ.get("TELEMETRIA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("TELEMETRIA_PORT", "8085"))
 
 ALLSKY_PATH = os.environ.get("ALLSKY_PATH", "/home/pi/Cosmos.jpg")
+ROCIO_DIR = os.environ.get("ROCIO_DIR", "/home/pi/Rocio")
 SQM_DIR = os.environ.get("SQM_DIR", "/tmp/sqm/SQM-RPI-D01")
 SQM_CURRENT_DAT = os.path.join(SQM_DIR, "SQM_Cosmos-Mataro.dat")
 SQM_CURRENT_PNG = os.path.join(SQM_DIR, "SQM_Cosmos-Mataro.png")
@@ -141,6 +143,99 @@ def _parse_sqm_file(path):
     return rows
 
 
+def _find_latest_rocio_log():
+    """Devuelve el archivo *.log mas reciente dentro de /home/pi/Rocio."""
+    try:
+        candidates = []
+        for name in os.listdir(ROCIO_DIR):
+            if name.endswith(".log"):
+                full = os.path.join(ROCIO_DIR, name)
+                if os.path.isfile(full):
+                    candidates.append((os.path.getmtime(full), full))
+        if not candidates:
+            return None
+        candidates.sort(reverse=True)
+        return candidates[0][1]
+    except OSError:
+        return None
+
+
+def _extract_last_float(line):
+    m = re.search(r"(-?\d+(?:\.\d+)?)", line)
+    return float(m.group(1)) if m else None
+
+
+def _build_environment_payload():
+    """Lee el ultimo bloque completo de /home/pi/Rocio/*.log (temperatura, humedad, punto de rocio, control)."""
+    log_path = _find_latest_rocio_log()
+    if not log_path:
+        return {"available": False, "mtimeIso": None, "ageSec": None, "sourceFile": None, "latest": None}
+    info = _file_info(log_path)
+    latest = None
+    try:
+        size = os.path.getsize(log_path)
+        read_len = min(size, 4096)
+        with open(log_path, "rb") as f:
+            if size > read_len:
+                f.seek(size - read_len)
+            chunk = f.read().decode("utf-8", errors="replace")
+        lines = chunk.splitlines()
+        blocks = []
+        cur = None
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            hdr = re.match(r"^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})\s+(\S+)", stripped)
+            if hdr:
+                if cur is not None:
+                    blocks.append(cur)
+                cur = {
+                    "utc": "%sT%sZ" % (hdr.group(1), hdr.group(2)),
+                    "mode": hdr.group(3).upper(),
+                    "tempC": None,
+                    "humidityPct": None,
+                    "dewPointC": None,
+                    "heaterThresholdC": None,
+                    "fanThresholdC": None,
+                    "fanOn": None,
+                    "heaterOn": None,
+                }
+                continue
+            if cur is None:
+                continue
+            low = stripped.lower()
+            if low.startswith("temperatura:"):
+                cur["tempC"] = _extract_last_float(stripped)
+            elif low.startswith("humedad:"):
+                cur["humidityPct"] = _extract_last_float(stripped)
+            elif low.startswith("punto de roc"):
+                cur["dewPointC"] = _extract_last_float(stripped)
+            elif low.startswith("temp. calefac"):
+                cur["heaterThresholdC"] = _extract_last_float(stripped)
+            elif low.startswith("temp. ventilador"):
+                cur["fanThresholdC"] = _extract_last_float(stripped)
+            elif low.startswith("ventilador"):
+                cur["fanOn"] = ("on" in low.split()[-1])
+            elif low.startswith("calefac"):
+                cur["heaterOn"] = ("on" in low.split()[-1])
+        if cur is not None:
+            blocks.append(cur)
+        for blk in reversed(blocks):
+            if blk["tempC"] is not None or blk["humidityPct"] is not None:
+                latest = blk
+                break
+    except OSError:
+        pass
+    return {
+        "available": info["available"] and latest is not None,
+        "mtimeIso": info["mtimeIso"],
+        "ageSec": info["ageSec"],
+        "sourceFile": os.path.basename(log_path),
+        "latest": latest,
+    }
+
+
 def _find_latest_daily_sqm_file():
     """Busca el archivo diario mas reciente en /tmp/sqm/SQM-RPI-D01/data/."""
     try:
@@ -244,6 +339,7 @@ def _build_status_payload():
             "sqmHardware": "SQM / PySQM · Cel Fosc",
         },
         "allsky": allsky_info,
+        "environment": _build_environment_payload(),
         "sqm": {
             "available": sqm_info["available"],
             "mtimeIso": sqm_info["mtimeIso"],
@@ -305,10 +401,12 @@ class TelemetryHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/health":
+            rocio_log = _find_latest_rocio_log()
             payload = {
                 "ok": True,
                 "service": "cosmos-telemetria",
                 "allsky": _file_info(ALLSKY_PATH),
+                "environment": _file_info(rocio_log) if rocio_log else {"available": False, "mtime": None, "mtimeIso": None, "ageSec": None, "sizeBytes": 0},
                 "sqm": _file_info(SQM_CURRENT_DAT),
             }
             raw = json.dumps(payload).encode("utf-8")
