@@ -956,6 +956,7 @@ input[type="range"].ss-range {
   font-family: var(--cosmos-font-mono, 'JetBrains Mono', monospace);
   font-size: 0.66rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.16s ease;

@@ -166,6 +166,20 @@
     });
   }
 
+  function createCometComaTexture() {
+    return createCanvasTexture(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      g.addColorStop(0.0, 'rgba(255,255,255,0.96)');
+      g.addColorStop(0.1, 'rgba(224,242,254,0.72)');
+      g.addColorStop(0.26, 'rgba(125,211,252,0.34)');
+      g.addColorStop(0.5, 'rgba(56,189,248,0.11)');
+      g.addColorStop(0.78, 'rgba(14,165,233,0.025)');
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+  }
+
   function createPlanetProceduralTexture(key) {
     return createCanvasTexture(512, 256, (ctx, w, h) => {
       if (key === 'sun') {
@@ -395,7 +409,7 @@
 
   const softDotTex = createSoftGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.45)', 'rgba(255,255,255,0.08)');
   const sunGlowTex = createSoftGlowTexture('rgba(255,248,200,1)', 'rgba(251,191,36,0.55)', 'rgba(249,115,22,0.12)');
-  const cometComaTex = createSoftGlowTexture('rgba(224,242,254,1)', 'rgba(56,189,248,0.55)', 'rgba(14,165,233,0.06)');
+  const cometComaTex = createCometComaTexture();
 
   /* =====================================================================
      FONDO ESTELAR + VÍA LÁCTEA SUTIL
@@ -618,29 +632,189 @@
       return map[body.id] || 0.65;
     }
     if (body.category === 'dwarf') return body.id === 'pluto' ? 0.36 : 0.28;
-    if (body.category === 'comet') return 0.22;
+    if (body.category === 'comet') return 0.18;
     if (body.category === 'interstellar') return 0.26;
     if (body.category === 'spacecraft') return 0.24;
     return 0.22;
   }
 
-  function createCometTailMesh(colorHex, length, width, opacity) {
-    const geo = new THREE.CylinderGeometry(width * 1.4, width * 0.14, length, 10, 1, true);
-    geo.translate(0, length / 2, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      color: colorHex,
+  function createCometPlumeGeometry(radialSegs, lengthSegs) {
+    const rSegs = radialSegs || 28;
+    const lSegs = lengthSegs || 32;
+    const stride = rSegs + 1;
+    const vertCount = stride * (lSegs + 1);
+    const positions = new Float32Array(vertCount * 3);
+    const uvs = new Float32Array(vertCount * 2);
+    const indices = [];
+
+    let pIdx = 0;
+    let uIdx = 0;
+    for (let j = 0; j <= lSegs; j++) {
+      const v = j / lSegs;
+      for (let i = 0; i <= rSegs; i++) {
+        const u = i / rSegs;
+        const theta = u * Math.PI * 2;
+        positions[pIdx++] = Math.cos(theta);
+        positions[pIdx++] = v;
+        positions[pIdx++] = Math.sin(theta);
+        uvs[uIdx++] = u;
+        uvs[uIdx++] = v;
+      }
+    }
+
+    for (let j = 0; j < lSegs; j++) {
+      for (let i = 0; i < rSegs; i++) {
+        const a = j * stride + i;
+        const b = a + 1;
+        const d = (j + 1) * stride + i;
+        const c = d + 1;
+        // Outward CCW winding for FrontSide
+        indices.push(a, d, b, b, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  const COMET_PLUME_GEO = createCometPlumeGeometry(28, 32);
+
+  const COMET_TAIL_VERT = `
+    #include <common>
+    #include <logdepthbuf_pars_vertex>
+
+    uniform float uLength;
+    uniform float uRadiusStart;
+    uniform float uRadiusEnd;
+    uniform float uFlareExp;
+    uniform float uFlattenZ;
+    uniform float uBend;
+
+    varying vec2 vUv;
+    varying float vT;
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+
+    void main() {
+      vUv = uv;
+      float t = position.y;
+      vT = t;
+      float cx = position.x;
+      float sz = position.z;
+
+      float r = mix(uRadiusStart, uRadiusEnd, pow(max(0.0, t), uFlareExp));
+      float rx = r;
+      float rz = r * uFlattenZ;
+
+      float curveX = uBend * t * t * uLength;
+      float curveY = t * uLength;
+      float slope = 2.0 * uBend * t;
+      float invLen = inversesqrt(1.0 + slope * slope);
+
+      vec3 localPos = vec3(
+        curveX + cx * rx * invLen,
+        curveY - cx * rx * slope * invLen,
+        sz * rz
+      );
+
+      float nx0 = cx / max(rx, 1e-5);
+      float nz0 = sz / max(rz, 1e-5);
+      vec3 localNormal = normalize(vec3(nx0 * invLen, -nx0 * slope * invLen, nz0));
+
+      vec4 mvPosition = modelViewMatrix * vec4(localPos, 1.0);
+      vNormalView = normalize(normalMatrix * localNormal);
+      vViewDir = normalize(-mvPosition.xyz);
+
+      gl_Position = projectionMatrix * mvPosition;
+      #include <logdepthbuf_vertex>
+    }
+  `;
+
+  const COMET_TAIL_FRAG = `
+    #include <common>
+    #include <logdepthbuf_pars_fragment>
+
+    uniform vec3 uColorCore;
+    uniform vec3 uColorTip;
+    uniform float uOpacity;
+    uniform float uFalloff;
+    uniform float uEdgePower;
+    uniform float uStreamerAmp;
+    uniform float uTime;
+    uniform float uSeed;
+
+    varying vec2 vUv;
+    varying float vT;
+    varying vec3 vNormalView;
+    varying vec3 vViewDir;
+
+    void main() {
+      float t = clamp(vT, 0.0, 1.0);
+      float headFade = smoothstep(0.0, 0.075, t);
+      float tailDecay = pow(max(0.0, 1.0 - t), uFalloff);
+      float tipZero = smoothstep(1.0, 0.72, t);
+      float axial = headFade * tailDecay * tipZero;
+
+      float ndotv = clamp(dot(normalize(vNormalView), normalize(vViewDir)), 0.0, 1.0);
+      float radialSoft = pow(ndotv, uEdgePower);
+
+      float angle = vUv.x * 6.28318530718;
+      float s1 = sin(angle * 3.0 + uSeed + t * 2.4 - uTime * 0.65);
+      float s2 = sin(angle * 7.0 - uSeed * 1.7 + t * 4.8 - uTime * 1.15);
+      float s3 = sin(angle * 11.0 + uSeed * 2.3 + t * 7.2 - uTime * 1.7);
+      float filament = (s1 * 0.45 + s2 * 0.35 + s3 * 0.2);
+      float streamer = 1.0 + filament * uStreamerAmp * smoothstep(0.04, 0.28, t);
+
+      float wisp = 1.0 + 0.14 * sin(t * 9.5 - uTime * 1.4 + uSeed) * smoothstep(0.1, 0.4, t);
+
+      float intensity = clamp(axial * radialSoft * streamer * wisp * uOpacity, 0.0, 1.0);
+      if (intensity < 0.001) discard;
+
+      vec3 col = mix(uColorCore, uColorTip, smoothstep(0.05, 0.78, t));
+      col *= 1.0 + 0.4 * pow(ndotv, 3.0) * (1.0 - smoothstep(0.0, 0.45, t));
+
+      gl_FragColor = vec4(col, intensity);
+      #include <logdepthbuf_fragment>
+    }
+  `;
+
+  function createCometTailMesh(opts) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: COMET_TAIL_VERT,
+      fragmentShader: COMET_TAIL_FRAG,
+      uniforms: {
+        uLength: { value: 1.0 },
+        uRadiusStart: { value: 0.06 },
+        uRadiusEnd: { value: 0.32 },
+        uFlareExp: { value: opts.flareExp },
+        uFlattenZ: { value: opts.flattenZ },
+        uBend: { value: 0.0 },
+        uColorCore: { value: new THREE.Color(opts.colorCore) },
+        uColorTip: { value: new THREE.Color(opts.colorTip) },
+        uOpacity: { value: 0.4 },
+        uFalloff: { value: opts.falloff },
+        uEdgePower: { value: opts.edgePower },
+        uStreamerAmp: { value: opts.streamerAmp },
+        uTime: { value: 0.0 },
+        uSeed: { value: opts.seed || 0.0 }
+      },
       transparent: true,
-      opacity,
-      side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      side: THREE.FrontSide
     });
-    return new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(COMET_PLUME_GEO, mat);
+    mesh.frustumCulled = false;
+    return mesh;
   }
 
   function buildBodies() {
     const hitGeo = new THREE.SphereGeometry(1, 10, 8);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    let cometIdx = 0;
 
     E.BODIES.forEach((body) => {
       const group = new THREE.Group();
@@ -743,7 +917,7 @@
       } else if (body.category === 'comet') {
         const nuc = new THREE.Mesh(
           new THREE.IcosahedronGeometry(rVis, 1),
-          new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+          new THREE.MeshBasicMaterial({ color: 0xdbeafe })
         );
         group.add(nuc);
 
@@ -752,7 +926,7 @@
         tailsGroup.add(tGroup);
         const coma = new THREE.Sprite(new THREE.SpriteMaterial({
           map: cometComaTex,
-          color: 0x7dd3fc,
+          color: 0xdbeafe,
           transparent: true,
           opacity: 0.85,
           blending: THREE.AdditiveBlending,
@@ -760,11 +934,31 @@
         }));
         tGroup.add(coma);
 
-        const dust = createCometTailMesh(0xfef3c7, 5.5, 0.52, 0.36);
-        const ion = createCometTailMesh(0x38bdf8, 8.2, 0.26, 0.42);
+        const dust = createCometTailMesh({
+          colorCore: 0xfff8e1,
+          colorTip: 0xd6bfa0,
+          falloff: 1.85,
+          edgePower: 2.0,
+          flareExp: 0.74,
+          flattenZ: 0.60,
+          streamerAmp: 0.08,
+          seed: cometIdx * 1.37 + 0.3
+        });
+        const ion = createCometTailMesh({
+          colorCore: 0xe0f2fe,
+          colorTip: 0x2563eb,
+          falloff: 1.50,
+          edgePower: 1.85,
+          flareExp: 0.88,
+          flattenZ: 0.92,
+          streamerAmp: 0.24,
+          seed: cometIdx * 2.11 + 1.1
+        });
         tGroup.add(dust);
         tGroup.add(ion);
-        cometTails[body.id] = { group: tGroup, dust, ion, coma };
+        const activityMul = Math.max(0.5, Math.min(1.25, 1.18 - (((typeof body.H === 'number' ? body.H : 6) - 2) * 0.065)));
+        cometTails[body.id] = { group: tGroup, dust, ion, coma, activityMul };
+        cometIdx++;
       } else if (body.category === 'interstellar') {
         group.add(new THREE.Mesh(
           new THREE.OctahedronGeometry(rVis * 1.15, 0),
@@ -1008,10 +1202,15 @@
      ===================================================================== */
   const _tmpVec = new THREE.Vector3();
   const _tmpAntiSun = new THREE.Vector3();
+  const _tmpNextPos = new THREE.Vector3();
+  const _tmpTrail = new THREE.Vector3();
+  const _tmpNormal = new THREE.Vector3();
+  const _tmpTailMat4 = new THREE.Matrix4();
   const _upY = new THREE.Vector3(0, 1, 0);
   const _projVec = new THREE.Vector3();
   const _prevTargetWorld = new THREE.Vector3();
   let _hasPrevTarget = false;
+  let tailAnimTime = 0;
 
   // Transición suave de cámara (soporta targetId móvil para escala 1:1)
   let camAnim = null;
@@ -1031,6 +1230,7 @@
   }
 
   function updateBodyPositions(dtSec) {
+    if (State.isPlaying) tailAnimTime += dtSec * 0.45;
     const isTrue = State.scaleMode === 'true';
     const vh = window.innerHeight || 900;
     const tanHalfFov = Math.tan((camera.fov * RAD) / 2);
@@ -1110,27 +1310,61 @@
       const minHitR = (15 / vh) * worldHeightAtDist;
       hitMesh.scale.setScalar(Math.max(activeRadius * 1.4, minHitR));
 
-      // Colas cometarias (en grupo independiente del núcleo 1:1)
+      // Colas cometarias volumétricas (en grupo independiente del núcleo 1:1)
       const tail = cometTails[body.id];
       if (tail && h.r > 1e-4) {
         tail.group.position.copy(g.position);
-        const showTail = State.layers.comets && catVis && h.r < 6.0;
+        const showTail = State.layers.comets && catVis && h.r < 5.5;
         if (showTail) {
-          _tmpAntiSun.copy(g.position).normalize();
-          const strength = Math.min(1.0, Math.pow(1.0 / Math.max(0.22, h.r), 1.05));
-          if (strength > 0.04) {
+          const distFade = Math.max(0, Math.min(1, (5.5 - h.r) / 2.2));
+          const strength = Math.min(1.0, Math.pow(0.85 / Math.max(0.18, h.r), 0.95)) * distFade;
+          if (strength > 0.02) {
             tail.group.visible = true;
-            tail.dust.quaternion.setFromUnitVectors(_upY, _tmpAntiSun);
-            tail.ion.quaternion.setFromUnitVectors(_upY, _tmpAntiSun);
-            const lenMul = isTrue ? 0.45 : 1.0;
-            const widMul = isTrue ? 0.25 : 1.0;
-            tail.dust.scale.set(widMul, Math.max(0.08, strength * 1.15 * lenMul), widMul);
-            tail.ion.scale.set(widMul, Math.max(0.10, strength * 1.45 * lenMul), widMul);
-            tail.dust.material.opacity = Math.min(0.45, 0.42 * strength);
-            tail.ion.material.opacity = Math.min(0.55, 0.50 * strength);
-            const comaSize = isTrue ? Math.max(0.06, Math.min(0.42, strength * 0.32)) : 1.45;
+            _tmpAntiSun.copy(g.position).normalize();
+
+            const hNext = E.getHelioPosition(body.id, State.simJd + 0.05);
+            mapHelioAuToScene(hNext.x, hNext.y, hNext.z, _tmpNextPos);
+            _tmpTrail.copy(g.position).sub(_tmpNextPos);
+            const vLen = _tmpTrail.length();
+            _tmpTrail.addScaledVector(_tmpAntiSun, -_tmpTrail.dot(_tmpAntiSun));
+            const tLen = _tmpTrail.length();
+            let transverseRatio = 0;
+            if (tLen > 1e-8) {
+              _tmpTrail.divideScalar(tLen);
+              transverseRatio = Math.min(1, tLen / Math.max(1e-8, vLen));
+            } else {
+              if (Math.abs(_tmpAntiSun.y) < 0.9) _tmpTrail.set(0, 1, 0);
+              else _tmpTrail.set(1, 0, 0);
+              _tmpTrail.cross(_tmpAntiSun).normalize();
+            }
+            _tmpNormal.crossVectors(_tmpTrail, _tmpAntiSun).normalize();
+            tail.group.quaternion.setFromRotationMatrix(_tmpTailMat4.makeBasis(_tmpTrail, _tmpAntiSun, _tmpNormal));
+
+            const act = tail.activityMul;
+            const lenBase = isTrue ? 1.0 : 2.15;
+            const dustLen = Math.max(0.18, 1.85 * lenBase * strength * act);
+            const ionLen = Math.max(0.24, 2.70 * lenBase * strength * act);
+            const radBase = isTrue ? 0.045 : 0.095;
+
+            const du = tail.dust.material.uniforms;
+            du.uLength.value = dustLen;
+            du.uRadiusStart.value = radBase * (0.75 + 0.35 * strength);
+            du.uRadiusEnd.value = radBase * (3.6 + 1.8 * act) * (0.65 + 0.35 * strength);
+            du.uBend.value = (0.24 + 0.16 * transverseRatio) * transverseRatio;
+            du.uOpacity.value = Math.min(0.62, 0.56 * strength * (0.65 + 0.35 * act));
+            du.uTime.value = tailAnimTime;
+
+            const iu = tail.ion.material.uniforms;
+            iu.uLength.value = ionLen;
+            iu.uRadiusStart.value = radBase * (0.52 + 0.25 * strength);
+            iu.uRadiusEnd.value = radBase * (1.9 + 0.8 * act) * (0.65 + 0.35 * strength);
+            iu.uBend.value = 0.035 * transverseRatio;
+            iu.uOpacity.value = Math.min(0.72, 0.66 * strength * (0.70 + 0.30 * act));
+            iu.uTime.value = tailAnimTime;
+
+            const comaSize = (isTrue ? 0.22 : 0.95) * (0.55 + 0.55 * strength) * (0.75 + 0.25 * act);
             tail.coma.scale.set(comaSize, comaSize, 1);
-            tail.coma.material.opacity = 0.72 * strength + 0.15;
+            tail.coma.material.opacity = Math.min(0.92, 0.22 + 0.68 * strength);
           } else {
             tail.group.visible = false;
           }
@@ -1491,7 +1725,8 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ss-event-btn';
-      btn.innerHTML = `<span>${evDict[ev.id] || ev.id}</span><span class="ss-event-date">${ev.dateLabel}</span>`;
+      const dateLbl = ev.iso === null ? (dict().liveBtn || ev.dateLabel) : ev.dateLabel;
+      btn.innerHTML = `<span>${evDict[ev.id] || ev.id}</span><span class="ss-event-date">${dateLbl}</span>`;
       btn.addEventListener('click', () => {
         if (ev.id === 'now') {
           jumpToLive();
