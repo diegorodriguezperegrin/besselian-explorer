@@ -144,16 +144,6 @@ html, body {
   border-color: rgba(251, 113, 133, 0.5);
 }
 
-.ss-label--dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  margin-right: 4px;
-  vertical-align: middle;
-  box-shadow: 0 0 6px currentColor;
-}
-
 /* Botón salir modo presentación */
 #exit-presentation-btn {
   position: fixed;

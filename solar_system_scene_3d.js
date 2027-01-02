@@ -1051,7 +1051,6 @@
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `ss-label ss-label--${body.category}`;
-      el.innerHTML = `<span class="ss-label--dot" style="background:${body.color};color:${body.color};"></span><span class="ss-label-text"></span>`;
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         selectBody(body.id, { openTab: true, fly: false });
@@ -1526,11 +1525,10 @@
       }
       const isSel = body.id === State.selectedId;
       el.classList.toggle('ss-label--selected', isSel);
-      const txtSpan = el.querySelector('.ss-label-text');
       const nameStr = bodyName(body.id);
-      if (txtSpan.textContent !== nameStr) txtSpan.textContent = nameStr;
+      if (el.textContent !== nameStr) el.textContent = nameStr;
 
-      const bw = Math.max(46, nameStr.length * 6.8 + 18);
+      const bw = Math.max(40, nameStr.length * 6.8 + 10);
       const bh = 18;
       const box = { x1: p.x - bw / 2, y1: p.y - 26, x2: p.x + bw / 2, y2: p.y - 26 + bh };
 
