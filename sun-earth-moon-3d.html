@@ -27,12 +27,12 @@
 
     <!-- Tokens de diseño y tipografías locales compartidas -->
     <link rel="stylesheet" href="cosmos_theme.css?v=20270101_v2">
-    <link rel="stylesheet" href="shared.css?v=20261226_v1">
+    <link rel="stylesheet" href="shared.css?v=20270102_v1">
 
-    <link rel="stylesheet" href="sun_earth_moon_3d.css?v=20261226_v1">
+    <link rel="stylesheet" href="sun_earth_moon_3d.css?v=20270102_v1">
     <script src="cosmos_fullscreen.js?v=20270101_v2" defer></script>
     <script src="cosmos_i18n.js" defer></script>
-    <script src="i18n_sun_earth_moon.js?v=20261218_v4" defer></script>
+    <script src="i18n_sun_earth_moon.js?v=20270102_v1" defer></script>
 
 </head>
 <body>
@@ -389,26 +389,22 @@
     </aside>
     <div id="tour-drag-status" class="visually-hidden" aria-live="polite"></div>
 
-    <!-- Bottom Floating Playback Dock (matching SEE / LEE) -->
-    <aside class="playback-dock stl-playback-dock" id="playback-dock" role="region" aria-label="Reproducción">
+    <!-- Bottom Floating Playback Dock (modelo estándar sin intervalo fijo en shared.css) -->
+    <aside class="playback-dock dock-unbounded stl-playback-dock" id="playback-dock" role="region" aria-label="Reproducción">
         <div class="playback-dock-top" title="Arrastrar para mover reproductor (Doble clic para centrar abajo)">
-            <span class="stl-dock-title"><i class="fa-solid fa-circle-play" style="color: var(--accent-blue);" aria-hidden="true"></i> <span>Reproducción</span></span>
+            <span class="dock-title"><i class="fa-solid fa-clock" style="color: var(--accent-blue);" aria-hidden="true"></i> <span>Reproducción</span></span>
             <button type="button" class="panel-toggle" id="btn-hide-dock" onclick="togglePlaybackDock(false)" title="Minimizar reproductor" aria-label="Minimizar reproductor" style="width: 24px; height: 24px; font-size: 0.75rem; border-radius: 6px;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         </div>
         <div class="playback-dock-bottom">
-            <div class="playback-dock-bottom-left">
-                <span id="val-time-scale" class="stl-speed-badge">1x</span>
-            </div>
+            <span id="val-time-scale" class="dock-speed-badge" role="button" tabindex="0" onclick="cycleTimeScale()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cycleTimeScale();}" title="Velocidad de reproducción (clic para ciclar)">1x</span>
             <div class="player-segmented-group" role="group" aria-label="Controles de reproducción">
                 <button type="button" class="player-segment-btn" id="btn-rewind" onclick="changeTimeScaleStep(-1)" title="Reducir velocidad" aria-label="Reducir velocidad"><i class="fa-solid fa-backward" aria-hidden="true"></i></button>
                 <button type="button" class="player-segment-btn play-main" id="btn-play" onclick="togglePlay()" title="Reproducir / Pausar" aria-label="Reproducir / Pausar"><i class="fa-solid fa-pause" aria-hidden="true"></i></button>
                 <button type="button" class="player-segment-btn" id="btn-fast-forward" onclick="changeTimeScaleStep(1)" title="Aumentar velocidad" aria-label="Aumentar velocidad"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
             </div>
-            <div class="playback-dock-bottom-right">
-                <button type="button" class="ctrl-btn" id="btn-reset-sim" onclick="resetSimulation()" title="Reiniciar" aria-label="Reiniciar" style="width: 24px; height: 24px; padding: 0; border-radius: 6px;">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                </button>
-            </div>
+            <button type="button" class="dock-recenter-btn" id="btn-reset-sim" onclick="resetSimulation()" title="Reiniciar" aria-label="Reiniciar">
+                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            </button>
         </div>
     </aside>
 
@@ -423,7 +419,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>(window.THREE && window.THREE.OrbitControls) || document.write('<script src="vendor/OrbitControls.js"><\/script>')</script>
     <script src="sun_earth_moon_engine.js?v=20261218_v3"></script>
-    <script src="sun_earth_moon_widgets.js?v=20270101_v2"></script>
+    <script src="sun_earth_moon_widgets.js?v=20270102_v1"></script>
 
     <!-- App Logic -->
     <script>

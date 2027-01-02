@@ -91,6 +91,13 @@
             updateTimeScale(TIME_SPEED_STEPS[nextIdx]);
         }
 
+        function cycleTimeScale() {
+            const cur = multipliers.timeScale;
+            const idx = TIME_SPEED_STEPS.findIndex(s => Math.abs(s - cur) < 1e-6);
+            const nextIdx = idx !== -1 ? (idx + 1) % TIME_SPEED_STEPS.length : 2;
+            updateTimeScale(TIME_SPEED_STEPS[nextIdx]);
+        }
+
         function updateSpeed(type, val) {
             multipliers[type] = parseFloat(val);
             
@@ -1423,6 +1430,7 @@ if (typeof window !== 'undefined') {
     window.togglePlay = togglePlay;
     window.updateTimeScale = updateTimeScale;
     window.changeTimeScaleStep = changeTimeScaleStep;
+    window.cycleTimeScale = cycleTimeScale;
     window.togglePlaybackDock = togglePlaybackDock;
     window.updateSpeed = updateSpeed;
     window.toggleTidalLock = toggleTidalLock;

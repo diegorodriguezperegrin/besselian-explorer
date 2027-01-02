@@ -1131,26 +1131,7 @@ html, body {
             content: "🔒 Controlled by Tour";
         }
 
-        /* Reproductor inferior compacto (estilo SEE / LEE) */
+        /* Reproductor inferior (estilos base centralizados en shared.css .dock-unbounded) */
         .stl-playback-dock {
             z-index: 30;
-        }
-        .stl-dock-title {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-family: var(--font-heading);
-            font-size: 0.76rem;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-        .stl-speed-badge {
-            font-family: var(--font-mono, monospace);
-            font-size: 0.74rem;
-            color: var(--accent-blue);
-            font-weight: 600;
-            padding: 0 3px;
-            min-width: 34px;
-            display: inline-block;
-            text-align: center;
         }

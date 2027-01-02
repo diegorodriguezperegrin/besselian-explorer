@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
     <!-- Tokens de diseño, tipografías locales y shell unificado de paneles (SEE/LEE/STL) -->
     <link rel="stylesheet" href="cosmos_theme.css?v=20270101_v2">
-    <link rel="stylesheet" href="shared.css?v=20261226_v1">
+    <link rel="stylesheet" href="shared.css?v=20270102_v1">
     <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
     <script src="cosmos_fullscreen.js?v=20270101_v2" defer></script>
     <script src="cosmos_i18n.js" defer></script>
@@ -402,136 +402,6 @@
             }
         }
 
-        /* Reproductor flotante inferior: distribución copiada de Lunar Terminator Explorer (sin slider) */
-        .playback-dock {
-            padding: 8px 12px 10px;
-            gap: 6px;
-        }
-        .playback-dock-top {
-            padding-bottom: 4px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .jse-dock-title {
-            font-family: var(--font-heading);
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
-        }
-        .jse-live-pill {
-            position: static;
-            display: none;
-            align-items: center;
-            gap: 5px;
-            padding: 1px 7px;
-            border-radius: 999px;
-            font-family: var(--font-heading);
-            font-size: 0.62rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            border: 1px solid rgba(239, 68, 68, 0.5);
-            background: rgba(239, 68, 68, 0.14);
-            color: #f87171;
-            cursor: pointer;
-        }
-        .jse-live-pill.active { display: inline-flex; }
-        .jse-live-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #ef4444;
-            box-shadow: 0 0 6px #ef4444;
-            animation: jseBlink 1.2s infinite ease-in-out;
-        }
-        @keyframes jseBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-        .jse-dt-row {
-            display: flex;
-            align-items: center;
-            width: 100%;
-        }
-        .jse-dt-input {
-            width: 100%;
-            min-width: 0;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: var(--text-primary);
-            font-family: var(--font-mono);
-            font-size: 0.72rem;
-            padding: 4px 8px;
-            color-scheme: dark;
-        }
-        .jse-dt-input:focus {
-            outline: none;
-            border-color: var(--accent-blue);
-        }
-
-        .playback-dock-bottom {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            width: 100%;
-            min-height: 26px;
-        }
-        #playback-dock .player-segmented-group {
-            position: static;
-            left: auto;
-            transform: none;
-        }
-        .jse-speed-badge {
-            font-family: var(--font-mono);
-            font-size: 0.74rem;
-            font-weight: 700;
-            color: var(--accent-blue);
-            min-width: 28px;
-            text-align: left;
-            cursor: pointer;
-            user-select: none;
-            flex-shrink: 0;
-        }
-        .jse-dock-live-check {
-            position: static;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 0.71rem;
-            color: var(--text-secondary);
-            cursor: pointer;
-            white-space: nowrap;
-            user-select: none;
-            margin: 0;
-        }
-        .jse-dock-live-check input {
-            accent-color: #ef4444;
-            cursor: pointer;
-            margin: 0;
-        }
-        .jse-recenter-btn {
-            width: 26px;
-            height: 26px;
-            padding: 0;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-primary);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: background 0.15s ease, border-color 0.15s ease;
-        }
-        .jse-recenter-btn:hover {
-            background: rgba(56, 189, 248, 0.2);
-            border-color: var(--accent-blue);
-        }
-
         /* Dropdown de resultados de ubicación */
         .jse-loc-dropdown {
             display: none;
@@ -575,12 +445,6 @@
         @media (max-width: 900px) {
             .top-nav-bar { z-index: 1350; }
             .jse-sky-chip { display: none; }
-            .player-dock-live-control {
-                position: static;
-            }
-            .playback-dock {
-                width: min(calc(100vw - 20px), 350px);
-            }
         }
     </style>
 </head>
@@ -807,24 +671,24 @@
     <!-- Indicador flotante de altitud/acimut sobre el reproductor -->
     <div class="jse-sky-chip" id="sky-status-pill">--</div>
 
-    <!-- REPRODUCTOR FLOTANTE INFERIOR (distribución copiada de Lunar Terminator Explorer, sin slider) -->
-    <aside class="playback-dock" id="playback-dock" role="region" aria-label="Reproductor temporal">
+    <!-- REPRODUCTOR FLOTANTE INFERIOR (modelo estándar sin intervalo fijo en shared.css) -->
+    <aside class="playback-dock dock-unbounded" id="playback-dock" role="region" aria-label="Reproductor temporal">
         <div class="playback-dock-top">
-            <span class="jse-dock-title">
+            <span class="dock-title">
                 <i class="fa-solid fa-clock" style="color:var(--accent-blue);" aria-hidden="true"></i>
                 <span id="time-card-title" data-i18n="lblLocalTime">Hora Local</span>
-                <button type="button" id="live-indicator-badge" class="jse-live-pill active" onclick="toggleLiveMode(false)">
-                    <span class="jse-live-dot" aria-hidden="true"></span>
+                <button type="button" id="live-indicator-badge" class="dock-live-pill active" onclick="toggleLiveMode(false)">
+                    <span class="dock-live-dot" aria-hidden="true"></span>
                     <span data-i18n="liveBadge">EN VIVO</span>
                 </button>
             </span>
             <button type="button" class="panel-toggle" onclick="togglePlaybackDock(false)" title="Minimizar reproductor" aria-label="Minimizar reproductor" style="width:24px;height:24px;font-size:0.75rem;"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         </div>
-        <div class="jse-dt-row">
-            <input type="datetime-local" id="dt-picker" class="jse-dt-input" step="1" onchange="onDatetimePicked(this.value)" aria-labelledby="time-card-title">
+        <div class="dock-dt-row">
+            <input type="datetime-local" id="dt-picker" class="dock-dt-input" step="1" onchange="onDatetimePicked(this.value)" aria-labelledby="time-card-title">
         </div>
         <div class="playback-dock-bottom">
-            <span id="speed-indicator-badge" class="jse-speed-badge" onclick="cycleSpeed()" data-i18n-title="speedCycleTitle" title="Velocidad de reproducción (clic para ciclar)">1x</span>
+            <span id="speed-indicator-badge" class="dock-speed-badge" onclick="cycleSpeed()" data-i18n-title="speedCycleTitle" title="Velocidad de reproducción (clic para ciclar)">1x</span>
             <div class="player-segmented-group" role="group" aria-label="Controles de reproducción">
                 <button type="button" class="player-segment-btn" onclick="shiftTime(-3600000)" data-i18n-title="stepBackTitle" title="Retroceder 1 hora" aria-label="Retroceder 1 hora"><i class="fa-solid fa-step-backward" aria-hidden="true"></i></button>
                 <button type="button" class="player-segment-btn" onclick="changeSpeedStep(-1)" data-i18n-title="speedDownTitle" title="Reducir velocidad" aria-label="Reducir velocidad"><i class="fa-solid fa-backward" aria-hidden="true"></i></button>
@@ -832,11 +696,11 @@
                 <button type="button" class="player-segment-btn" onclick="changeSpeedStep(1)" data-i18n-title="speedUpTitle" title="Aumentar velocidad" aria-label="Aumentar velocidad"><i class="fa-solid fa-forward" aria-hidden="true"></i></button>
                 <button type="button" class="player-segment-btn" onclick="shiftTime(3600000)" data-i18n-title="stepFwdTitle" title="Avanzar 1 hora" aria-label="Avanzar 1 hora"><i class="fa-solid fa-step-forward" aria-hidden="true"></i></button>
             </div>
-            <label class="jse-dock-live-check">
+            <label class="dock-live-check">
                 <input type="checkbox" id="chk-live-mode" checked onchange="toggleLiveMode(this.checked)">
                 <span data-i18n="liveCheck">En vivo</span>
             </label>
-            <button type="button" class="jse-recenter-btn" id="btn-recenter" onclick="setZoom(1.0)" data-i18n-title="recenterTitle" title="Restablecer zoom (1×)" aria-label="Restablecer zoom">
+            <button type="button" class="dock-recenter-btn" id="btn-recenter" onclick="setZoom(1.0)" data-i18n-title="recenterTitle" title="Restablecer zoom (1×)" aria-label="Restablecer zoom">
                 <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
             </button>
         </div>
@@ -2208,6 +2072,7 @@
                 document.getElementById('sidebar-panel').classList.add('collapsed');
                 document.getElementById('settings-panel').classList.add('collapsed');
             }
+            document.documentElement.classList.remove('mobile-preload');
 
             const inp = document.getElementById('loc-search-input');
             if (inp) inp.addEventListener('input', e => renderLocDropdown(e.target.value));

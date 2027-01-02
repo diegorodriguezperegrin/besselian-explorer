@@ -1949,6 +1949,21 @@ html.mobile-preload #lunar-limb-panel {
         max-height: calc(100dvh - 196px - env(safe-area-inset-bottom, 0px)) !important;
     }
 
+    /* Despeje adicional para el reproductor de 3 filas sin intervalo fijo (JSE / LTE / Sistema Solar 3D) */
+    body:has(.playback-dock.dock-unbounded:not(.collapsed) .dock-dt-row) .sidebar-panel,
+    body:has(.playback-dock.dock-unbounded:not(.collapsed) .dock-dt-row) .settings-panel,
+    body:has(.playback-dock.dock-unbounded:not(.collapsed) .dock-dt-row) #lunar-limb-panel {
+        max-height: calc(100vh - 182px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 182px - env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    html.is-embedded-iframe body:has(.playback-dock.dock-unbounded:not(.collapsed) .dock-dt-row) .sidebar-panel,
+    html.is-embedded-iframe body:has(.playback-dock.dock-unbounded:not(.collapsed) .dock-dt-row) .settings-panel,
+    html.is-embedded-iframe body:has(.playback-dock.dock-unbounded:not(.collapsed) .dock-dt-row) #lunar-limb-panel {
+        max-height: calc(100vh - 233px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 233px - env(safe-area-inset-bottom, 0px)) !important;
+    }
+
     .sidebar-panel.collapsed,
     .settings-panel.collapsed,
     #lunar-limb-panel.collapsed {
@@ -2375,6 +2390,175 @@ body.view-telescopic #visibility-profile-card {
     cursor: pointer;
     border: none;
     box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+
+/* =========================================================================
+   REPRODUCTOR TEMPORAL SIN INTERVALO FIJO (modelo estándar JSE / LTE / SS3D)
+   ========================================================================= */
+.playback-dock.dock-unbounded {
+    width: min(calc(100vw - 20px), 356px);
+    max-width: 356px;
+    padding: 8px 12px 10px;
+    gap: 6px;
+}
+
+.playback-dock.dock-unbounded .playback-dock-top {
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.playback-dock.dock-unbounded .playback-dock-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-height: 26px;
+}
+
+.playback-dock.dock-unbounded .player-segmented-group {
+    position: static;
+    left: auto;
+    transform: none;
+}
+
+.dock-title {
+    font-family: var(--font-heading, var(--cosmos-font-heading));
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-primary, var(--cosmos-text-primary, #f8fafc));
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.dock-live-pill {
+    position: static;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-family: var(--font-heading, var(--cosmos-font-heading));
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.dock-live-pill.active {
+    display: inline-flex;
+}
+
+.dock-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 6px #ef4444;
+    flex-shrink: 0;
+    animation: blinkLiveLed 1.2s infinite ease-in-out;
+}
+
+.dock-dt-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.dock-dt-input {
+    width: 100%;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color, var(--cosmos-border, rgba(255, 255, 255, 0.12)));
+    border-radius: 6px;
+    color: var(--text-primary, var(--cosmos-text-primary, #f8fafc));
+    font-family: var(--font-mono, var(--cosmos-font-mono, monospace));
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    color-scheme: dark;
+}
+
+.dock-dt-input:focus {
+    outline: none;
+    border-color: var(--accent-blue, var(--cosmos-accent-blue, #38bdf8));
+}
+
+.dock-speed-badge {
+    font-family: var(--font-mono, var(--cosmos-font-mono, monospace));
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: var(--accent-blue, var(--cosmos-accent-blue, #38bdf8));
+    min-width: 48px;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.dock-live-check {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.71rem;
+    color: var(--text-secondary, var(--cosmos-text-secondary, #94a3b8));
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.dock-live-check input {
+    accent-color: #ef4444;
+    cursor: pointer;
+    margin: 0;
+}
+
+.dock-recenter-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary, var(--cosmos-text-primary, #f8fafc));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.dock-recenter-btn:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent-blue, var(--cosmos-accent-blue, #38bdf8));
+}
+
+@media (max-width: 900px) {
+    .dock-speed-badge {
+        min-width: 42px;
+        font-size: 0.69rem;
+    }
+
+    .dock-live-check input {
+        width: 16px;
+        height: 16px;
+    }
+
+    .dock-recenter-btn {
+        width: 34px;
+        height: 34px;
+    }
 }
 
 

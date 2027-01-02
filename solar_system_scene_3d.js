@@ -21,21 +21,21 @@
      ESTADO DE LA APLICACIÓN
      ===================================================================== */
   const SPEED_STEPS = [
-    { secPerSec: -365.25 * 86400, label: '−1 yr/s', ca: '−1 any/s', es: '−1 año/s' },
-    { secPerSec: -180 * 86400,    label: '−180 d/s' },
-    { secPerSec: -30 * 86400,     label: '−30 d/s' },
-    { secPerSec: -7 * 86400,      label: '−7 d/s' },
-    { secPerSec: -86400,          label: '−1 d/s' },
-    { secPerSec: -3600,           label: '−1 h/s' },
-    { secPerSec: -60,             label: '−1 min/s' },
+    { secPerSec: -365.25 * 86400, label: '−1a/s', en: '−1y/s' },
+    { secPerSec: -180 * 86400,    label: '−180d/s' },
+    { secPerSec: -30 * 86400,     label: '−30d/s' },
+    { secPerSec: -7 * 86400,      label: '−7d/s' },
+    { secPerSec: -86400,          label: '−1d/s' },
+    { secPerSec: -3600,           label: '−1h/s' },
+    { secPerSec: -60,             label: '−1m/s' },
     { secPerSec: 1,               label: null }, // 1× real
-    { secPerSec: 60,              label: '+1 min/s' },
-    { secPerSec: 3600,            label: '+1 h/s' },
-    { secPerSec: 86400,           label: '+1 d/s' },
-    { secPerSec: 7 * 86400,       label: '+7 d/s' },
-    { secPerSec: 30 * 86400,      label: '+30 d/s' },
-    { secPerSec: 180 * 86400,     label: '+180 d/s' },
-    { secPerSec: 365.25 * 86400,  label: '+1 yr/s', ca: '+1 any/s', es: '+1 año/s' }
+    { secPerSec: 60,              label: '+1m/s' },
+    { secPerSec: 3600,            label: '+1h/s' },
+    { secPerSec: 86400,           label: '+1d/s' },
+    { secPerSec: 7 * 86400,       label: '+7d/s' },
+    { secPerSec: 30 * 86400,      label: '+30d/s' },
+    { secPerSec: 180 * 86400,     label: '+180d/s' },
+    { secPerSec: 365.25 * 86400,  label: '+1a/s', en: '+1y/s' }
   ];
 
   const State = {
@@ -1941,7 +1941,8 @@
     const day = String(dateObj.getUTCDate()).padStart(2, '0');
     const hh = String(dateObj.getUTCHours()).padStart(2, '0');
     const mm = String(dateObj.getUTCMinutes()).padStart(2, '0');
-    return `${y}-${m}-${day}T${hh}:${mm}`;
+    const ss = String(dateObj.getUTCSeconds()).padStart(2, '0');
+    return `${y}-${m}-${day}T${hh}:${mm}:${ss}`;
   }
 
   function syncClockUI() {
@@ -1952,8 +1953,11 @@
         dateInput.value = formatDateForInput(dt);
       }
     }
-    const liveBtn = document.getElementById('btn-live');
-    if (liveBtn) liveBtn.classList.toggle('is-live', State.isLive && State.isPlaying && State.speedIndex === 7);
+    const isLiveActive = State.isLive && State.isPlaying && State.speedIndex === 7;
+    const liveBadge = document.getElementById('live-indicator-badge');
+    if (liveBadge) liveBadge.classList.toggle('active', isLiveActive);
+    const liveChk = document.getElementById('chk-live-mode');
+    if (liveChk) liveChk.checked = isLiveActive;
 
     const icon = document.getElementById('play-pause-icon');
     if (icon) icon.className = State.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
@@ -1964,9 +1968,28 @@
         badge.textContent = dict().pausedLabel || 'Paused';
       } else {
         const st = SPEED_STEPS[State.speedIndex];
-        badge.textContent = st.label ? (st[State.lang] || st.label) : (dict().speedReal || '1× real');
+        badge.textContent = st.label ? (st[State.lang] || st.label) : (dict().speedReal || '1×');
       }
     }
+  }
+
+  function toggleLiveMode(enable) {
+    if (enable) {
+      jumpToLive();
+    } else {
+      State.isLive = false;
+      syncClockUI();
+    }
+  }
+
+  function cycleSpeed() {
+    const next = State.speedIndex >= 7 && State.speedIndex < SPEED_STEPS.length - 1
+      ? State.speedIndex + 1
+      : 7;
+    State.speedIndex = next;
+    State.isPlaying = true;
+    State.isLive = next === 7 && State.isLive;
+    syncClockUI();
   }
 
   function syncScaleUI() {
@@ -2119,9 +2142,23 @@
     document.getElementById('exit-presentation-btn').addEventListener('click', () => togglePresentationMode(false));
     document.getElementById('btn-copy-link').addEventListener('click', copyShareLink);
 
-    // Dock de tiempo
-    document.getElementById('btn-live').addEventListener('click', jumpToLive);
-    document.getElementById('btn-reset-time').addEventListener('click', jumpToLive);
+    // Dock de tiempo (modelo estándar sin intervalo fijo JSE / LTE)
+    const liveBadge = document.getElementById('live-indicator-badge');
+    if (liveBadge) liveBadge.addEventListener('click', () => toggleLiveMode(false));
+    const liveChk = document.getElementById('chk-live-mode');
+    if (liveChk) liveChk.addEventListener('change', (e) => toggleLiveMode(e.target.checked));
+    const speedBadge = document.getElementById('speed-badge');
+    if (speedBadge) {
+      speedBadge.addEventListener('click', cycleSpeed);
+      speedBadge.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cycleSpeed();
+        }
+      });
+    }
+    const recenterBtn = document.getElementById('btn-recenter');
+    if (recenterBtn) recenterBtn.addEventListener('click', () => applyCameraPreset('oblique'));
     document.getElementById('btn-play-pause').addEventListener('click', () => {
       State.isPlaying = !State.isPlaying;
       if (State.isPlaying && State.speedIndex !== 7) State.isLive = false;
