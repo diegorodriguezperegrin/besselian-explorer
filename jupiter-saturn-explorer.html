@@ -6,10 +6,10 @@
     <title>Cosmos Mataró — Explorador de Júpiter y Saturno</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='vendor/fontawesome/css/all.min.css';">
     <!-- Tokens de diseño, tipografías locales y shell unificado de paneles (SEE/LEE/STL) -->
-    <link rel="stylesheet" href="cosmos_theme.css?v=20261226_v1">
+    <link rel="stylesheet" href="cosmos_theme.css?v=20270101_v2">
     <link rel="stylesheet" href="shared.css?v=20261226_v1">
     <script>if (window.innerWidth <= 900) document.documentElement.classList.add('mobile-preload');</script>
-    <script src="cosmos_fullscreen.js" defer></script>
+    <script src="cosmos_fullscreen.js?v=20270101_v2" defer></script>
     <script src="cosmos_i18n.js" defer></script>
 
     <style>
@@ -348,10 +348,6 @@
             transition: var(--transition-smooth);
             white-space: nowrap;
         }
-        .jse-nav-link.jse-nav-home {
-            flex: 0 0 auto;
-            padding-inline: 10px;
-        }
         .jse-nav-link:hover {
             border-color: var(--accent-blue);
             color: var(--accent-blue);
@@ -646,7 +642,7 @@
                 <p>COSMOS MATARÓ</p>
             </div>
             <div class="cosmos-header-actions">
-                <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                <a class="cosmos-home-btn" href="index.html" title="Inicio (Portal Cosmos Mataró)" aria-label="Inicio (Portal Cosmos Mataró)" data-no-i18n><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a>
                 <div class="panel-toggle" id="btn-toggle-left" onclick="toggleSidebar(false)" role="button" tabindex="0" title="Minimizar panel" aria-label="Minimizar panel izquierdo"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
             </div>
         </div>
@@ -715,7 +711,10 @@
     <aside class="settings-panel" id="settings-panel" role="region" aria-label="Panel de visualización y óptica">
         <div class="panel-header">
             <h2 data-i18n="secViz">Visualización</h2>
-            <div class="panel-toggle" id="btn-toggle-right" onclick="toggleSettingsPanel(false)" role="button" tabindex="0" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+            <div class="cosmos-header-actions">
+                <button type="button" class="cosmos-fs-btn" onclick="toggleCosmosFullscreen(event)" title="Pantalla completa" aria-label="Pantalla completa"></button>
+                <div class="panel-toggle" id="btn-toggle-right" onclick="toggleSettingsPanel(false)" role="button" tabindex="0" title="Minimizar panel" aria-label="Minimizar panel de visualización"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></div>
+            </div>
         </div>
 
         <!-- Fila superior unificada: Idioma (ES/CA/EN) + Modo rojo -->
@@ -799,7 +798,6 @@
                 <span data-i18n="secLinks">Otras aplicaciones</span>
             </div>
             <div class="jse-nav-links">
-                <a class="jse-nav-link jse-nav-home" href="index.html" data-i18n-title="navHomeTitle" data-i18n-aria-label="navHomeTitle" title="Inicio (Portal Cosmos Mataró)" aria-label="Inicio (Portal Cosmos Mataró)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg></a>
                 <a class="jse-nav-link" id="nav-link-planisferio" href="planisphere.html" onclick="updatePlanisphereLink(this)" data-i18n="navPlanisphere">Planisferio</a>
                 <a class="jse-nav-link" href="solar-system-3d.html" data-i18n="navSolar3d">Sistema Solar 3D</a>
             </div>
